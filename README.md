@@ -24,13 +24,13 @@ credentials for synthetic data.
 
 | | |
 |---|---|
-| What was built and why | [docs/design-notes.md](docs/design-notes.md) |
+| What was built and why | [docs/deliverables/design-notes.md](docs/deliverables/design-notes.md) |
 | Acceptance criteria and the test that proves each | [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) |
 | Assumptions where the materials were silent | [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md) |
 | Architecture and security boundaries | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS/](docs/DECISIONS/) |
 | API | [docs/API.md](docs/API.md) |
 | Deploying | [docs/DEPLOY.md](docs/DEPLOY.md) |
-| How AI was used, and how it was checked | [docs/ai-evidence/README.md](docs/ai-evidence/README.md), [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md) |
+| How AI was used, and how it was checked | [docs/ai-evidence/ai-evidence.md](docs/ai-evidence/ai-evidence.md), [docs/AGENT-WORKFLOW.md](docs/AGENT-WORKFLOW.md) |
 | Agent guide | [AGENTS.md](AGENTS.md) |
 
 ## Checks
