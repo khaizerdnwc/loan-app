@@ -4,6 +4,18 @@ Full narratives, newest first. **Not loaded** by any skill or agent: the loaded,
 one-liners are in `lessons.md`. Read one entry with `pnpm lessons show <id>`, or every entry a
 rule enforces with `pnpm lessons show house/<rule>`. A `Gate:` line means a machine enforces it.
 
+## data-20261129-subject-export-from-catalogue
+
+An export that claims "everything we hold on this person" is checked against the catalogue.
+Every table with an `applicant_id` or `case_id` column is either read by the export or named in
+an exclusion list with its reason, the way H7 checks keys. Why: lane B's CMP-004 access file
+(2026-11-29) read seven hand-picked tables. It left out loan_account, schedule_line,
+disbursement, intake_draft, document_extraction, bureau_report_cache and the decision input
+snapshot, while ASSUMPTIONS and the file's own `about` text said "everything lending holds".
+A table added later would silently stay out of every access file. Nearest deterministic gate:
+an integration test that reads those columns from `information_schema` and compares them with
+the export's table list plus its named exclusions.
+
 ## data-20261128-case-id-column-needs-fk
 
 Gate: test: apps/api/test/integrity.e2e-spec.ts (every case_id column, read from the catalogue, is a NO ACTION foreign key to loan_case)

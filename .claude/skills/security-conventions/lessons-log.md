@@ -4,6 +4,19 @@ Full narratives, newest first. **Not loaded** by any skill or agent: the loaded,
 one-liners are in `lessons.md`. Read one entry with `pnpm lessons show <id>`, or every entry a
 rule enforces with `pnpm lessons show house/<rule>`. A `Gate:` line means a machine enforces it.
 
+## security-20261129-borrower-output-allowlists-actions
+
+When a file or message goes to the data subject (the CMP-004 access file, borrower notices),
+choose which case events it includes from an explicit list of borrower-safe action codes.
+Do not include everything except a known-sensitive prefix, and drop an action the list does
+not know instead of printing its raw code. Why: lane B's data access export filtered history
+with `isAmlEvent` (`AML_*` or `PRE_DISBURSEMENT_*`) and fell back to the raw action code when
+no label existed. A future AML or screening action named differently (`SCREENING_HOLD`,
+`SANCTIONS_RECHECK`) would reach the borrower: tipping-off, with nothing to stop it. Not
+lint-shaped: whether an action is borrower-safe is a judgement. Nearest gate: a unit test
+that every action code written anywhere (or every key of `AUDIT_ACTION_LABEL`) is classified
+borrower-visible or hidden, so an unclassified new action fails the test.
+
 ## security-20261128-compliance-findings-stay-out-of-case-history
 
 Before a Compliance action writes free text or match details into `ActivityService.record`

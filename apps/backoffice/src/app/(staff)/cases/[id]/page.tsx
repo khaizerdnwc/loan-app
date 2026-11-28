@@ -33,6 +33,7 @@ import { ApprovedTermsNote } from "@/components/case/approved-terms-note";
 import { BookingChecklistPanel } from "@/components/case/booking-checklist-panel";
 import { BorrowerMessages } from "@/components/case/borrower-messages";
 import { ConsentPanel } from "@/components/case/consent-panel";
+import { DataAccessDownload } from "@/components/case/data-access-download";
 import { DecisionPanel } from "@/components/case/decision-panel";
 import { DecisionRecordDialog } from "@/components/case/decision-record-dialog";
 import { DocumentsPanel } from "@/components/case/documents-panel";
@@ -42,6 +43,7 @@ import { LoanAccountPanel } from "@/components/case/loan-account-panel";
 import { OutcomeBanner } from "@/components/case/outcome-banner";
 import { LoadState } from "@/components/load-state";
 import { CaseSla } from "@/components/sla";
+import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 
 export default function CasePage() {
@@ -187,6 +189,8 @@ export default function CasePage() {
 
 function ApplicantPanel({ detail: c }: { detail: CaseDetail }) {
   const a = c.applicant;
+  // Privacy requests are Compliance's (PRD CMP-004); the API refuses every other role.
+  const compliance = useSession().role === "COMPLIANCE";
   return (
     <Card title="Applicant" aside="Synthetic persona">
       <KeyValues
@@ -204,6 +208,7 @@ function ApplicantPanel({ detail: c }: { detail: CaseDetail }) {
           { label: "Disburse to", value: a.depositAccount, mono: true },
         ]}
       />
+      {compliance && <DataAccessDownload applicantId={a.id} />}
     </Card>
   );
 }
