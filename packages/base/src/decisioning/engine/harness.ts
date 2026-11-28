@@ -30,7 +30,9 @@ type Adapted = { inputs: DecisionInputs; defaults: string[] } | { notComparable:
  */
 export function adaptInputs(stored: DecisionInputs, rs: RuleSet): Adapted {
   if (stored.application.productCode !== rs.productCode) {
-    return { notComparable: `product ${stored.application.productCode}, not ${rs.productCode}` };
+    return {
+      notComparable: `This decision is for product ${stored.application.productCode}; ${rs.version} is for ${rs.productCode}.`,
+    };
   }
   const defaults: string[] = [];
   const applicant = { ...stored.applicant };
@@ -52,7 +54,11 @@ export function adaptInputs(stored: DecisionInputs, rs: RuleSet): Adapted {
   }
   const inputs: DecisionInputs = { ...stored, applicant };
   if (rs.fraudCheck) {
-    if (!stored.fraud) return { notComparable: `${rs.version} needs a fraud check result` };
+    if (!stored.fraud) {
+      return {
+        notComparable: `${rs.version} needs a fraud check result, which this decision's record does not have.`,
+      };
+    }
   } else {
     delete inputs.fraud;
   }
