@@ -225,6 +225,19 @@ const holdings = {
       scannedBy: "STF-PAOLO",
     },
   ],
+  disclosures: [
+    {
+      caseId: "case-1",
+      acknowledgedAt: at("2026-11-02T06:00:00Z"),
+      acknowledgedBy: "STF-MARCO",
+      acknowledgedByName: "Marco Bautista",
+      content: {
+        caseReference: "APP-1001",
+        effectiveAnnualRate: "25.60",
+        fees: "No fees are charged on this loan.",
+      },
+    },
+  ],
   bureau: [
     {
       applicantId: "APL-RAMON-1",
@@ -355,6 +368,18 @@ describe("a data subject's access file (CMP-004)", () => {
     });
   });
 
+  it("includes the disclosure statement acknowledged at signing, as shown, without who recorded it", () => {
+    expect(file.cases[0]?.disclosureStatement).toEqual({
+      acknowledgedAt: "2026-11-02T06:00:00.000Z",
+      statement: {
+        caseReference: "APP-1001",
+        effectiveAnnualRate: "25.60",
+        fees: "No fees are charged on this loan.",
+      },
+    });
+    expect(all).not.toMatch(/Marco Bautista|STF-MARCO/);
+  });
+
   it("includes the counter scans that fed the applicant's details", () => {
     expect(file.counterScans).toEqual([
       {
@@ -425,6 +450,7 @@ describe("a data subject's access file (CMP-004)", () => {
         intake: [],
         bureau: [],
         scans: [],
+        disclosures: [],
       },
       at("2026-11-28T08:00:00Z"),
     );

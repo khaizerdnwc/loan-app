@@ -124,6 +124,7 @@ export async function resetData(ds: DataSource): Promise<void> {
     "sim.document_upload",
     "case_document_version",
     "case_document",
+    "disclosure_statement",
     "staff_notification",
     "notification_delivery",
     "sim.notification",
@@ -248,13 +249,41 @@ export async function submitCase(
   return res.body as CaseDetail;
 }
 
+/**
+ * The e-signature request for an offer (CMP-002): the borrower's acknowledgement of the
+ * disclosure statement the persona is shown now, by its hash.
+ */
+export async function signBody(
+  h: Harness,
+  id: string,
+  persona: Persona = "marco",
+): Promise<{ disclosureAcknowledged: true; disclosureHash: string }> {
+  const shown = (await h.as(persona).get(`/cases/${id}/disclosure`).expect(200)).body as {
+    hash: string;
+  };
+  return { disclosureAcknowledged: true, disclosureHash: shown.hash };
+}
+
+/** Record the borrower's e-signature on an offer, acknowledging the statement shown. */
+export async function signOffer(
+  h: Harness,
+  id: string,
+  persona: Persona = "marco",
+): Promise<CaseDetail> {
+  const res = await h
+    .as(persona)
+    .post(`/cases/${id}/sign`, await signBody(h, id, persona))
+    .expect(200);
+  return res.body as CaseDetail;
+}
+
 /** Take an approved case (status OFFER) through signing and the maker step. */
 export async function readyForChecker(
   h: Harness,
   id: string,
   maker: Persona = "marco",
 ): Promise<CaseDetail> {
-  await h.as("marco").post(`/cases/${id}/sign`).expect(200);
+  await signOffer(h, id);
   const res = await h.as(maker).post(`/cases/${id}/booking`).expect(200);
   return res.body as CaseDetail;
 }

@@ -104,6 +104,13 @@ export function dialog(page: Page): Locator {
 /** Click an action in the case's next-action card, then confirm it in the dialog. */
 export async function act(page: Page, action: string, confirm = action): Promise<void> {
   await page.getByRole("button", { name: action, exact: true }).first().click();
+  // Signing needs the borrower's acknowledgement of the disclosure statement shown (CMP-002).
+  if (action === "Record borrower e-signature") {
+    await expect(dialog(page).getByRole("region", { name: "Disclosure statement" })).toBeVisible();
+    await dialog(page)
+      .getByRole("checkbox", { name: /has read and acknowledged this disclosure statement/ })
+      .check();
+  }
   await dialog(page).getByRole("button", { name: confirm, exact: true }).click();
 }
 

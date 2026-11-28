@@ -13,6 +13,7 @@ import { CaseDocumentVersionEntity } from "../cases/entities/case-document-versi
 import { ConsentRecordEntity } from "../cases/entities/consent-record.entity";
 import { CounterScanEntity } from "../cases/entities/counter-scan.entity";
 import { DecisionRecordEntity } from "../cases/entities/decision-record.entity";
+import { DisclosureStatementEntity } from "../cases/entities/disclosure-statement.entity";
 import { LoanCaseEntity } from "../cases/entities/loan-case.entity";
 import {
   DocumentExtractionEntity,
@@ -45,6 +46,7 @@ export const READ_TABLES: Readonly<Record<string, keyof Holdings | "applicant">>
   intake_draft: "intake",
   bureau_report_cache: "bureau",
   counter_scan: "scans",
+  disclosure_statement: "disclosures",
 };
 
 /** Tables with applicant or case data that the access file leaves out, each with why. */
@@ -170,6 +172,9 @@ export class DataAccessRepository {
       where: { applicantId },
       order: { scannedAt: "ASC", id: "ASC" },
     });
+    const disclosures = none
+      ? []
+      : await m.getRepository(DisclosureStatementEntity).find({ where: byCase });
     return {
       cases,
       consents,
@@ -185,6 +190,7 @@ export class DataAccessRepository {
       intake,
       bureau,
       scans,
+      disclosures,
     };
   }
 }

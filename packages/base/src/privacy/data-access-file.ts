@@ -18,6 +18,7 @@ import type { CaseDocumentVersionEntity } from "../cases/entities/case-document-
 import type { ConsentRecordEntity } from "../cases/entities/consent-record.entity";
 import type { CounterScanEntity } from "../cases/entities/counter-scan.entity";
 import type { DecisionRecordEntity } from "../cases/entities/decision-record.entity";
+import type { DisclosureStatementEntity } from "../cases/entities/disclosure-statement.entity";
 import type { LoanCaseEntity } from "../cases/entities/loan-case.entity";
 import type { DocumentExtractionEntity, IntakeDraftEntity } from "../intake/intake.entities";
 import type { NotificationDeliveryEntity } from "../notifications/entities/notification.entities";
@@ -39,6 +40,7 @@ export interface Holdings {
   intake: IntakeDraftEntity[];
   bureau: BureauReportCacheEntity[];
   scans: CounterScanEntity[];
+  disclosures: DisclosureStatementEntity[];
 }
 
 /**
@@ -57,9 +59,9 @@ export const BORROWER_STAGE: Readonly<Record<CaseStatus, string>> = {
   PENDING_CHECKER: "Loan being finalised",
   BOOKING_FAILED: "Loan being finalised",
   DISBURSED: "Loan released",
-  DECLINED: "Declined",
-  WITHDRAWN: "Withdrawn",
-  EXPIRED: "Expired",
+  DECLINED: "Application declined",
+  WITHDRAWN: "Application withdrawn",
+  EXPIRED: "Application expired",
 };
 
 /**
@@ -264,6 +266,10 @@ export function buildDataAccessExport(
               })),
           }
         : null,
+      disclosureStatement: (() => {
+        const d = h.disclosures.find((x) => x.caseId === c.id);
+        return d ? { acknowledgedAt: d.acknowledgedAt.toISOString(), statement: d.content } : null;
+      })(),
       history: h.activity.flatMap((e) => {
         const what = BORROWER_VISIBLE_ACTIONS[e.action];
         return e.caseId === c.id && what ? [{ at: e.createdAt.toISOString(), what }] : [];

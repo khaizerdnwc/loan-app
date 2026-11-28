@@ -39,10 +39,11 @@ import {
   Textarea,
   useToast,
 } from "@loan/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 import { useShellRefresh } from "@/components/app-shell";
 import { RequestInfoDialog } from "@/components/case/request-info-dialog";
 import { ReassignDialog } from "@/components/case/routing-dialogs";
+import { SignDialog } from "@/components/case/sign-dialog";
 import { ApiError, api, errorMessage, fieldErrorsOf } from "@/lib/api";
 import { MAX_AMOUNT, MIN_AMOUNT, toCentavos, toDecimalString } from "@/lib/application-schema";
 import { isOverdue } from "@/lib/info-request";
@@ -181,6 +182,7 @@ type Open =
   | { kind: "request-info"; offered: DocumentType[] }
   | { kind: "reassign" }
   | { kind: "priority" }
+  | { kind: "sign" }
   | null;
 
 /**
@@ -201,6 +203,8 @@ export function ActionsPanel({
   const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Each refused request, counted (a dialog re-reads what it shows after each one).
+  const [refusals, setRefusals] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const actions = detail.allowedActions.filter((a) => a.action !== "EDIT_DRAFT");
@@ -231,6 +235,7 @@ export function ActionsPanel({
       }
       setError(errorMessage(e));
       setFieldErrors(fieldErrorsOf(e));
+      setRefusals((n) => n + 1);
       // Some refusals still change the case on the server: an approval above authority
       // escalates it (R-6), and a failed booking marks it Booking failed (B-5). Show that.
       if (e instanceof ApiError && CHANGES_ON_REFUSAL.has(e.code)) {
@@ -263,6 +268,19 @@ export function ActionsPanel({
     }
   }
 
+  /** A colleague recorded the signature first: close the dialog, say who, show the case now. */
+  const alreadySigned = useCallback(
+    (byName: string) => {
+      setOpen(null);
+      setError(null);
+      toast(`Already signed: ${byName} recorded the borrower's e-signature.`, "warn");
+      api<CaseDetail>(`/cases/${detail.id}`).then(onChanged, () =>
+        toast("Reload the page to see the case's current state.", "warn"),
+      );
+    },
+    [detail.id, onChanged, toast],
+  );
+
   function start(a: ActionAvailability) {
     setError(null);
     setFieldErrors({});
@@ -272,6 +290,7 @@ export function ActionsPanel({
     else if (a.action === "WITHDRAW") setOpen({ kind: "withdraw" });
     else if (a.action === "REASSIGN") setOpen({ kind: "reassign" });
     else if (a.action === "SET_PRIORITY") setOpen({ kind: "priority" });
+    else if (a.action === "SIGN") setOpen({ kind: "sign" });
     else if (a.action === "REQUEST_INFO")
       setOpen({ kind: "request-info", offered: (a.enabled && a.documentTypes) || [] });
     else setOpen({ kind: "simple", action: a.action });
@@ -323,6 +342,17 @@ export function ActionsPanel({
           error={error}
           onConfirm={() => run(simple.path(detail.id), undefined, simple.done)}
           onCancel={() => setOpen(null)}
+        />
+      )}
+      {open?.kind === "sign" && (
+        <SignDialog
+          detail={detail}
+          busy={busy}
+          error={error}
+          refusals={refusals}
+          onCancel={() => setOpen(null)}
+          onSubmit={(body) => run(`/cases/${detail.id}/sign`, body, "Signed — ready to book")}
+          onAlreadySigned={alreadySigned}
         />
       )}
       {open?.kind === "recommend" && (

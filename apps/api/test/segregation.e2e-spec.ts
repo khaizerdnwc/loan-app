@@ -4,6 +4,7 @@ import {
   type Harness,
   resetCalendar,
   resetData,
+  signOffer,
   startHarness,
   submitCase,
 } from "./support/harness";
@@ -80,7 +81,7 @@ async function onePairEach(): Promise<{ approved: string; booked: string }> {
   await h.as("rina").post(`/cases/${referred.id}/approve`).expect(200);
   // Booking submitted (Marco) then approved (Lito).
   const offer = await submitCase(h, { applicantId: "APL-MARIA" });
-  await h.as("marco").post(`/cases/${offer.id}/sign`).expect(200);
+  await signOffer(h, offer.id);
   await h.as("marco").post(`/cases/${offer.id}/booking`).expect(200);
   await h.as("lito").post(`/cases/${offer.id}/booking/approve`).expect(200);
   // Automation, feature flag and calendar changes: Leo drafts, Celia approves.

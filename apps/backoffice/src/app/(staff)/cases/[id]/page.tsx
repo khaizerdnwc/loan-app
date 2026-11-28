@@ -36,6 +36,7 @@ import { ConsentPanel } from "@/components/case/consent-panel";
 import { DataAccessDownload } from "@/components/case/data-access-download";
 import { DecisionPanel } from "@/components/case/decision-panel";
 import { DecisionRecordDialog } from "@/components/case/decision-record-dialog";
+import { DisclosureStatementCard, hasDisclosure } from "@/components/case/disclosure-statement";
 import { DocumentsPanel } from "@/components/case/documents-panel";
 import { ExtractionsPanel } from "@/components/case/extractions-panel";
 import { IndicativeRepayment } from "@/components/case/indicative-repayment";
@@ -170,6 +171,7 @@ export default function CasePage() {
             }}
           />
           <ApplicantPanel detail={c} />
+          {hasDisclosure(c.status) && <DisclosureStatementCard caseId={c.id} version={version} />}
           <BorrowerMessages caseId={c.id} version={version} />
           <ActivityTimeline caseId={c.id} version={version} />
         </div>

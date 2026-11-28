@@ -115,6 +115,13 @@ date) and `audit/`. Nothing in packages/base imports `privacy/` except the modul
 package index, which re-exports the table lists for a test. Retention and deletion are a
 proposal (ADR 0023), not code.
 
+The disclosure statement (CMP-002) lives in `cases/`: `disclosure.ts` builds it (pure) from the
+approved terms and core's quote, `disclosure.service.ts` generates it outside any transaction
+(a provider call) and stores the acknowledged one in the signing transaction, through
+`disclosure.repository.ts`. The effective interest rate is `effectiveAnnualRate` in
+`packages/core` (exact decimals beside `Money`): a disclosure figure only, never part of the
+money that books a loan.
+
 ## Ports and simulators
 
 Domain code injects a token and types against the port. Only

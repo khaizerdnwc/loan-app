@@ -4,6 +4,7 @@ import {
   FULL_CONSENT,
   type Harness,
   setMode,
+  signOffer,
   startHarness,
   submitCase,
   twin,
@@ -31,7 +32,7 @@ async function readyToBook(prepare?: (applicantId: string) => Promise<unknown>):
   );
   expect(c.status).toBe("OFFER");
   expect(c.bookingChecklist).toBeNull();
-  await h.as("marco").post(`/cases/${c.id}/sign`).expect(200);
+  await signOffer(h, c.id);
   return c.id;
 }
 

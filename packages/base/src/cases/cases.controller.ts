@@ -4,6 +4,7 @@ import {
   type CaseDetail,
   type CaseList,
   type DecisionRecordView,
+  type DisclosureStatementView,
   type IndicativeRepaymentView,
   type LoanAccountView,
   type ProductView,
@@ -35,6 +36,7 @@ import {
   DeclineDto,
   IndicativeQuoteQueryDto,
   RecommendDto,
+  SignDto,
   UpdateDraftDto,
   WithdrawDto,
 } from "./dto";
@@ -251,14 +253,29 @@ export class CasesController {
     return this.cases.withdraw(user, id, body);
   }
 
+  /**
+   * The disclosure statement (CMP-002): generated from the approved terms while the offer waits
+   * for signature, and the acknowledged one once signed. The case's own visibility applies.
+   */
+  @Get("cases/:id/disclosure")
+  @Roles(...CASE_READERS)
+  disclosure(
+    @CurrentUser() user: SessionUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<DisclosureStatementView> {
+    return this.cases.disclosure(user, id);
+  }
+
+  /** Signing needs the borrower's acknowledgement of the statement shown, by its hash. */
   @Post("cases/:id/sign")
   @Roles(...OPERATIONS)
   @HttpCode(200)
   sign(
     @CurrentUser() user: SessionUser,
     @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: SignDto,
   ): Promise<CaseDetail> {
-    return this.cases.sign(user, id);
+    return this.cases.sign(user, id, body);
   }
 
   @Post("cases/:id/booking")

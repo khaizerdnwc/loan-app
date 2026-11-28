@@ -25,6 +25,7 @@ import {
   IsString,
   IsUUID,
   Length,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -319,4 +320,21 @@ export class SetSimulationModeDto {
   @ApiProperty({ enum: Object.values(CoreBankingSimulationMode) })
   @IsIn(Object.values(CoreBankingSimulationMode))
   mode!: CoreBankingSimulationMode;
+}
+
+/** The borrower's acknowledgement of the disclosure statement they were shown (CMP-002). */
+export class SignDto {
+  @ApiProperty({ example: true })
+  @IsIn([true], {
+    message: "Record that the borrower has read and acknowledged the disclosure statement.",
+  })
+  disclosureAcknowledged!: true;
+
+  @ApiProperty({
+    description: "The hash of the disclosure statement shown (GET /cases/:id/disclosure)",
+  })
+  @Matches(/^[a-f0-9]{64}$/, {
+    message: "The disclosure statement shown is missing; open it again.",
+  })
+  disclosureHash!: string;
 }

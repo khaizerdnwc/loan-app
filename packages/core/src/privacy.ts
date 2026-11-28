@@ -1,3 +1,5 @@
+import type { DisclosureContent } from "./disclosure";
+
 /**
  * A data subject's access request (PRD CMP-004): everything lending holds on one applicant,
  * as one JSON file for Compliance to hand over. Written for the applicant: stages, outcomes
@@ -146,6 +148,8 @@ export interface DataAccessCase {
       disbursedAt: string;
     }[];
   } | null;
+  /** The disclosure statement the applicant acknowledged at signing, as they saw it. */
+  disclosureStatement: { acknowledgedAt: string; statement: DisclosureContent } | null;
   /** What happened on the case and when, in words; staff notes and internal steps are not part of it. */
   history: { at: string; what: string }[];
 }

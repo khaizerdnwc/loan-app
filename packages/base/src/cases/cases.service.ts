@@ -1,4 +1,9 @@
-import { E_SIGNATURE, type ESignature, isProviderUnavailable } from "@loan/contracts";
+import {
+  E_SIGNATURE,
+  type ESignature,
+  isProviderUnavailable,
+  type LoanTerms,
+} from "@loan/contracts";
 import {
   type CaseDetail,
   type CaseList,
@@ -9,11 +14,13 @@ import {
   type CreateCaseRequest,
   DecisionOutcome,
   type DeclineRequest,
+  type DisclosureStatementView,
   Money,
   ProblemCode,
   Recommendation,
   type RecommendRequest,
   Role,
+  type SignRequest,
   type UpdateDraftRequest,
   WITHDRAW_REASON_LABEL,
   type WithdrawRequest,
@@ -31,6 +38,8 @@ import { CaseViews } from "./case-views";
 import { CasesRepository } from "./cases.repository";
 import { CONSENT_CHANNEL, consentComplete } from "./consent";
 import { DecisionService } from "./decision.service";
+import { approvedTerms, buildDisclosure, disclosureHash } from "./disclosure";
+import { DisclosureService } from "./disclosure.service";
 import { unreviewedRefusal } from "./documents";
 import {
   authorityExceeded,
@@ -75,6 +84,7 @@ export class CasesService {
     private readonly views: CaseViews,
     @Inject(E_SIGNATURE) private readonly eSignature: ESignature,
     private readonly compliance: ComplianceService,
+    private readonly disclosures: DisclosureService,
   ) {}
 
   // --- reads -------------------------------------------------------------------------------
@@ -604,15 +614,38 @@ export class CasesService {
 
   // --- signing (simulated borrower side) -----------------------------------------------------
 
-  async sign(user: SessionUser, id: string): Promise<CaseDetail> {
+  /** The disclosure statement the case shows (CMP-002), under the case's own visibility. */
+  async disclosure(user: SessionUser, id: string): Promise<DisclosureStatementView> {
+    return this.disclosures.forCase(await this.visible(user, id));
+  }
+
+  /**
+   * Record the borrower's e-signature (OFFER → BOOKING) with their acknowledgement of the
+   * disclosure statement they were shown (CMP-002). The statement is generated again from the
+   * approved terms and core's quote (outside the transaction: a provider call; core down is a
+   * 503 and the offer stays open) and must carry the hash the request names, or nothing is
+   * written (409). Under the lock it is rebuilt from the locked case and must still match;
+   * then the statement is stored with the signature and the one SIGNED event.
+   */
+  async sign(user: SessionUser, id: string, body: SignRequest): Promise<CaseDetail> {
     const c0 = await this.visible(user, id);
     this.transition("SIGN", c0.status);
     // An expired offer is never sent for signature; the sweep closes it as EXPIRED.
     refuseIfExpired(c0, new Date());
+    const shown = await this.disclosures.generate(c0);
+    if (shown.hash !== body.disclosureHash) throw staleDisclosure();
+    // The terms may have changed while core was quoting: check again before anything is signed,
+    // so a stale statement never reaches the e-signature service. (Checked once more under the
+    // lock below, for a change while e-signature answers.)
+    if (!sameTerms(approvedTerms(await this.visible(user, id)), shown.terms)) {
+      throw staleDisclosure();
+    }
     let envelope: string;
     try {
       const result = await this.eSignature.sign({
-        idempotencyKey: `sig-${c0.id}`,
+        // One envelope per statement: a retry of the same statement reuses it, a changed one
+        // never does.
+        idempotencyKey: `sig-${c0.id}-${body.disclosureHash.slice(0, 16)}`,
         applicationId: c0.id,
         signerName: c0.applicant.fullName,
         documentTitle: "Loan agreement and disclosure statement",
@@ -633,16 +666,29 @@ export class CasesService {
       this.transition("SIGN", c.status);
       // Re-checked under the lock: the offer may have expired while e-signature answered.
       refuseIfExpired(c, new Date());
+      // The statement, rebuilt from the locked case's terms, must still be the one shown.
+      const terms = approvedTerms(c);
+      const content = terms ? buildDisclosure(c, terms, shown.quote) : null;
+      if (
+        !terms ||
+        !content ||
+        !sameTerms(terms, shown.terms) ||
+        disclosureHash(content) !== body.disclosureHash
+      ) {
+        throw staleDisclosure();
+      }
       c.signatureEnvelopeId = envelope;
       this.move(c, "SIGN", CaseStatus.Booking);
       await this.repo.saveCase(m, c);
+      await this.disclosures.record(m, c, content, body.disclosureHash, user);
       await this.activity.record(m, {
         caseId: c.id,
         actor: user,
         action: "SIGNED",
-        summary: `Borrower signed the loan agreement (simulated e-signature, envelope ${envelope}).`,
+        summary: `Borrower acknowledged the disclosure statement and signed the loan agreement (simulated e-signature, envelope ${envelope}).`,
         fromStatus: CaseStatus.Offer,
         toStatus: CaseStatus.Booking,
+        details: { disclosureHash: body.disclosureHash, envelope },
       });
     });
     return this.get(user, id);
@@ -807,4 +853,23 @@ function describeDecision(
     AUTO_DECLINE: "Auto-declined",
   }[outcome];
   return `${label} (${scored}${codes.length ? `; reasons ${codes.join(", ")}` : ""}).`;
+}
+
+/** The statement the request acknowledged is no longer the one the offer carries. */
+function staleDisclosure(): DomainError {
+  return new DomainError(
+    409,
+    ProblemCode.Conflict,
+    "The disclosure statement changed since it was shown. Show the borrower the current statement and record the acknowledgement again.",
+  );
+}
+
+/** Whether two sets of approved terms are the same (amount, rate and tenor). */
+function sameTerms(a: LoanTerms | null, b: LoanTerms): boolean {
+  return (
+    !!a &&
+    a.principal.toString() === b.principal.toString() &&
+    a.monthlyRate === b.monthlyRate &&
+    a.tenorMonths === b.tenorMonths
+  );
 }
