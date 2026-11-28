@@ -105,6 +105,10 @@ commit passed the review loop. Blocked items carry the evidence.
   the 21:30 reset; resumed by a manual continue; lanes and eleven reviewers relaunched per
   rule 11, no lost work. loan-app-cb now runs a watchdog that sends "continue" 3 minutes
   after a reset if this session is silent.
+- 28 Nov 23:10 – 29 Nov 03:11 Manila — paused at the 5-hour usage limit (just after pushing
+  515006e: lane B report fixes, PLT-005 calendar, DEC-004 harness; gate 28/28); resumed by the
+  loan-app-cb watchdog. Lanes B, C, D and H resumed in their worktrees per rule 11, no lost
+  work (lane D was mid-rebase onto 515006e).
 
 ## Blocked / waiting
 
