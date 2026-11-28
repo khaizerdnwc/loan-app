@@ -52,6 +52,7 @@ export default tseslint.config(
       "house/require-shape-with-validate-nested": "error",
       "house/no-dangerous-html-without-sanitize": "error",
       "house/no-error-name-branching": "error",
+      "house/no-typeorm-query-logging": "error",
       // data
       "house/no-float-money": "error",
       "house/no-datasource-outside-repository": "error",

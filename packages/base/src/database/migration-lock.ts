@@ -44,12 +44,48 @@ export async function runMigrationsLocked(
   try {
     await acquire(lock, timeoutMs, pollMs, logger);
     try {
-      return await ds.runMigrations({ transaction: "each" });
+      // Names only (TypeORM's own logging is off): which migrations will run, and on failure
+      // the first one still pending, so a failed deploy is diagnosable without any value.
+      const pending = await pendingMigrationNames(ds);
+      if (pending.length) logger.log(`pending migrations: ${pending.join(", ")}`);
+      try {
+        return await ds.runMigrations({ transaction: "each" });
+      } catch (err) {
+        const [failed] = await pendingMigrationNames(ds);
+        logger.error(`migration failed: ${failed ?? "unknown"}`);
+        throw err;
+      }
     } finally {
       await release(lock, logger);
     }
   } finally {
     await lock.release();
+  }
+}
+
+/** A migration name's trailing timestamp (`FeatureFlags1764300009001` → 1764300009001). */
+const timestampOf = (name: string) =>
+  Number(/(\d{13})$/.exec(name)?.[1] ?? Number.MAX_SAFE_INTEGER);
+
+/**
+ * The listed migrations not yet recorded, oldest timestamp first (the order TypeORM runs
+ * them), read without writing (no migrations table yet means all of them). Best effort: a
+ * diagnostic, so a failure to read returns [] instead of replacing the migrations' own result.
+ */
+async function pendingMigrationNames(ds: DataSource): Promise<string[]> {
+  try {
+    const listed = (ds.migrations ?? [])
+      .map((m) => m.name ?? m.constructor.name)
+      .sort((a, b) => timestampOf(a) - timestampOf(b));
+    const [table] = (await ds.query(
+      "SELECT to_regclass('public.migrations') IS NOT NULL AS present",
+    )) as { present: boolean }[];
+    if (!table?.present) return listed;
+    const rows = (await ds.query("SELECT name FROM migrations")) as { name: string }[];
+    const applied = new Set(rows.map((r) => r.name));
+    return listed.filter((n) => !applied.has(n));
+  } catch {
+    return [];
   }
 }
 

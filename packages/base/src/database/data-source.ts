@@ -106,7 +106,10 @@ export function dataSourceOptions(url: string, timeouts?: SessionTimeouts): Data
     migrationsRun: false,
     migrationsTransactionMode: "each",
     synchronize: false,
-    logging: ["error"],
+    // Off: TypeORM prints failed queries with their parameters (applicant data). The API's
+    // problem filter logs one redacted line per unexpected database error instead
+    // (house/no-typeorm-query-logging).
+    logging: false,
     // A booking holds one connection (the locked case) while a simulator takes a second.
     // Bound the wait for a connection so a burst fails fast instead of hanging (ADR 0020).
     extra: {
