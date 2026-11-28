@@ -65,6 +65,19 @@ const schema = z
      * gives up with an error (MIGRATE_ON_BOOT and db.js migrate). Five minutes by default.
      */
     MIGRATION_LOCK_TIMEOUT_MS: z.coerce.number().int().positive().default(300_000),
+    /**
+     * Postgres timeouts on every API connection (milliseconds; 0 = off). A statement running
+     * longer than DB_STATEMENT_TIMEOUT_MS is cancelled; a request waiting longer than
+     * DB_LOCK_TIMEOUT_MS for a row another request holds gives up; a session idle inside an open
+     * transaction longer than DB_IDLE_TX_TIMEOUT_MS is ended. All three answer 503 DATABASE_BUSY
+     * with nothing written (the transaction rolls back). A booking waits on the simulated
+     * screening, core and disbursement calls inside its transaction, each at most
+     * SIMULATION_TIMEOUT_MS, so DB_IDLE_TX_TIMEOUT_MS must exceed it by at least 5 s (checked
+     * below). Scripts (migrate, seed) run without them (docs/DEPLOY.md).
+     */
+    DB_STATEMENT_TIMEOUT_MS: z.coerce.number().int().min(0).max(600_000).default(15_000),
+    DB_LOCK_TIMEOUT_MS: z.coerce.number().int().min(0).max(600_000).default(5_000),
+    DB_IDLE_TX_TIMEOUT_MS: z.coerce.number().int().min(0).max(600_000).default(30_000),
     /** Run pending migrations when the API starts (deployments); off by default. */
     MIGRATE_ON_BOOT: z
       .enum(["true", "false"])
@@ -74,7 +87,16 @@ const schema = z
   .refine((e) => e.NODE_ENV !== "production" || !e.JWT_SECRET.includes("dev-only"), {
     path: ["JWT_SECRET"],
     message: "JWT_SECRET is the published example value; set a real secret in production",
-  });
+  })
+  .refine(
+    (e) =>
+      e.DB_IDLE_TX_TIMEOUT_MS === 0 || e.DB_IDLE_TX_TIMEOUT_MS >= e.SIMULATION_TIMEOUT_MS + 5_000,
+    {
+      path: ["DB_IDLE_TX_TIMEOUT_MS"],
+      message:
+        "DB_IDLE_TX_TIMEOUT_MS must be 0 or at least SIMULATION_TIMEOUT_MS + 5000: a booking waits on a provider inside its transaction",
+    },
+  );
 
 export type Env = z.infer<typeof schema>;
 

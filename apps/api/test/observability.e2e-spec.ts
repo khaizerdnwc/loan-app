@@ -128,11 +128,15 @@ describe("request logs (NFR-012)", () => {
     expect(JSON.stringify(logs)).not.toContain("APL-MARIA");
   });
 
-  it("the /health probe is not logged (it is still counted in the metrics)", async () => {
+  it("the /health and /health/ready probes are not logged (they are still counted in the metrics)", async () => {
     const logs = await captureLogs(async () => {
       await request(h.app.getHttpServer())
         .get("/health")
         .set("x-request-id", "health-req-01")
+        .expect(200);
+      await request(h.app.getHttpServer())
+        .get("/health/ready")
+        .set("x-request-id", "ready-req-001")
         .expect(200);
       // A logged request after it: once its line is in, the probe's would be too.
       await request(h.app.getHttpServer())
@@ -142,6 +146,7 @@ describe("request logs (NFR-012)", () => {
     }, byId("after-health-1"));
     expect(byId("after-health-1")(logs)).toBe(true);
     expect(byId("health-req-01")(logs)).toBe(false);
+    expect(byId("ready-req-001")(logs)).toBe(false);
   });
 
   it("each line is bare JSON on stdout, one per line", async () => {

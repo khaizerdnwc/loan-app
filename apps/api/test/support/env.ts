@@ -23,6 +23,11 @@ process.env.PROVIDER_RETRY_BASE_MS = "5";
 process.env.PROVIDER_CIRCUIT_OPEN_MS = "300";
 process.env.SIMULATION_AUTO_RESET_MINUTES = "15";
 process.env.MIGRATE_ON_BOOT = "false";
+// Postgres session timeouts off: several specs hold a row lock in a second session on purpose
+// (race tests). The timeouts' own spec switches a short lock timeout on for itself.
+process.env.DB_STATEMENT_TIMEOUT_MS = "0";
+process.env.DB_LOCK_TIMEOUT_MS = "0";
+process.env.DB_IDLE_TX_TIMEOUT_MS = "0";
 // The tests run the expiry sweep by hand (ExpiryService.expireStale), never on a timer.
 process.env.EXPIRY_SWEEP_SECONDS = "0";
 // Tests dispatch borrower messages and raise SLA alerts by hand.

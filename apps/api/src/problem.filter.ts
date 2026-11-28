@@ -71,6 +71,15 @@ export class ProblemFilter implements ExceptionFilter {
       }));
       return make(400, ProblemCode.Validation, "Check the highlighted fields.", errors);
     }
+    const dbBusy = databaseBusy(err);
+    if (dbBusy) {
+      this.logger.warn(`Database gave up on a request (${dbBusy}).`);
+      return make(
+        503,
+        ProblemCode.DatabaseBusy,
+        "The database was busy. This request was not recorded; try again.",
+      );
+    }
     if (err instanceof HttpException) {
       const status = err.getStatus();
       const body = err.getResponse() as { code?: ProblemCode; detail?: string };
@@ -92,6 +101,22 @@ export class ProblemFilter implements ExceptionFilter {
       "Something went wrong on our side. The request was not completed.",
     );
   }
+}
+
+/**
+ * Postgres gave up on the request under a session timeout (DB_*_TIMEOUT_MS): a lock wait
+ * (55P03), a statement cancelled by statement_timeout (57014), or a session ended for idling
+ * in a transaction (25P03). The lending transaction rolled back, so the request was not
+ * recorded (a booking's core call may already have reached core banking; the retry finds it by
+ * the same key, ADR 0020), hence the neutral detail. Returns the
+ * code, or null for any other error (unique violations and the rest keep their own handling).
+ */
+export function databaseBusy(err: unknown): string | null {
+  if (!(err instanceof Error)) return null;
+  const code =
+    (err as { code?: string }).code ??
+    (err as { driverError?: { code?: string } }).driverError?.code;
+  return code === "55P03" || code === "57014" || code === "25P03" ? code : null;
 }
 
 function make(

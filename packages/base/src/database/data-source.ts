@@ -74,12 +74,28 @@ export const ENTITIES = [
 ];
 
 /**
+ * Per-connection Postgres timeouts for the API's pool (milliseconds; 0 leaves the server's
+ * default, which is off). Sent as startup parameters, so every pooled connection carries them.
+ * Scripts (migrate, seed, the TypeORM CLI) pass none, and so does MIGRATE_ON_BOOT, which
+ * migrates on its own short-lived DataSource before the API's pool opens (openDataSource): a
+ * long migration or backfill must not be cancelled.
+ */
+export interface SessionTimeouts {
+  /** Cancel a single statement running longer than this. */
+  statementMs: number;
+  /** Give up waiting for a row or table lock after this (55P03 instead of waiting on). */
+  lockMs: number;
+  /** End a session left idle inside an open transaction for longer than this (25P03). */
+  idleInTransactionMs: number;
+}
+
+/**
  * The one way to configure the database. The schema changes only through migrations
  * (house/no-typeorm-synchronize). TypeORM's `migrationsRun` is always off: it takes no lock.
  * Migrations run only through `runMigrationsLocked` (migration-lock.ts): `openDataSource` for
  * MIGRATE_ON_BOOT, and `db.js migrate`.
  */
-export function dataSourceOptions(url: string): DataSourceOptions {
+export function dataSourceOptions(url: string, timeouts?: SessionTimeouts): DataSourceOptions {
   return {
     type: "postgres",
     url,
@@ -91,7 +107,18 @@ export function dataSourceOptions(url: string): DataSourceOptions {
     logging: ["error"],
     // A booking holds one connection (the locked case) while a simulator takes a second.
     // Bound the wait for a connection so a burst fails fast instead of hanging (ADR 0020).
-    extra: { max: 20, connectionTimeoutMillis: 5_000 },
+    extra: {
+      max: 20,
+      connectionTimeoutMillis: 5_000,
+      // node-postgres sends these only when non-zero.
+      ...(timeouts
+        ? {
+            statement_timeout: timeouts.statementMs,
+            lock_timeout: timeouts.lockMs,
+            idle_in_transaction_session_timeout: timeouts.idleInTransactionMs,
+          }
+        : {}),
+    },
   };
 }
 
