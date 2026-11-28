@@ -6,6 +6,7 @@ import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app-shell";
 import { LoadState } from "@/components/load-state";
 import { apiFile, errorMessage } from "@/lib/api";
+import { saveBlob } from "@/lib/download";
 import { PERIODS, type PeriodDays, periodQuery } from "@/lib/reports";
 import { useApi } from "@/lib/use-api";
 
@@ -68,15 +69,7 @@ function Report<T>({
     setDownloadError(null);
     try {
       const { blob, fileName } = await apiFile(`${csvPath}${query}`, "report.csv");
-      const href = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = fileName;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      // On the next tick: some browsers start the download after the click returns.
-      setTimeout(() => URL.revokeObjectURL(href), 0);
+      saveBlob(blob, fileName);
     } catch (err) {
       setDownloadError(errorMessage(err));
     } finally {

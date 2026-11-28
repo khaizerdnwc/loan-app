@@ -40,6 +40,8 @@ packages/base        the lending domain — one Nest module (lending.module.ts):
                                     sender (port, outside any transaction), SLA alerts
                        intake/      email and file intake (OCR drafts confirmed into case
                                     drafts) and OCR readings of case documents
+                       privacy/     a data subject's access file (read-only over the
+                                    case, consent, document, message and history tables)
                        decisioning/engine/  pure, versioned decide()
                        database/    data source, migrations, transaction runner
                        seed/        synthetic staff, applicants, product
@@ -99,6 +101,16 @@ OCR at the counter (PRD F3) lives in `cases/`, not `intake/`: `ApplicantsService
 one capture per scan, by its own officer) and takes identity or verified income from it. The
 income tolerance and comparison every OCR flag uses (intake, case documents, counter scans) live
 in `cases/income.ts`; `intake/` re-exports them.
+
+`privacy/` owns no state: it reads one applicant's records (case, booking, intake, bureau
+cache and delivery tables, in one read-only repeatable-read transaction) for a data subject's
+access request (CMP-004) and records each file in the audit log. The pure part
+(`data-access-file.ts`: the file's shape and the borrower-visible action allow-list) is apart
+from the repository and the service. It imports entities from `cases/`, `intake/`,
+`providers/` and `notifications/`, plus `cases/domain-error`, `sla/business-time` (the Manila
+date) and `audit/`. Nothing in packages/base imports `privacy/` except the module and the
+package index, which re-exports the table lists for a test. Retention and deletion are a
+proposal (ADR 0023), not code.
 
 ## Ports and simulators
 

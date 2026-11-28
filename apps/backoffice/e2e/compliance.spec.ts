@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import {
   act,
@@ -59,6 +60,19 @@ test("CMP-1/CMP-2 a sanctions knockout is escalated; Compliance acknowledges and
   // The case history says only that the review closed: no notes, no outcome reasoning.
   await expect(history(page)).toContainText("AML review closed; the decline stands.");
   await expect(history(page)).not.toContainText("match the list");
+
+  // DSR-1/DSR-2: Compliance takes the applicant's data access file (an audited download);
+  // nothing about the AML review is in it (no tipping-off).
+  const [file] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download data access file (JSON)" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toMatch(/^data-access-APL-ERNESTO-\d{4}-\d{2}-\d{2}\.json$/);
+  const text = await readFile(await file.path(), "utf8");
+  expect((JSON.parse(text) as { applicant: { fullName: string } }).applicant.fullName).toBe(
+    "Ernesto Lacson",
+  );
+  expect(text).not.toMatch(/sanction|watchlist|AML|escalat|screening|match the list/i);
 
   // AUD-6, AUD-5: the audit log finds it by case, and the chain verifies.
   await page.goto("/audit");

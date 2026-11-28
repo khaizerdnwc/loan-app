@@ -10,6 +10,7 @@ export * from "./intake";
 export * from "./money";
 export * from "./notifications";
 export * from "./operations";
+export * from "./privacy";
 export * from "./problem";
 export * from "./providers";
 export * from "./sla";

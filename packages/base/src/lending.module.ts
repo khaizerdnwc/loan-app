@@ -52,6 +52,9 @@ import { NotificationsController } from "./notifications/notifications.controlle
 import { OperationsController } from "./operations/operations.controller";
 import { OperationsRepository } from "./operations/operations.repository";
 import { OperationsService } from "./operations/operations.service";
+import { DataAccessController } from "./privacy/data-access.controller";
+import { DataAccessRepository } from "./privacy/data-access.repository";
+import { DataAccessService } from "./privacy/data-access.service";
 import { ProviderGateway } from "./providers/provider-gateway.service";
 import { ProvidersController } from "./providers/providers.controller";
 import { ProvidersRepository } from "./providers/providers.repository";
@@ -106,6 +109,7 @@ export class LendingModule {
         TurnaroundController,
         CalendarController,
         NotificationsController,
+        DataAccessController,
         ProvidersController,
         GovernanceController,
         IntakeController,
@@ -144,6 +148,8 @@ export class LendingModule {
         CalendarRepository,
         CalendarService,
         NotificationRepository,
+        DataAccessRepository,
+        DataAccessService,
         NotificationService,
         NotificationReadsService,
         ProvidersRepository,

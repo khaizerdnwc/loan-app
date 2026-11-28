@@ -2,6 +2,7 @@
 
 Ungated lessons only, one per line, newest first. Load only the ones for your files: `pnpm lessons for <files> --role security`. Full story: `pnpm lessons show <id>`. Enforced lessons are not listed; the rule's message is the lesson.
 
+- [security-20261129-borrower-output-allowlists-actions] paths: packages/base/src/privacy/*.ts · shape: test-candidate · The data subject gets an allowlist of borrower-safe actions, never "all but AML_*"; unknown actions are dropped. Check: a test fails on an unclassified action code.
 - [security-20261128-caught-engine-message-not-in-response] paths: packages/base/src/decisioning/engine/harness.ts, packages/base/src/governance/*.ts · shape: test-candidate · Never return a caught engine or Money error's `.message`: band and parse errors echo applicant figures. Check: reasons come from a fixed list.
 - [security-20261128-registry-lookup-own-key-only] paths: packages/base/src/decisioning/engine/*.ts, packages/base/src/governance/*.ts · shape: lint-candidate · Read a version registry by request string with Object.hasOwn or a Map, never `REG[key]` truthiness. Check: candidate "constructor" gets 400.
 - [security-20261128-delegated-decline-needs-every-provider] paths: packages/base/src/decisioning/engine/decide.ts · shape: test-candidate · A decline from a delegated engine (external, override) stands only when bureau, screening and fraud all answered. Check: INSTEAD + bureau down + external DECLINE is REFER.

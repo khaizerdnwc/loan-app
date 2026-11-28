@@ -63,7 +63,10 @@ this (`pnpm deps:check`, part of the `static` stage).
   the case's own transaction (docs/ARCHITECTURE.md). `cases/activity.service.ts` may import
   `audit/` but never `compliance/` (that would be a cycle). Folder dependencies stay one-way:
   `audit/` ← `compliance/` ← `cases/` ← `operations/`, `sla/`; `audit/` ← `reports/` (its CSV
-  downloads are audited); `reports/` ← `sla/` (sla/ uses
+  downloads are audited); `cases/`, `intake/`, `providers/`, `notifications/` (entities), `sla/`
+  (business time), `audit/` ← `privacy/` (the data subject's access file; read-only; nothing in packages/base
+  imports it except the module and the package index, which re-exports the table lists for a
+  test); `reports/` ← `sla/` (sla/ uses
   the report period rules; reports/ never imports sla/, and the turnaround route, though under
   /reports, is declared in sla/); `cases/` ← `intake/` (intake/ uses cases/; nothing in cases/
   imports intake/). `notifications/` (staff alerts, the borrower-message outbox

@@ -14,6 +14,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/cases/case-1",
 }));
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({ id: "STF-MARCO", fullName: "Marco Bautista", role: "LOAN_OPERATIONS" }),
+}));
 
 afterEach(() => vi.unstubAllGlobals());
 

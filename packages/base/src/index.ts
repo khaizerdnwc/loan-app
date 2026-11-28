@@ -39,6 +39,8 @@ export { IntakeRepository } from "./intake/intake.repository";
 export { LendingModule, type LendingModuleOptions } from "./lending.module";
 export { NotificationService } from "./notifications/notification.service";
 export { NotificationReadsService } from "./notifications/notification-reads.service";
+// The data access file's table coverage, for the catalogue check (CMP-004).
+export { EXCLUDED_TABLES, READ_TABLES } from "./privacy/data-access.repository";
 export { ProviderGateway } from "./providers/provider-gateway.service";
 export { ProvidersRepository } from "./providers/providers.repository";
 export {
