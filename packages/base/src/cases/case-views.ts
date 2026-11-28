@@ -14,6 +14,7 @@ import type {
   CaseSummary,
   DecisionRecordView,
   DeclineReason,
+  DocumentVersionView,
   Grade,
   IndicativeRepaymentView,
   LoanAccountView,
@@ -42,6 +43,7 @@ import type { ActivityEventEntity } from "./entities/activity-event.entity";
 import type { ApplicantEntity } from "./entities/applicant.entity";
 import type { BookingRequestEntity } from "./entities/booking.entities";
 import type { CaseDocumentEntity } from "./entities/case-document.entity";
+import type { CaseDocumentVersionEntity } from "./entities/case-document-version.entity";
 import type { DecisionRecordEntity } from "./entities/decision-record.entity";
 import type { LoanCaseEntity } from "./entities/loan-case.entity";
 import { expiryOf, INDICATIVE_GRADE } from "./product";
@@ -74,6 +76,9 @@ export class CaseViews {
     const me = await this.staff.findById(user.id);
     const consent = await this.repo.latestConsent(c.id);
     const documents = await this.repo.documents(c.id);
+    const [versions, reviewEvents] = documents.length
+      ? await Promise.all([this.repo.documentVersions(c.id), this.repo.documentReviewEvents(c.id)])
+      : [[], []];
     // Who withdrew or expired the case, when, and from which status, is its closing event
     // (written in the same transaction as the move).
     const closing =
@@ -90,6 +95,7 @@ export class CaseViews {
         c.infoRequestedBy,
         c.ownerId,
         ...documents.map((d) => d.reviewedBy),
+        ...versions.map((v) => v.receivedBy),
       ].filter((x): x is string => Boolean(x)),
     );
 
@@ -205,7 +211,9 @@ export class CaseViews {
               requestedAt: (c.infoRequestedAt ?? c.updatedAt).toISOString(),
             }
           : null,
-      documents: documents.map((d) => documentView(d, user, c.status, names)),
+      documents: documents.map((d) =>
+        documentView(d, user, c.status, names, earlierUploads(d, versions, reviewEvents, names)),
+      ),
       proposedRepayment:
         c.status === CaseStatus.Approval &&
         c.recommendedAmount &&
@@ -449,15 +457,67 @@ function externalEngineOf(r: DecisionRecordEntity): DecisionRecordView["external
   };
 }
 
+/**
+ * Whether a review event judged this upload: same document and reference, and the same attempt
+ * when the event records one (review events from before DOC-006 do not).
+ */
+function judged(e: ActivityEventEntity, v: CaseDocumentVersionEntity): boolean {
+  const d = e.details ?? {};
+  return (
+    d.documentType === v.documentType &&
+    d.reference === v.uploadReference &&
+    (d.attempt === undefined || d.attempt === null || d.attempt === v.attempt)
+  );
+}
+
+/**
+ * A document's uploads from earlier attempts (DOC-006), oldest first, each with the officer's
+ * decision on it: the DOCUMENT_VERIFIED / DOCUMENT_REJECTED event naming its reference.
+ */
+function earlierUploads(
+  d: CaseDocumentEntity,
+  versions: CaseDocumentVersionEntity[],
+  reviewEvents: ActivityEventEntity[],
+  names: Map<string, string>,
+): DocumentVersionView[] {
+  return versions
+    .filter((v) => v.caseDocumentId === d.id && v.attempt < d.attempt)
+    .map((v) => {
+      const event = reviewEvents.findLast((e) => judged(e, v));
+      const reason = event?.details?.reason;
+      return {
+        attempt: v.attempt,
+        reference: v.uploadReference,
+        fileName: v.fileName,
+        contentType: v.contentType,
+        sizeBytes: v.sizeBytes,
+        pages: v.pages,
+        receivedAt: v.receivedAt.toISOString(),
+        providerMode: v.providerMode,
+        receivedByName: v.receivedBy ? (names.get(v.receivedBy) ?? v.receivedBy) : null,
+        review: event
+          ? {
+              decision: event.action === "DOCUMENT_VERIFIED" ? "VERIFIED" : "REJECTED",
+              byName: event.actorName,
+              at: event.createdAt.toISOString(),
+              reason: typeof reason === "string" ? reason : null,
+            }
+          : null,
+      };
+    });
+}
+
 function documentView(
   d: CaseDocumentEntity,
   user: SessionUser,
   status: CaseStatus,
   names: Map<string, string>,
+  earlier: DocumentVersionView[],
 ): CaseDocumentView {
   return {
     type: d.documentType,
     status: d.status,
+    attempt: d.attempt,
     requestedAt: d.requestedAt.toISOString(),
     upload:
       d.uploadReference && d.fileName && d.receivedAt && d.providerMode
@@ -481,6 +541,7 @@ function documentView(
             rejectionReason: d.rejectionReason,
           }
         : null,
+    earlierUploads: earlier,
     actions: documentActions(user.role, status, d),
   };
 }

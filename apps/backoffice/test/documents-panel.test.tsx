@@ -13,15 +13,18 @@ afterEach(() => vi.unstubAllGlobals());
 const REQUESTED: CaseDocumentView = {
   type: "BANK_STATEMENTS_3M",
   status: "REQUESTED",
+  attempt: 1,
   requestedAt: "2026-11-28T01:00:00.000Z",
   upload: null,
   review: null,
+  earlierUploads: [],
   actions: ["SIMULATE_UPLOAD"],
 };
 
 const RECEIVED: CaseDocumentView = {
   type: "CERTIFICATE_OF_EMPLOYMENT",
   status: "RECEIVED",
+  attempt: 1,
   requestedAt: "2026-11-28T01:00:00.000Z",
   upload: {
     reference: "DOC-00000007",
@@ -34,6 +37,7 @@ const RECEIVED: CaseDocumentView = {
     providerMode: "SIMULATED",
   },
   review: null,
+  earlierUploads: [],
   actions: ["VERIFY", "REJECT"],
 };
 
@@ -132,6 +136,115 @@ describe("DocumentsPanel (DC-1..DC-3)", () => {
         .getAllByRole("button")
         .map((b) => b.textContent),
     ).toEqual(["Verify", "Reject"]);
+  });
+
+  it("DV-5 shows a document's earlier uploads, each with its own details and verdict", () => {
+    wrap(
+      <DocumentsPanel
+        detail={detail({
+          documents: [
+            {
+              ...RECEIVED,
+              attempt: 2,
+              earlierUploads: [
+                {
+                  attempt: 1,
+                  reference: "DOC-00000003",
+                  fileName: "certificate-of-employment.pdf",
+                  contentType: "application/pdf",
+                  sizeBytes: 40960,
+                  pages: 1,
+                  receivedAt: "2026-11-27T02:00:00.000Z",
+                  providerMode: "SIMULATED",
+                  receivedByName: "Paolo Tan",
+                  review: {
+                    decision: "REJECTED",
+                    byName: "Paolo Tan",
+                    at: "2026-11-27T03:00:00.000Z",
+                    reason: "Unsigned by the employer.",
+                  },
+                },
+              ],
+            },
+          ],
+        })}
+        onChanged={vi.fn()}
+      />,
+    );
+    const earlier = screen.getByRole("list", {
+      name: "Earlier uploads of Certificate of employment",
+    });
+    expect(earlier).toHaveTextContent("Attempt 1");
+    expect(earlier).toHaveTextContent("DOC-00000003");
+    expect(earlier).toHaveTextContent("40 KB");
+    expect(earlier).toHaveTextContent("Rejected by Paolo Tan");
+    expect(earlier).toHaveTextContent("Unsigned by the employer.");
+    // The current upload stays the one above, not in the earlier list.
+    expect(within(earlier).queryByText(/DOC-00000007/)).not.toBeInTheDocument();
+  });
+
+  it("shows no earlier-uploads list, and no attempt label, for a document on its first attempt", () => {
+    wrap(<DocumentsPanel detail={detail({})} onChanged={vi.fn()} />);
+    expect(
+      screen.queryByRole("list", { name: "Earlier uploads of Certificate of employment" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Earlier uploads of Bank statements, last 3 months" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/\(current\)/)).not.toBeInTheDocument();
+    expect(screen.getByText("Waiting for the borrower to upload it.")).toBeInTheDocument();
+  });
+
+  it("names the current upload's attempt, and the attempt awaited after a re-request", () => {
+    const earlier = {
+      attempt: 1,
+      reference: "DOC-00000003",
+      fileName: "certificate-of-employment.pdf",
+      contentType: "application/pdf",
+      sizeBytes: 40960,
+      pages: 1,
+      receivedAt: "2026-11-27T02:00:00.000Z",
+      providerMode: "SIMULATED" as const,
+      receivedByName: "Paolo Tan",
+      review: {
+        decision: "REJECTED" as const,
+        byName: "Paolo Tan",
+        at: "2026-11-27T03:00:00.000Z",
+        reason: "Unsigned by the employer.",
+      },
+    };
+    const { unmount } = wrap(
+      <DocumentsPanel
+        detail={detail({
+          documents: [
+            {
+              ...REQUESTED,
+              type: "CERTIFICATE_OF_EMPLOYMENT",
+              attempt: 2,
+              earlierUploads: [earlier],
+            },
+          ],
+        })}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("Asked for again: waiting for the borrower to upload attempt 2."),
+    ).toBeInTheDocument();
+    unmount();
+
+    wrap(
+      <DocumentsPanel
+        detail={detail({ documents: [{ ...RECEIVED, attempt: 2, earlierUploads: [earlier] }] })}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(/Attempt 2 \(current\) · certificate-of-employment\.pdf/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("list", { name: "Earlier uploads of Certificate of employment" }),
+    ).toHaveTextContent("Attempt 1");
   });
 
   it("offers nothing when the API lists no actions (another role)", () => {

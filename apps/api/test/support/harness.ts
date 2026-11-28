@@ -122,6 +122,7 @@ export async function resetData(ds: DataSource): Promise<void> {
     "sim.signature",
     "sim.service_mode",
     "sim.document_upload",
+    "case_document_version",
     "case_document",
     "staff_notification",
     "notification_delivery",

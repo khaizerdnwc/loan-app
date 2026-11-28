@@ -16,6 +16,7 @@ import {
   ScheduleLineEntity,
 } from "../cases/entities/booking.entities";
 import { CaseDocumentEntity } from "../cases/entities/case-document.entity";
+import { CaseDocumentVersionEntity } from "../cases/entities/case-document-version.entity";
 import { ConsentRecordEntity } from "../cases/entities/consent-record.entity";
 import { CounterScanEntity } from "../cases/entities/counter-scan.entity";
 import { DecisionRecordEntity } from "../cases/entities/decision-record.entity";
@@ -58,6 +59,7 @@ export const ENTITIES = [
   FeatureFlagEntity,
   FeatureFlagChangeEntity,
   CaseDocumentEntity,
+  CaseDocumentVersionEntity,
   ReconciliationRunEntity,
   BusinessHolidayEntity,
   BusinessHolidayChangeEntity,

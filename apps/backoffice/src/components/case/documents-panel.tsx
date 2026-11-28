@@ -8,6 +8,7 @@ import {
   type DocumentAction,
   type DocumentReviewRequest,
   type DocumentStatus,
+  type DocumentVersionView,
   ProblemCode,
 } from "@loan/core";
 import {
@@ -159,6 +160,7 @@ export function DocumentsPanel({
                 </p>
                 {doc.upload && (
                   <p className="mt-1 text-xs text-mist-500">
+                    {doc.attempt > 1 && `Attempt ${doc.attempt} (current) · `}
                     {doc.upload.fileName} · {formatNumber(Math.round(doc.upload.sizeBytes / 1024))}{" "}
                     KB · {doc.upload.pages} {doc.upload.pages === 1 ? "page" : "pages"} · scanned
                     clean · received {formatDateTime(doc.upload.receivedAt)} ·{" "}
@@ -176,8 +178,13 @@ export function DocumentsPanel({
                 )}
                 {doc.status === "REQUESTED" && (
                   <p className="mt-1 text-xs text-mist-500">
-                    Waiting for the borrower to upload it.
+                    {doc.attempt > 1
+                      ? `Asked for again: waiting for the borrower to upload attempt ${doc.attempt}.`
+                      : "Waiting for the borrower to upload it."}
                   </p>
+                )}
+                {doc.earlierUploads.length > 0 && (
+                  <EarlierUploads type={doc.type} uploads={doc.earlierUploads} />
                 )}
               </div>
               {doc.actions.length > 0 && (
@@ -226,6 +233,45 @@ export function DocumentsPanel({
         </ConfirmDialog>
       )}
     </Card>
+  );
+}
+
+/**
+ * Uploads an earlier attempt received (PRD DOC-006), each kept as it arrived, with the
+ * officer's verdict on it. The current upload is shown above; these never change.
+ */
+function EarlierUploads({
+  type,
+  uploads,
+}: {
+  type: CaseDocumentView["type"];
+  uploads: DocumentVersionView[];
+}) {
+  return (
+    <div className="mt-2 border-l-2 border-line-soft pl-3">
+      <p className="text-2xs font-bold tracking-wider text-mist-500 uppercase">Earlier uploads</p>
+      <ul
+        className="mt-1 flex flex-col gap-1.5"
+        aria-label={`Earlier uploads of ${DOCUMENT_TYPE_LABEL[type]}`}
+      >
+        {uploads.map((u) => (
+          <li key={u.reference} className="text-xs text-mist-500">
+            <p>
+              Attempt {u.attempt} · {u.fileName}
+              {u.sizeBytes !== null && ` · ${formatNumber(Math.round(u.sizeBytes / 1024))} KB`} ·
+              received {formatDateTime(u.receivedAt)}
+              {u.receivedByName && ` by ${u.receivedByName}`} ·{" "}
+              <span className="font-mono">{u.reference}</span>
+            </p>
+            <p className={u.review?.decision === "REJECTED" ? "text-bad-700" : undefined}>
+              {u.review
+                ? `${u.review.decision === "REJECTED" ? "Rejected" : "Verified"} by ${u.review.byName}, ${formatDateTime(u.review.at)}${u.review.reason ? `: ${u.review.reason}` : ""}`
+                : "No verdict recorded for this upload."}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
