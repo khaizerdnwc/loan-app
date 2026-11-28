@@ -1,7 +1,7 @@
 # Architecture
 
 The short reference for agents and reviewers. The longer narrative, with diagrams, is in
-`docs/design-notes.md` §3–§5; decisions are in `docs/DECISIONS/`.
+`docs/deliverables/design-notes.md` §2–§3; decisions are in `docs/DECISIONS/`.
 
 ## Components and dependency direction
 

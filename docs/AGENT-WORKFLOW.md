@@ -72,8 +72,7 @@ flowchart TD
 
 - `SKIP_REVIEW=1`, `Repro: not testable` and `SKIP_E2E=1` are visible opt-outs.
 - A reviewer must answer every lesson but can answer one wrongly.
-- Required status checks are not available on this private repo's plan; merging only on
-  green is a convention.
+- `main` has no required status checks; merging only on green is a convention.
 - The bootstrap commit of the tooling itself was made with `SKIP_REVIEW=1`, because the
   reviewers it installs did not exist yet. Every later product commit goes through the lock.
 

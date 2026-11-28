@@ -26,7 +26,7 @@ data is synthetic. A deployment holding anything real would need its own passwor
 | `celia` | Celia Ortiz | Admin (credit risk manager) | The second administrator: draft and approve automation changes (off, shadow, live; kill switch off) that Leo drafted, and the reverse; simulation controls like Leo | Any lending action; approve her own automation change | Simulated services |
 
 Usernames are case-insensitive. A wrong password and an unknown username get the same
-message. Sign-in allows 20 attempts a minute per account and 60 a minute per source address.
+message. Sign-in allows three limits a minute: 20 attempts per account from one source, 60 per account from all sources together, and 60 per source address (IPv6 counted per /64).
 
 The F1/F2 walkthroughs, step by step and naming who acts at each step, are in
 `docs/ACCEPTANCE.md`. The applicant personas (Maria, Joel, …) are in `docs/ASSUMPTIONS.md`.

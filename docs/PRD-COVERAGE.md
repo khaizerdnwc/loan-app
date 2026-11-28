@@ -8,7 +8,7 @@ only the docs.
   SS 8, CLX 8, RPT 7, NTF 3, PLT 6, DEC 9, AIS 12, IH 9, CMP 12, NFR 16; flows F1–F8; sections
   7.4–7.5 on review and rollout controls). The PRD does not use the ID suffixes INT-008 and
   INT-009; this file does not add them. The team prototype artifact. `docs/ACCEPTANCE.md`,
-  `docs/ASSUMPTIONS.md`, `docs/BUILD-STATUS.md`, `docs/design-notes.md`, `docs/API.md`, and
+  `docs/ASSUMPTIONS.md`, `docs/BUILD-STATUS.md`, `docs/deliverables/design-notes.md`, `docs/API.md`, and
   the code under `packages/base/src`, `packages/core/src`, `packages/contracts/src`,
   `apps/api/src` and `apps/backoffice/src`.
 - **Scope this repo was built to.** The challenge's required capabilities, not the whole PRD:
