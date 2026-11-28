@@ -110,7 +110,19 @@ describe("amounts in server-written sentences (U-2)", () => {
       vi.fn(async (url: string) =>
         url === "/api/cases/case-1"
           ? new Response(JSON.stringify(detail), { status: 200 })
-          : new Response("[]", { status: 200 }),
+          : url === "/api/cases/case-1/disclosure"
+            ? // A case signed before disclosure statements were kept has none (CMP-002).
+              new Response(
+                JSON.stringify({
+                  title: "Not found",
+                  status: 404,
+                  code: "NOT_FOUND",
+                  detail:
+                    "No such disclosure statement recorded for this case, or it is not visible to your role.",
+                }),
+                { status: 404, headers: { "content-type": "application/problem+json" } },
+              )
+            : new Response("[]", { status: 200 }),
       ),
     );
     render(

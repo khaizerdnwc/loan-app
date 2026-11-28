@@ -6,6 +6,7 @@ import {
   type Harness,
   readyForChecker,
   setMode,
+  signOffer,
   startHarness,
   submitCase,
   twin,
@@ -150,7 +151,7 @@ describe("withdraw (W-1, PRD WF-012)", () => {
     async (stage) => {
       const c = await inOffer();
       if (stage === "BOOKING") {
-        await h.as("marco").post(`/cases/${c.id}/sign`).expect(200);
+        await signOffer(h, c.id);
       } else {
         await readyForChecker(h, c.id);
         await h.as("ella").post(`/cases/${c.id}/booking/approve`).expect(200);
@@ -371,7 +372,10 @@ describe("expiry (W-2, PRD INT-003)", () => {
     expect(view.allowedActions).toContainEqual(
       expect.objectContaining({ action: "SIGN", enabled: false }),
     );
-    const res = await h.as("marco").post(`/cases/${c.id}/sign`).expect(409);
+    const res = await h
+      .as("marco")
+      .post(`/cases/${c.id}/sign`, { disclosureAcknowledged: true, disclosureHash: "0".repeat(64) })
+      .expect(409);
     expect(res.body).toMatchObject({ code: "INVALID_STATE_TRANSITION" });
     expect(res.body.detail).toMatch(/^This offer expired on \d{4}-\d{2}-\d{2}/);
     expect(await statusOf(c.id)).toBe("OFFER");

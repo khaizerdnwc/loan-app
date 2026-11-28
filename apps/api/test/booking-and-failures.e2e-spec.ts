@@ -4,6 +4,7 @@ import {
   type Harness,
   readyForChecker,
   setMode,
+  signBody,
   startHarness,
   submitCase,
 } from "./support/harness";
@@ -255,7 +256,10 @@ describe("outages degrade to referral, never decline (B-7, PRD NFR-005)", () => 
   it("e-signature outage leaves the case in Offer and says so", async () => {
     const c = await approvedCase();
     await setMode(h, "E_SIGNATURE", "OUTAGE");
-    const res = await h.as("marco").post(`/cases/${c.id}/sign`).expect(503);
+    const res = await h
+      .as("marco")
+      .post(`/cases/${c.id}/sign`, await signBody(h, c.id))
+      .expect(503);
     expect(res.body.code).toBe("PROVIDER_UNAVAILABLE");
     expect((await h.as("marco").get(`/cases/${c.id}`).expect(200)).body.status).toBe("OFFER");
   });

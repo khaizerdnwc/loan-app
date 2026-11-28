@@ -1,6 +1,6 @@
 import type { CaseDetail } from "@loan/core";
 import { ToastProvider } from "@loan/ui";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { ShellRefresh } from "@/components/app-shell";
@@ -926,5 +926,81 @@ describe("ActionsPanel shows only what the API allows", () => {
       /Choose a reason code/,
     );
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("recording the e-signature when a colleague signed first (CMP-002)", () => {
+  it("after a refusal, an acknowledged statement closes the dialog and says who signed", async () => {
+    const statement = (acknowledged: { byName: string; at: string } | null) => ({
+      content: {
+        caseReference: "APP-1002",
+        borrowerName: "Joel Reyes",
+        product: "Personal loan",
+        amountFinanced: "120000.00",
+        financeCharge: "51840.00",
+        totalPayable: "171840.00",
+        monthlyRate: "0.0120",
+        effectiveAnnualRate: "25.62",
+        effectiveRateBasis:
+          "The yearly rate that makes your monthly instalments repay the amount financed, worked out monthly and multiplied by 12.",
+        instalments: 36,
+        regularInstalment: "4773.33",
+        finalInstalment: "4773.45",
+        firstPayment:
+          "The first instalment falls due one month after the loan is booked, then monthly on the same day.",
+        schedule: "Core banking issues the dated repayment schedule when the loan is booked.",
+        fees: "No fees are charged on this loan.",
+        quoteMode: "SIMULATED",
+      },
+      hash: "a".repeat(64),
+      acknowledged,
+    });
+    const offer = detail({
+      status: "OFFER",
+      allowedActions: [{ action: "SIGN", enabled: true }],
+    } as Partial<CaseDetail>);
+    const booked = detail({ status: "BOOKING", allowedActions: [] });
+    let disclosureReads = 0;
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/cases/case-1/disclosure") {
+        disclosureReads += 1;
+        return new Response(
+          JSON.stringify(
+            statement(
+              disclosureReads === 1
+                ? null
+                : { byName: "Ella Reyes", at: "2026-11-29T01:00:00.000Z" },
+            ),
+          ),
+          { status: 200 },
+        );
+      }
+      if (url === "/api/cases/case-1/sign" && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            title: "Invalid state transition",
+            status: 409,
+            code: "INVALID_STATE_TRANSITION",
+            detail: "This case is no longer waiting for the borrower's e-signature.",
+          }),
+          { status: 409, headers: { "content-type": "application/problem+json" } },
+        );
+      }
+      return new Response(JSON.stringify(booked), { status: 200 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onChanged = vi.fn();
+    renderPanel(offer, onChanged);
+    await userEvent.click(screen.getByRole("button", { name: "Record borrower e-signature" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(await within(dialog).findByRole("checkbox"));
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Record borrower e-signature" }),
+    );
+    expect(
+      await screen.findByText("Already signed: Ella Reyes recorded the borrower's e-signature."),
+    ).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await vi.waitFor(() => expect(onChanged).toHaveBeenCalledWith(booked));
   });
 });

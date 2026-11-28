@@ -20,6 +20,8 @@ import { CasesController } from "./cases/cases.controller";
 import { CasesRepository } from "./cases/cases.repository";
 import { CasesService } from "./cases/cases.service";
 import { DecisionService } from "./cases/decision.service";
+import { DisclosureRepository } from "./cases/disclosure.repository";
+import { DisclosureService } from "./cases/disclosure.service";
 import { DocumentsController } from "./cases/documents.controller";
 import { DocumentsService } from "./cases/documents.service";
 import { ApplicantEntity } from "./cases/entities/applicant.entity";
@@ -126,6 +128,8 @@ export class LendingModule {
         DecisionService,
         CaseViews,
         CasesService,
+        DisclosureRepository,
+        DisclosureService,
         ExpiryService,
         BookingService,
         DocumentsService,

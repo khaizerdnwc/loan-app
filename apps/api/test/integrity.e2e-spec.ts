@@ -4,6 +4,7 @@ import {
   count,
   type Harness,
   resetData,
+  signOffer,
   startHarness,
   submitCase,
   truncateGuarded,
@@ -48,8 +49,12 @@ async function truncateGuardedTables(): Promise<string[]> {
 
 /** At least one row in every insert-only table, through the API where it writes them. */
 async function populate(): Promise<void> {
-  // Decisions, activity, consent, audit, and the provider calls the decision made.
-  await submitCase(h, { applicantId: "APL-MARIA" });
+  // Decisions, activity, consent, audit, and the provider calls the decision made; signed, so
+  // its disclosure statement is stored too (CMP-002).
+  const offer = await submitCase(h, { applicantId: "APL-MARIA" });
+  if ((await count(h.ds, "SELECT count(*) AS n FROM disclosure_statement")) === 0) {
+    await signOffer(h, offer.id);
+  }
   // A reconciliation run (loan operations supervisor).
   await h.as("ella").post("/operations/reconciliation/runs").expect(201);
   // Automation history: a requested change (it stays pending; one per product at a time).

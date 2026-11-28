@@ -25,7 +25,7 @@ only the docs.
   because it needs a real external provider, a borrower mobile app, real infrastructure or
   non-synthetic data.
 
-Summary: 43 built, 41 partly built, 55 not built (139 IDs, counted from the table below). Of the 8 flows, 5 are partly built
+Summary: 44 built, 41 partly built, 54 not built (139 IDs, counted from the table below). Of the 8 flows, 5 are partly built
 (F1, F2, F3, F4, F6) and 3 are not built.
 
 ## 1. Coverage table
@@ -240,7 +240,7 @@ These are PRD sections, not requirement IDs.
 | ID | Title | Status | Evidence | Notes |
 |---|---|---|---|---|
 | CMP-001 | Granular, versioned, revocable consents | not built | — | |
-| CMP-002 | Disclosure statement before signing | not built | — | Deferred as a stretch item (ACCEPTANCE). |
+| CMP-002 | Disclosure statement before signing | built | DS-1..DS-5, `/cases/:id/disclosure`, `disclosure_statement` | Generated from the approved terms and core's quote (amount financed, finance charge, total, monthly and effective rates, instalments, first-payment rule, no fees), acknowledged in the e-signature step by its hash, stored insert-only and shown as acknowledged. The dated schedule is core's, at booking (ASSUMPTIONS); templates and PDF are DOC-004. |
 | CMP-003 | Bureau submission files | not built | — | Deferred to collections (#31): the periodic file reports loan performance (payment status), which needs repayment data. Submitting it would need a real bureau. |
 | CMP-004 | Data privacy | partly built | `applicant.entity.ts` (only the last 4 digits of the government ID), masked IDs in views, DSR-1..DSR-3, `/compliance/applicants/:id/data-access`, ADR 0023 (proposed) | Data minimisation, no applicant data in logs, and a data subject's access file for Compliance (audited, no AML content). Correction requests deferred (they change identity matching, WI-2); retention and deletion proposed in ADR 0023, not built. |
 | CMP-005 | AML at onboarding and pre-disbursement, escalation, export | partly built | `kyc-aml.port.ts`, D-2, R13, CMP-1..CMP-10 | Screened at submission and again before disbursement (a match holds the booking; an outage holds it for a retry, never declines). Matches escalate to Compliance, who acknowledge and close them; a false positive releases the held booking, a confirmed match keeps it blocked. Missing: export to the bank's AML system, and real list screening (simulated only, **OOR**). |
@@ -303,7 +303,7 @@ Every item is buildable with simulated services and synthetic data unless it is 
 | 15 | ✅ Done (SLA-1..SLA-4, TAT-1, TAT-2; flags, no automatic escalation). SLA timers per stage with breach flags in the queues and a turnaround report | WF-003, RPT-002 | M | Measures the PRD's "referred decision within 1 business day" metric. Needs holiday-aware business time (PLT-005). |
 | 16 | ✅ Done (QR-1; no automatic round robin). Queue routing: pick, reassign, priority, round robin | WF-002 | M | Team operations. |
 | 17 | Credit memo generated from the case, editable by the analyst, stored with versions | WF-008 | M | Part of F2 review in the PRD. |
-| 18 | Disclosure statement generated from approved terms and acknowledged before the simulated signature; templates | CMP-002, DOC-004, SS-002 (staff side) | M | Truth in Lending requirement for the PH release. Needs a fee model (PC-002). |
+| 18 | ◐ Partly done (DS-1..DS-5: the statement and its acknowledgement; templates and PDF are DOC-004). Disclosure statement generated from approved terms and acknowledged before the simulated signature; templates | CMP-002, DOC-004, SS-002 (staff side) | M | Truth in Lending requirement for the PH release. Needs a fee model (PC-002). |
 | 19 | ✅ Done (AM-1; read-only matrix, set by migration). Configurable approval matrix (product, exception type, delegated levels) as data | WF-004 | M | Generalises the amount-and-grade authority already built. |
 | 20 | Rule sets as published data with draft, review and publish under maker-checker, effective dates, and a draft-vs-live test harness over stored decisions (the harness ✅ done for versions in code: HX-1..HX-3, lane C batch 7) | DEC-001, DEC-003, DEC-004, PC-005, PC-006, F8 | L | Needed for F8 and the "product setup in under 2 weeks" metric. Must keep ADR 0022 replay (published versions immutable). Deferred from lane C batch 3 in favour of #26: storing rule sets as data changes ADR 0022 R4 (versions are code), every replay path and the editor screen, more than one batch. |
 | 21 | Product configuration (core product reference, ranges, pricing grids, fees, form fields, document checklists) | PC-001..PC-004, PC-002 fees | L | Follows #20. Fees unblock #18. |
@@ -354,7 +354,7 @@ operations and supervisor, collections, risk, compliance, admin) and the screens
 | Approvals, Credit committee | Approver and committee lists | WF-004, WF-010 | Approvals queue built. Committee not built (#22). |
 | All applications (in progress, closed, all; channel column) | Case list | WF-001, RPT-001 | List built. No channels. |
 | Email and file intake | Bundle or spreadsheet upload, OCR drafts | INT-010, F4 | Built, simulated (INT-1..INT-5): `/intake` with upload dialogs, the drafts table with extraction flags, and the review dialog (create the application draft or discard). |
-| Documents and signing | Templates and e-signature with certificate | DOC-004, DOC-005, CMP-002 | Simulated signature only (#18). |
+| Documents and signing | Templates and e-signature with certificate | DOC-004, DOC-005, CMP-002 | Simulated signature, with the disclosure statement shown and acknowledged before it (DS-1..DS-5); no templates or certificate. |
 | Booking (maker, then supervisor check with "different user" guard, idempotency key), Disbursements | Booking | BKG-001..004, WF-005 | Built (F1-4, B-1..B-6, R-5, pre-booking checklist BK-1). Split and third-party disbursement not built. |
 | Booking exceptions with retry and a "Reconciliation · today" panel | Exceptions | BKG-005 | Built (REC-1..REC-7): exceptions list and a reconciliation panel with a run history. |
 | Collateral register, collateral detail, Deposit holds | Secured lending | COL-001..006, PC-009 | Not built (#29). |

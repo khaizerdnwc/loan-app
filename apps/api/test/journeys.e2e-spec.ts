@@ -1,5 +1,12 @@
 import type { ActivityView, CaseDetail, DecisionRecordView, LoanAccountView } from "@loan/core";
-import { count, type Harness, readyForChecker, startHarness, submitCase } from "./support/harness";
+import {
+  count,
+  type Harness,
+  readyForChecker,
+  signOffer,
+  startHarness,
+  submitCase,
+} from "./support/harness";
 
 let h: Harness;
 beforeAll(async () => {
@@ -56,8 +63,8 @@ describe("F1 — Maria Santos, auto-approved ₱150,000 over 24 months", () => {
   });
 
   it("F1-3 moves to Booking when loan operations records the borrower's e-signature", async () => {
-    const res = await h.as("marco").post(`/cases/${c.id}/sign`).expect(200);
-    expect(res.body).toMatchObject({
+    const signed = await signOffer(h, c.id);
+    expect(signed).toMatchObject({
       status: "BOOKING",
       signatureEnvelopeId: expect.stringMatching(/^ENV-/),
     });
