@@ -6,6 +6,8 @@ function stub(opts: {
   tryLock?: boolean[];
   run?: () => Promise<Migration[]>;
   unlock?: () => Promise<{ released: boolean }[]>;
+  /** The listed migrations and the names already recorded, for the pending-names diagnostic. */
+  migrations?: { listed: string[]; applied: string[] };
 }) {
   const calls: string[] = [];
   const tries = [...(opts.tryLock ?? [true])];
@@ -35,6 +37,18 @@ function stub(opts: {
       calls.push("run");
       return opts.run ? opts.run() : [];
     },
+    ...(opts.migrations
+      ? {
+          migrations: opts.migrations.listed.map((name) => ({ name })),
+          query: async (sql: string) => {
+            if (sql.includes("to_regclass")) return [{ present: true }];
+            if (sql.startsWith("SELECT name FROM migrations")) {
+              return (opts.migrations as { applied: string[] }).applied.map((name) => ({ name }));
+            }
+            throw new Error(`unexpected SQL: ${sql}`);
+          },
+        }
+      : {}),
   } as unknown as DataSource;
   const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
   return { ds, calls, logger };
@@ -43,6 +57,25 @@ function stub(opts: {
 const done = [{ name: "M1" }] as Migration[];
 
 describe("runMigrationsLocked (H-4)", () => {
+  it("names the pending migrations, oldest first, and on failure the first one still pending (DL-2)", async () => {
+    const boom = new Error("relation already exists");
+    const { ds, logger } = stub({
+      // Listed out of order: the names come out by their timestamp, as TypeORM runs them.
+      migrations: {
+        listed: ["Done1764300000001", "Late1764300009002", "Early1764300001000"],
+        applied: ["Done1764300000001"],
+      },
+      run: async () => {
+        throw boom;
+      },
+    });
+    await expect(runMigrationsLocked(ds, { logger })).rejects.toBe(boom);
+    expect(logger.log).toHaveBeenCalledWith(
+      "pending migrations: Early1764300001000, Late1764300009002",
+    );
+    expect(logger.error).toHaveBeenCalledWith("migration failed: Early1764300001000");
+  });
+
   it("takes the lock, runs the migrations, unlocks, then releases the connection", async () => {
     const { ds, calls, logger } = stub({ run: async () => done });
     await expect(runMigrationsLocked(ds, { logger })).resolves.toBe(done);

@@ -194,6 +194,15 @@ the response's `x-request-id`. The backoffice proxy forwards the browser's id (o
 and echoes the API's back, so an id a user reports finds its API log line. Ship stdout to the
 host's log store; nothing here aggregates logs.
 
+**On a database error** the API logs one line through the problem filter, for an unexpected
+error only: the error class, the SQLSTATE and the database's message with every quoted value
+removed and the names Postgres reports (e.g. `QueryFailedError (23505): duplicate key value violates unique constraint <redacted> [schema public, table applicant, constraint PK_applicant_id]`); never the error's detail, which can quote the failing row. A failed migration also leaves `pending migrations: …` (logged before running) and `migration failed: <name>`.
+A request the database gave up on under a session timeout logs `Database gave up on a request
+(55P03)` and nothing else. TypeORM's own query logging is off (`logging: false`, held by
+`house/no-typeorm-query-logging`): it printed the failed SQL with its parameters, which can be
+applicant data. The `db.js` migrate, seed and reset commands log the same redacted line when they
+fail. No SQL text and no query parameter reaches the logs.
+
 **Metrics.** With `METRICS_ENABLED=true`, `GET /metrics` serves the Prometheus text format:
 `http_requests_total{method,route,status}`, `http_request_duration_seconds{method,route}`
 (histogram, 5 ms to 10 s), `loan_provider_attempts{service,outcome}` (since this process

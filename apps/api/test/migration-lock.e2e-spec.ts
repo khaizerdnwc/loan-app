@@ -137,6 +137,24 @@ describe("migrations under an advisory lock (H-4)", () => {
     ).toBe(1);
   });
 
+  it("names the pending migrations before running them, and none on a second run (names only)", async () => {
+    const lines: string[] = [];
+    const logger = {
+      log: (m: string) => lines.push(m),
+      warn: (m: string) => lines.push(m),
+      error: (m: string) => lines.push(m),
+    };
+    const ds = await track(createDataSource(scratchUrl).initialize());
+    await runMigrationsLocked(ds, { logger });
+    const pending = lines.find((l) => l.startsWith("pending migrations: "));
+    expect(pending).toBe(
+      `pending migrations: ${MIGRATIONS.map((M) => new M().name ?? M.name).join(", ")}`,
+    );
+    lines.length = 0;
+    await runMigrationsLocked(ds, { logger });
+    expect(lines.some((l) => l.startsWith("pending migrations"))).toBe(false);
+  });
+
   it("opens without migrating when MIGRATE_ON_BOOT is off", async () => {
     const ds = await track(openDataSource(dataSourceOptions(scratchUrl), false));
     const [table] = (await ds.query("SELECT to_regclass('public.migrations') AS t")) as {

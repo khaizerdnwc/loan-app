@@ -23,6 +23,7 @@ import noReasonCodeLiteral from "../src/rules/no-reason-code-literal.js";
 import noServerEnvInClient from "../src/rules/no-server-env-in-client.js";
 import noStatusOnlyAssertion from "../src/rules/no-status-only-assertion.js";
 import noTodoComment from "../src/rules/no-todo-comment.js";
+import noTypeormQueryLogging from "../src/rules/no-typeorm-query-logging.js";
 import noTypeormSynchronize from "../src/rules/no-typeorm-synchronize.js";
 import problemCodeThroughConstant from "../src/rules/problem-code-through-constant.js";
 import requireOrderWithTake from "../src/rules/require-order-with-take.js";
@@ -252,6 +253,146 @@ ruleTester.run("no-datasource-outside-repository", asRule(noDatasourceOutsideRep
       filename: API,
       code: "const ds = new DataSource({});",
       errors: [{ messageId: "newDataSource" }],
+    },
+  ],
+});
+
+ruleTester.run("no-typeorm-query-logging", asRule(noTypeormQueryLogging), {
+  valid: [
+    {
+      filename: at("packages/base/src/database/data-source.ts"),
+      code: 'import { DataSource } from "typeorm";\nconst o = { type: "postgres", logging: false };',
+    },
+    // No TypeORM in the file: another library's `logging` option is not TypeORM's.
+    {
+      filename: at("apps/api/src/observability/request-log.ts"),
+      code: "const o = { logging: true };",
+    },
+    // A member write of `false`, and a built-in logger name, are allowed.
+    {
+      filename: at("apps/api/src/x.ts"),
+      code:
+        'import { DataSource } from "typeorm";\n' +
+        'options.logging = false;\nconst o = { type: "postgres", logging: false, logger: "simple-console" };',
+    },
+    // Another option object's `logger` (the migration lock's, Nest's) is not TypeORM's.
+    {
+      filename: at("packages/base/test/database/migration-lock.test.ts"),
+      code:
+        'import type { DataSource } from "typeorm";\n' +
+        "await runMigrationsLocked(ds, { pollMs: 1, logger });",
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nthis.logger = new Logger("x");',
+    },
+    // Destructuring configures nothing.
+    {
+      filename: at("packages/base/src/database/migration-lock.ts"),
+      code: 'import type { DataSource } from "typeorm";\nconst { logging = 1 } = opts;',
+    },
+  ],
+  invalid: [
+    // Member writes, every spelling.
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\noptions.logging = ["error"];',
+      errors: [{ messageId: "logging" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\no["logging"] = true;',
+      errors: [{ messageId: "logging" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nds.options.maxQueryExecutionTime = 100;',
+      errors: [{ messageId: "slowQuery" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\no["maxQueryExecutionTime"] = 100;',
+      errors: [{ messageId: "slowQuery" }],
+    },
+    // A custom logger, in the options or written onto them.
+    {
+      filename: at("packages/base/src/database/data-source.ts"),
+      code:
+        'import { DataSource } from "typeorm";\n' +
+        'const o = { type: "postgres", logging: false, logger: new MyLogger() };',
+      errors: [{ messageId: "logger" }],
+    },
+    {
+      filename: at("apps/api/test/x.e2e-spec.ts"),
+      code:
+        'import { dataSourceOptions } from "@loan/base";\n' +
+        "const o = { ...dataSourceOptions(url), logger: myLogger };",
+      errors: [{ messageId: "logger" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nds.options.logger = new MyLogger();',
+      errors: [{ messageId: "logger" }],
+    },
+    // An object literal handed straight to TypeORM, with no other option key beside it.
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nconst ds = new DataSource({ logger: myLogger });',
+      errors: [{ messageId: "logger" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nds.setOptions({ logger: myLogger });',
+      errors: [{ messageId: "logger" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nObject.assign(ds.options, { logger: myLogger });',
+      errors: [{ messageId: "logger" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'import { DataSource } from "typeorm";\nconfig["logger"] = myLogger;',
+      errors: [{ messageId: "logger" }],
+    },
+    {
+      filename: at("packages/base/src/database/data-source.ts"),
+      code: 'import { DataSource } from "typeorm";\nconst o = { logging: ["error"] };',
+      errors: [{ messageId: "logging" }],
+    },
+    {
+      filename: at("apps/api/src/app.module.ts"),
+      code: 'import { TypeOrmModule } from "@nestjs/typeorm";\nconst o = { "logging": true };',
+      errors: [{ messageId: "logging" }],
+    },
+    // A test that spreads the shared options and turns logging back on.
+    {
+      filename: at("apps/api/test/x.e2e-spec.ts"),
+      code:
+        'import { dataSourceOptions } from "@loan/base";\n' +
+        'const o = { ...dataSourceOptions(url), logging: "all" };',
+      errors: [{ messageId: "logging" }],
+    },
+    // A value built elsewhere is still not `false`.
+    {
+      filename: at("packages/base/src/database/data-source.ts"),
+      code: 'import { DataSource } from "typeorm";\nconst level = ["error"];\nconst o = { logging: level };',
+      errors: [{ messageId: "logging" }],
+    },
+    {
+      filename: at("packages/base/src/database/data-source.ts"),
+      code: 'import { DataSource } from "typeorm";\nconst o = { ["logging"]: true };',
+      errors: [{ messageId: "logging" }],
+    },
+    {
+      filename: at("scripts/x.cjs"),
+      code: 'const typeorm = require("typeorm");\nconst o = { maxQueryExecutionTime: 500 };',
+      errors: [{ messageId: "slowQuery" }],
+    },
+    {
+      filename: at("apps/api/src/x.ts"),
+      code: 'const t = await import("typeorm");\nconst o = { logging: ["query", "error"] };',
+      errors: [{ messageId: "logging" }],
     },
   ],
 });

@@ -142,9 +142,34 @@ function make(
  */
 export function logLine(err: unknown): string {
   if (!(err instanceof Error)) return "Unexpected non-error thrown";
-  if (err instanceof QueryFailedError) {
-    const code = (err as QueryFailedError & { code?: string }).code ?? "unknown";
-    return `${err.name} (${code}): ${err.message.replace(/"[^"]*"|'[^']*'/g, "<redacted>")}`;
-  }
+  if (err instanceof QueryFailedError) return safeErrorMessage(err);
   return err.stack ?? `${err.name}: ${err.message}`;
+}
+
+/**
+ * One line for an error that must carry no applicant data (the database CLIs and the problem
+ * filter's log): a database error's message loses anything in quotes (the driver quotes the
+ * offending value, e.g. invalid input syntax), and gains its SQLSTATE and the names Postgres
+ * reports — schema, table, column, constraint — so a failed migration says where it failed.
+ * Never the error's `detail` (it can quote a failing row), `where`, or the query parameters.
+ * Any other error keeps its message, without the stack.
+ */
+export function safeErrorMessage(err: unknown): string {
+  if (!(err instanceof Error)) return "Unexpected non-error thrown";
+  if (err instanceof QueryFailedError) {
+    const e = err as QueryFailedError & {
+      code?: string;
+      driverError?: Record<string, unknown>;
+    };
+    const code = e.code ?? "unknown";
+    const message = err.message.replace(/"[^"]*"|'[^']*'/g, "<redacted>");
+    const names = (["schema", "table", "column", "constraint"] as const)
+      .map((key) => {
+        const value = e.driverError?.[key];
+        return typeof value === "string" && value ? `${key} ${value}` : null;
+      })
+      .filter((x): x is string => x !== null);
+    return `${err.name} (${code}): ${message}${names.length ? ` [${names.join(", ")}]` : ""}`;
+  }
+  return err.message;
 }

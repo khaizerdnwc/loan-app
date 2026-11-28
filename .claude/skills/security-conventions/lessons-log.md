@@ -4,6 +4,23 @@ Full narratives, newest first. **Not loaded** by any skill or agent: the loaded,
 one-liners are in `lessons.md`. Read one entry with `pnpm lessons show <id>`, or every entry a
 rule enforces with `pnpm lessons show house/<rule>`. A `Gate:` line means a machine enforces it.
 
+## security-20261129-typeorm-logs-query-parameters
+
+Gate: house/no-typeorm-query-logging
+
+The shared `dataSourceOptions` had `logging: ["error"]`. TypeORM then prints every failed query
+to stdout as `query failed: <SQL> -- PARAMETERS: [...]`, so a unique violation on an applicant
+write puts the applicant's name and identifiers in the log (AGENTS.md §2.8). It surfaced when the
+database session timeouts landed (lane H): a lock timeout printed the case query and its
+parameters, and timeouts make failed queries a normal event. The problem filter already logs one
+redacted line per unexpected database error (class, SQLSTATE, message with quoted values
+removed), so TypeORM's own logging added only the leak. Fix: `logging: false` everywhere (the
+API's pool, the migrate and seed scripts, the test harness all share the options), and the
+database CLIs log the same redacted line. `maxQueryExecutionTime` would log slow queries with
+their parameters the same way, so the rule forbids it too. Test: DL-1 forces a unique violation
+with a distinctive synthetic name and asserts the captured output holds neither it nor any
+`PARAMETERS`.
+
 ## security-20261129-borrower-output-allowlists-actions
 
 When a file or message goes to the data subject (the CMP-004 access file, borrower notices),

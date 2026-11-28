@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { createDataSource, dropEverything, runMigrationsLocked, seed } from "@loan/base";
 import { Logger } from "@nestjs/common";
 import { env } from "../config/env";
+import { safeErrorMessage } from "../problem.filter";
 
 /**
  * Database commands: `node dist/cli/db.js migrate | seed | reset`.
@@ -37,6 +38,7 @@ async function main(command: string | undefined): Promise<void> {
 }
 
 main(process.argv[2]).catch((err: unknown) => {
-  logger.error(err instanceof Error ? err.message : String(err));
+  // A database error's message can quote the offending value: quoted values are removed.
+  logger.error(safeErrorMessage(err));
   process.exitCode = 1;
 });

@@ -24,6 +24,7 @@
  *   - no-float-money                     : money is Money (decimal), never number math or float columns
  *   - no-datasource-outside-repository   : DataSource/EntityManager/raw SQL only in repositories
  *   - no-typeorm-synchronize             : schema changes through migrations only
+ *   - no-typeorm-query-logging           : TypeORM logging stays false (it prints failed queries with their parameters)
  *   - no-provider-call-in-transaction    : the provider gateway runs before tx.run, never inside it (no row lock held while a provider answers)
  *   - require-order-with-take            : take/skip/limit come with an explicit order
  *   - no-provider-import-outside-adapters: workflow code depends on ports, not concrete providers
@@ -66,6 +67,7 @@ import noServerEnvInClient from "./rules/no-server-env-in-client.js";
 import noStatusOnlyAssertion from "./rules/no-status-only-assertion.js";
 import noTitleOnDisabledControl from "./rules/no-title-on-disabled-control.js";
 import noTodoComment from "./rules/no-todo-comment.js";
+import noTypeormQueryLogging from "./rules/no-typeorm-query-logging.js";
 import noTypeormSynchronize from "./rules/no-typeorm-synchronize.js";
 import problemCodeThroughConstant from "./rules/problem-code-through-constant.js";
 import requireLabelInName from "./rules/require-label-in-name.js";
@@ -90,6 +92,7 @@ export default {
     "no-error-name-branching": noErrorNameBranching,
     "no-float-money": noFloatMoney,
     "no-datasource-outside-repository": noDatasourceOutsideRepository,
+    "no-typeorm-query-logging": noTypeormQueryLogging,
     "no-typeorm-synchronize": noTypeormSynchronize,
     "require-order-with-take": requireOrderWithTake,
     "no-provider-import-outside-adapters": noProviderImportOutsideAdapters,
