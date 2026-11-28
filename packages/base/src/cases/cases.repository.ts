@@ -18,6 +18,7 @@ import {
   ScheduleLineEntity,
 } from "./entities/booking.entities";
 import { CaseDocumentEntity } from "./entities/case-document.entity";
+import { CaseDocumentVersionEntity } from "./entities/case-document-version.entity";
 import { ConsentRecordEntity } from "./entities/consent-record.entity";
 import { CounterScanEntity } from "./entities/counter-scan.entity";
 import { DecisionRecordEntity } from "./entities/decision-record.entity";
@@ -373,6 +374,32 @@ export class CasesRepository {
 
   newDocument(manager: EntityManager): CaseDocumentEntity {
     return manager.getRepository(CaseDocumentEntity).create();
+  }
+
+  /** Every upload the case's documents received (DOC-006), by document and attempt. */
+  documentVersions(caseId: string): Promise<CaseDocumentVersionEntity[]> {
+    return this.cases.manager
+      .getRepository(CaseDocumentVersionEntity)
+      .find({ where: { caseId }, order: { documentType: "ASC", attempt: "ASC" } });
+  }
+
+  /** Record an upload, in the upload's transaction (insert-only: never saved again). */
+  async insertDocumentVersion(
+    manager: EntityManager,
+    version: Omit<CaseDocumentVersionEntity, "id" | "recordedAt" | "loanCase" | "caseDocument">,
+  ): Promise<void> {
+    await manager.getRepository(CaseDocumentVersionEntity).insert(version);
+  }
+
+  /**
+   * The officer's verification or rejection of each upload, from the case's activity history
+   * (DOCUMENT_VERIFIED / DOCUMENT_REJECTED carry the upload reference and the reason).
+   */
+  documentReviewEvents(caseId: string): Promise<ActivityEventEntity[]> {
+    return this.cases.manager.getRepository(ActivityEventEntity).find({
+      where: { caseId, action: In(["DOCUMENT_VERIFIED", "DOCUMENT_REJECTED"]) },
+      order: { createdAt: "ASC", id: "ASC" },
+    });
   }
 
   // --- booking -----------------------------------------------------------------------------

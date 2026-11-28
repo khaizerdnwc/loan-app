@@ -42,7 +42,10 @@ const DUE_IN_DAYS: readonly number[] = [3, 5];
  * or rejects each received document, and must do so before recommending. Every change: lock
  * the case, check the state (again, under the lock), change it, write the activity event — one
  * transaction. Requests for the same case are serialised by the lock, so the unique
- * (case, document type) index is never the thing that refuses.
+ * (case, document type) index is never the thing that refuses. Each upload also writes its
+ * immutable version (DOC-006) in the same transaction; a second upload of the same attempt
+ * finds the line already received and is refused before writing, so the unique (document,
+ * attempt) index on versions is a backstop too.
  */
 @Injectable()
 export class DocumentsService {
@@ -167,6 +170,22 @@ export class DocumentsService {
       current.receivedAt = new Date(received.receivedAt);
       current.providerMode = received.mode;
       await this.repo.saveDocument(m, current);
+      // The upload's own immutable record (DOC-006), in this transaction under the case lock:
+      // the checklist line is reset if the document is asked for again; this row stays.
+      await this.repo.insertDocumentVersion(m, {
+        caseId: c.id,
+        caseDocumentId: current.id,
+        documentType: type,
+        attempt: current.attempt,
+        uploadReference: received.reference,
+        fileName: received.fileName,
+        contentType: received.contentType,
+        sizeBytes: received.sizeBytes,
+        pages: received.pages,
+        receivedAt: new Date(received.receivedAt),
+        providerMode: received.mode,
+        receivedBy: user.id,
+      });
       await this.activity.record(m, {
         caseId: c.id,
         actor: user,
@@ -235,6 +254,7 @@ export class DocumentsService {
         details: {
           documentType: type,
           reference: doc.uploadReference,
+          attempt: doc.attempt,
           reason: verified ? null : reason,
         },
       });

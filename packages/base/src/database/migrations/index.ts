@@ -21,6 +21,7 @@ import { CounterScans1764300004002 } from "./1764300004002-CounterScans";
 import { ForeignKeysAndTruncateGuards1764300009000 } from "./1764300009000-ForeignKeysAndTruncateGuards";
 import { FeatureFlags1764300009001 } from "./1764300009001-FeatureFlags";
 import { BusinessHolidayChanges1764300009002 } from "./1764300009002-BusinessHolidayChanges";
+import { CaseDocumentVersions1764300009003 } from "./1764300009003-CaseDocumentVersions";
 
 /**
  * Every migration, in order. Listed explicitly so the same list runs from src (tests) and
@@ -52,4 +53,5 @@ export const MIGRATIONS = [
   ForeignKeysAndTruncateGuards1764300009000,
   FeatureFlags1764300009001,
   BusinessHolidayChanges1764300009002,
+  CaseDocumentVersions1764300009003,
 ];

@@ -379,6 +379,8 @@ export type DocumentAction = "SIMULATE_UPLOAD" | "VERIFY" | "REJECT";
 export interface CaseDocumentView {
   type: DocumentType;
   status: DocumentStatus;
+  /** Which request this line is on: 1 for the first, counted up each time it is asked again. */
+  attempt: number;
   requestedAt: string;
   /** Synthetic metadata from the simulated upload; null until the borrower uploads. */
   upload: {
@@ -398,7 +400,35 @@ export interface CaseDocumentView {
     at: string;
     rejectionReason: string | null;
   } | null;
+  /**
+   * Uploads earlier attempts received (PRD DOC-006), oldest first: each kept as it arrived,
+   * with the officer's verification or rejection of it. Empty until a document is asked for
+   * again.
+   */
+  earlierUploads: DocumentVersionView[];
   actions: DocumentAction[];
+}
+
+/** One upload of a document, as received; immutable (PRD DOC-006). Synthetic metadata. */
+export interface DocumentVersionView {
+  /** The checklist line's attempt when it arrived (1 for the first request). */
+  attempt: number;
+  reference: string;
+  fileName: string;
+  contentType: string | null;
+  sizeBytes: number | null;
+  pages: number | null;
+  receivedAt: string;
+  providerMode: ProviderMode;
+  /** Who recorded the upload; null for a version carried over with no matching event. */
+  receivedByName: string | null;
+  /** The officer's decision on this upload, from the activity history; null if none. */
+  review: {
+    decision: "VERIFIED" | "REJECTED";
+    byName: string;
+    at: string;
+    reason: string | null;
+  } | null;
 }
 
 /** The items of the pre-booking checklist (PRD BKG-001; prototype booking screen). */
