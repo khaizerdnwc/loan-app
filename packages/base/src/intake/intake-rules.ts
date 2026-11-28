@@ -11,8 +11,8 @@ import {
   Role,
 } from "@loan/core";
 import { normaliseName } from "../cases/applicant-identity";
+import { incomeMismatch, mismatchTolerance } from "../cases/income";
 import { termErrors } from "../cases/product";
-import { CURRENT_RULE_SET, ruleSet } from "../decisioning/engine";
 
 /**
  * The rules of email and file intake and of OCR on case documents (PRD INT-010, DOC-002,
@@ -20,23 +20,9 @@ import { CURRENT_RULE_SET, ruleSet } from "../decisioning/engine";
  * share one wording.
  */
 
-/**
- * How far an income read from a document may differ from the declared one before it is
- * flagged: the current rule set's income-mismatch tolerance (RS-PL-2: 15%), so an OCR flag
- * and the decision's referral trigger never disagree on what a mismatch is.
- */
-export function mismatchTolerance(): string {
-  return ruleSet(CURRENT_RULE_SET).incomeMismatchTolerance ?? "0.15";
-}
-
-/** |declared − read| > read × tolerance, exactly; a read income of zero mismatches any other. */
-export function incomeMismatch(declared: Money, read: Money, tolerance: string): boolean {
-  const gap = declared.greaterThan(read) ? declared.minus(read) : read.minus(declared);
-  return read.isZero() ? !declared.isZero() : gap.greaterThan(read.times(tolerance));
-}
-
+/** One tolerance and comparison for every OCR income flag (cases/income). */
 /** Names are compared as everywhere an identity is (cases/applicant-identity). */
-export { normaliseName };
+export { incomeMismatch, mismatchTolerance, normaliseName };
 
 export interface ExtractedRowFacts {
   governmentIdLast4: string | null;

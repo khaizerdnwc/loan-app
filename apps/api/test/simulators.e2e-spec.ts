@@ -415,6 +415,42 @@ describe("simulated providers conform to their ports", () => {
     expect(wrong).toBeInstanceOf(ProviderUnavailableError);
   });
 
+  it("OCR reads a synthetic counter scan by its key, idempotent on the key, and refuses one of another kind (WI-3)", async () => {
+    const ocr = h.app.get<DocumentExtraction>(DOCUMENT_EXTRACTION);
+    const req = {
+      idempotencyKey: "conf-scan-1",
+      kind: "PAYSLIP" as const,
+      sampleScan: "LIZA_NAVARRO_PAYSLIP",
+    };
+    const payslip = await ocr.readCounterScan(req);
+    expect(payslip).toMatchObject({
+      provider: "OCR and statement analysis (simulated)",
+      mode: "SIMULATED",
+      kind: "PAYSLIP",
+      employer: "Meridian Logistics Inc.",
+    });
+    expect(payslip.monthlyIncome?.toString()).toBe("64000.00");
+    expect((await ocr.readCounterScan(req)).reference).toBe(payslip.reference);
+    const id = await ocr.readCounterScan({
+      idempotencyKey: "conf-scan-2",
+      kind: "GOVERNMENT_ID",
+      sampleScan: "LIZA_NAVARRO_ID",
+    });
+    expect(id).toMatchObject({
+      fullName: "Liza Navarro",
+      governmentIdLast4: "3318",
+      monthlyIncome: null,
+    });
+    const wrong = await ocr
+      .readCounterScan({
+        idempotencyKey: "conf-scan-3",
+        kind: "GOVERNMENT_ID",
+        sampleScan: "LIZA_NAVARRO_PAYSLIP",
+      })
+      .catch((e: unknown) => e);
+    expect(wrong).toBeInstanceOf(ProviderUnavailableError);
+  });
+
   it.each(["OUTAGE", "TIMEOUT", "MALFORMED"])(
     "OCR in %s fails with ProviderUnavailableError for files and documents, never a wrong answer",
     async (mode) => {
@@ -422,6 +458,12 @@ describe("simulated providers conform to their ports", () => {
       const ocr = h.app.get<DocumentExtraction>(DOCUMENT_EXTRACTION);
       for (const call of [
         () => ocr.extractBundle({ idempotencyKey: `f-ocr-${mode}`, source: "EMAIL_BUNDLE" }),
+        () =>
+          ocr.readCounterScan({
+            idempotencyKey: `f-ocr-scan-${mode}`,
+            kind: "GOVERNMENT_ID",
+            sampleScan: "LIZA_NAVARRO_ID",
+          }),
         () =>
           ocr.readDocument({
             idempotencyKey: `f-ocr-doc-${mode}`,

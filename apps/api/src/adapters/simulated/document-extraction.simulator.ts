@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import type {
   BundleExtractionRequest,
+  CounterScanReading,
+  CounterScanRequest,
   DocumentExtraction,
   DocumentExtractionRequest,
   DocumentReading,
@@ -10,6 +12,7 @@ import type {
 } from "@loan/contracts";
 import { ProviderUnavailableError } from "@loan/contracts";
 import {
+  type CounterScanKind,
   INTAKE_SAMPLE_FILES,
   type IntakeSource,
   Money,
@@ -164,6 +167,65 @@ const SYNTHETIC_FILES: Record<
   },
 };
 
+/**
+ * The synthetic documents the counter scanner can "scan" (PRD F3; the prototype's Liza Navarro,
+ * whose payslip shows less than she declares, and Paulo Esguerra, whose matches). Invented
+ * people, not seeded: a scan only pre-fills a walk-in capture.
+ */
+const SYNTHETIC_SCANS: Record<
+  string,
+  {
+    kind: CounterScanKind;
+    fullName: string | null;
+    birthDate: string | null;
+    governmentIdLast4: string | null;
+    employer: string | null;
+    monthlyIncome: string | null;
+  }
+> = {
+  LIZA_NAVARRO_ID: {
+    kind: "GOVERNMENT_ID",
+    fullName: "Liza Navarro",
+    birthDate: "1992-04-30",
+    governmentIdLast4: "3318",
+    employer: null,
+    monthlyIncome: null,
+  },
+  LIZA_NAVARRO_PAYSLIP: {
+    kind: "PAYSLIP",
+    fullName: "Liza Navarro",
+    birthDate: null,
+    governmentIdLast4: null,
+    employer: "Meridian Logistics Inc.",
+    monthlyIncome: "64000.00",
+  },
+  PAULO_ESGUERRA_ID: {
+    kind: "GOVERNMENT_ID",
+    fullName: "Paulo Esguerra",
+    birthDate: "1997-08-21",
+    governmentIdLast4: "6207",
+    employer: null,
+    monthlyIncome: null,
+  },
+  PAULO_ESGUERRA_PAYSLIP: {
+    kind: "PAYSLIP",
+    fullName: "Paulo Esguerra",
+    birthDate: null,
+    governmentIdLast4: null,
+    employer: "Northwind Retail Corp.",
+    monthlyIncome: "42000.00",
+  },
+  // A worn ID: OCR reads the name and birth date but not the number (the officer types it).
+  TEODORO_VILLAMOR_WORN_ID: {
+    kind: "GOVERNMENT_ID",
+    fullName: "Teodoro Villamor",
+    birthDate: "1985-06-12",
+    governmentIdLast4: null,
+    employer: null,
+    monthlyIncome: null,
+  },
+};
+
 /** What each synthetic applicant's documents show, seeded in `sim.document_profile`. */
 interface StoredDocumentProfile {
   monthlyIncome: string;
@@ -244,6 +306,36 @@ export class SimulatedDocumentExtraction implements DocumentExtraction {
       "fileName",
       "fingerprint",
       "rows",
+    ]);
+  }
+
+  async readCounterScan(request: CounterScanRequest): Promise<CounterScanReading> {
+    const mode = await applyFailureMode(ServiceName.DocumentExtraction, this.modes, this.options);
+    const scan = SYNTHETIC_SCANS[request.sampleScan];
+    if (!scan || scan.kind !== request.kind) {
+      throw new ProviderUnavailableError(
+        ServiceName.DocumentExtraction,
+        "MALFORMED",
+        "The simulated scanner has no such synthetic document of this kind",
+      );
+    }
+    const reply: Partial<CounterScanReading> = {
+      provider: PROVIDER,
+      mode: ProviderMode.Simulated,
+      idempotencyKey: request.idempotencyKey,
+      reference: referenceFor("OCR-S", request.idempotencyKey),
+      kind: scan.kind,
+      fullName: scan.fullName,
+      birthDate: scan.birthDate,
+      governmentIdLast4: scan.governmentIdLast4,
+      employer: scan.employer,
+      monthlyIncome: money(scan.monthlyIncome),
+      extractedAt: new Date().toISOString(),
+    };
+    if (mode === "MALFORMED") reply.reference = undefined;
+    return requireFields<CounterScanReading>(ServiceName.DocumentExtraction, reply, [
+      "reference",
+      "kind",
     ]);
   }
 

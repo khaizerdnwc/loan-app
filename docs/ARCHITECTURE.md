@@ -9,7 +9,8 @@ The short reference for agents and reviewers. The longer narrative, with diagram
 packages/core        Money, domain enums and labels, the HTTP contract types, RFC 9457 shape
 packages/contracts   port interfaces: CreditBureau, KycAml, FraudCheck, CoreBanking,
                      Disbursement, ESignature, DocumentIntake, CustomerLookup,
-                     DocumentExtraction (OCR and statement analysis),
+                     DocumentExtraction (OCR and statement analysis; counter scans of an
+                     ID or payslip at walk-in capture),
                      ExternalDecisionEngine (a client's own engine), SimulationControl (each
                      with its Nest token)
 packages/base        the lending domain — one Nest module (lending.module.ts):
@@ -91,6 +92,13 @@ reading of a case document is written under the case's row lock with a case even
 the case repository, activity service and transaction runner. `intake_draft` is a small
 review queue that only ever feeds the case aggregate. Folder dependencies stay one-way:
 `intake/` uses `cases/` (and `audit/`), and nothing in `cases/` imports `intake/`.
+
+OCR at the counter (PRD F3) lives in `cases/`, not `intake/`: `ApplicantsService` calls
+`DocumentExtraction.readCounterScan` (outside any transaction) and stores the reading as a
+`counter_scan` row; the walk-in capture consumes it under that row's lock (checked again there:
+one capture per scan, by its own officer) and takes identity or verified income from it. The
+income tolerance and comparison every OCR flag uses (intake, case documents, counter scans) live
+in `cases/income.ts`; `intake/` re-exports them.
 
 ## Ports and simulators
 

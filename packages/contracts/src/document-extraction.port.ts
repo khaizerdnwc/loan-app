@@ -1,4 +1,4 @@
-import type { DocumentType, IntakeSource, Money, ProviderMode } from "@loan/core";
+import type { CounterScanKind, DocumentType, IntakeSource, Money, ProviderMode } from "@loan/core";
 
 /**
  * OCR, data extraction and bank statement analysis (PRD INT-010, DOC-002, DOC-007; §9.2 "OCR
@@ -83,11 +83,41 @@ export interface DocumentReading {
   extractedAt: string;
 }
 
+/** A document scanned at the counter while a walk-in is captured (PRD F3, DOC-002). */
+export interface CounterScanRequest {
+  /** One key per scan: a retry after a timeout reads the same document into the same reading. */
+  idempotencyKey: string;
+  kind: CounterScanKind;
+  /**
+   * Simulated scanner only: which synthetic document the officer chose (a key of
+   * `COUNTER_SCAN_SAMPLES` of that kind). A real provider receives the image itself.
+   */
+  sampleScan: string;
+}
+
+export interface CounterScanReading {
+  provider: string;
+  mode: ProviderMode;
+  idempotencyKey: string;
+  reference: string;
+  kind: CounterScanKind;
+  /** From an ID: the person; from a payslip: the employee and employer. Null where unread. */
+  fullName: string | null;
+  birthDate: string | null;
+  governmentIdLast4: string | null;
+  employer: string | null;
+  /** A payslip's monthly income (gross pay for the month); null on an ID. */
+  monthlyIncome: Money | null;
+  extractedAt: string;
+}
+
 export interface DocumentExtraction {
   /** Throws ProviderUnavailableError on outage, timeout or a malformed reply. */
   extractBundle(request: BundleExtractionRequest): Promise<ExtractedBundle>;
   /** Throws ProviderUnavailableError on outage, timeout or a malformed reply. */
   readDocument(request: DocumentExtractionRequest): Promise<DocumentReading>;
+  /** Throws ProviderUnavailableError on outage, timeout or a malformed reply. */
+  readCounterScan(request: CounterScanRequest): Promise<CounterScanReading>;
 }
 
 /** Nest injection token for the DocumentExtraction port. */

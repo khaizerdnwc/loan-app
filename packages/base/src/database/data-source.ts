@@ -17,6 +17,7 @@ import {
 } from "../cases/entities/booking.entities";
 import { CaseDocumentEntity } from "../cases/entities/case-document.entity";
 import { ConsentRecordEntity } from "../cases/entities/consent-record.entity";
+import { CounterScanEntity } from "../cases/entities/counter-scan.entity";
 import { DecisionRecordEntity } from "../cases/entities/decision-record.entity";
 import { LoanCaseEntity } from "../cases/entities/loan-case.entity";
 import { AmlEscalationEntity } from "../compliance/entities/aml-escalation.entity";
@@ -67,6 +68,7 @@ export const ENTITIES = [
   IntakeBatchEntity,
   IntakeDraftEntity,
   DocumentExtractionEntity,
+  CounterScanEntity,
 ];
 
 /**

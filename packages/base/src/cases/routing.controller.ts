@@ -3,6 +3,7 @@ import {
   type ApprovalLevelView,
   type CaseDetail,
   type CoreCustomerView,
+  type CounterScanView,
   type LoanOfficerView,
   Role,
 } from "@loan/core";
@@ -11,7 +12,7 @@ import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser, Roles } from "../auth/auth.decorators";
 import type { SessionUser } from "../auth/session";
 import { ApplicantsService } from "./applicants.service";
-import { NewApplicantDto, ReassignDto, SetPriorityDto } from "./dto";
+import { CounterScanDto, NewApplicantDto, ReassignDto, SetPriorityDto } from "./dto";
 import { RoutingService } from "./routing.service";
 
 /**
@@ -80,6 +81,14 @@ export class RoutingController {
     @Param("customerNumber") customerNumber: string,
   ): Promise<CoreCustomerView> {
     return this.applicants.lookup(user, customerNumber.slice(0, 20));
+  }
+
+  /** Scan a document at the counter (simulated OCR of a synthetic ID or payslip). */
+  @Post("applicants/scans")
+  @Roles(Role.LoanOfficer)
+  @HttpCode(201)
+  scan(@CurrentUser() user: SessionUser, @Body() body: CounterScanDto): Promise<CounterScanView> {
+    return this.applicants.scan(user, body.kind, body.sampleScan);
   }
 
   @Post("applicants")

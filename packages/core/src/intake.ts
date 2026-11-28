@@ -219,3 +219,62 @@ export interface CaseExtractionsView {
   caseId: string;
   lines: CaseExtractionLine[];
 }
+
+// --- OCR at the counter (PRD F3, DOC-002) -------------------------------------------------------
+
+/** What a loan officer scans at the counter while capturing a walk-in. */
+export const CounterScanKind = { GovernmentId: "GOVERNMENT_ID", Payslip: "PAYSLIP" } as const;
+export type CounterScanKind = (typeof CounterScanKind)[keyof typeof CounterScanKind];
+
+export const COUNTER_SCAN_KIND_LABEL: Record<CounterScanKind, string> = {
+  GOVERNMENT_ID: "Government ID",
+  PAYSLIP: "Payslip",
+};
+
+/**
+ * The synthetic documents the simulated counter scanner can "scan" (no real document exists:
+ * the simulator holds what OCR reads from each). Synthetic people, not seeded.
+ */
+export const COUNTER_SCAN_SAMPLES: readonly {
+  key: string;
+  kind: CounterScanKind;
+  label: string;
+}[] = [
+  { key: "LIZA_NAVARRO_ID", kind: "GOVERNMENT_ID", label: "Liza Navarro's government ID" },
+  { key: "LIZA_NAVARRO_PAYSLIP", kind: "PAYSLIP", label: "Liza Navarro's payslip" },
+  { key: "PAULO_ESGUERRA_ID", kind: "GOVERNMENT_ID", label: "Paulo Esguerra's government ID" },
+  { key: "PAULO_ESGUERRA_PAYSLIP", kind: "PAYSLIP", label: "Paulo Esguerra's payslip" },
+  {
+    key: "TEODORO_VILLAMOR_WORN_ID",
+    kind: "GOVERNMENT_ID",
+    label: "Teodoro Villamor's worn government ID (number unreadable)",
+  },
+];
+
+export interface CounterScanRequest {
+  kind: CounterScanKind;
+  /** Which synthetic document (COUNTER_SCAN_SAMPLES of that kind). */
+  sampleScan: string;
+}
+
+/** What OCR read from a counter scan (null where nothing was read); kept for the capture. */
+export interface CounterScanView {
+  id: string;
+  reference: string;
+  kind: CounterScanKind;
+  fullName: string | null;
+  birthDate: string | null;
+  governmentIdLast4: string | null;
+  employer: string | null;
+  /** A payslip's monthly income, as a decimal string. */
+  monthlyIncome: string | null;
+  providerMode: ProviderMode;
+}
+
+/**
+ * When the declared income differs from the scanned payslip's by more than the rule set's
+ * tolerance: use the payslip's figure (the declaration is corrected), or keep the declared one
+ * beside it, so RS-PL-2 refers the application for review.
+ */
+export const IncomeChoice = { UseVerified: "USE_VERIFIED", KeepDeclared: "KEEP_DECLARED" } as const;
+export type IncomeChoice = (typeof IncomeChoice)[keyof typeof IncomeChoice];

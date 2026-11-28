@@ -102,6 +102,16 @@ usernames from one address that must eventually get 429.
 - Rule: any outcome produced by delegating the decision away from the built-in engine must check that every provider input was answered before it declines; otherwise it refers.
 - Not lint-shaped: it depends on how outcomes combine inside the engine.
 - Nearest gate: an rs-pl-4 unit case per provider (bureau, screening, fraud) set UNAVAILABLE, with INSTEAD and an external DECLINE, expecting REFER.
+## security-20261129-verified-figure-from-the-applicants-own-document
+
+- Lane D batch 4 (counter scans, PRD F3) let `POST /applicants` take its verified `monthlyIncome` from any unused payslip scan by the same officer.
+- The payslip reading names its employee (`fullName`), but nothing compared that name with the applicant's identity, whether it came from the ID scan or was typed.
+- So Paulo Esguerra's ID scan plus Liza Navarro's ₱64,000 payslip captured Paulo with ₱64,000 recorded as verified income. The payslip's employer was also ignored in favour of the typed employer.
+- Ownership and single-use checks on the scan prove who scanned it, not whose document it is.
+- The rule: a document becomes "verified" evidence for an applicant only when its subject matches that applicant (name as compared by `normaliseName`). Where the name is unread, refuse it.
+- Not lint-shaped: it depends on data relationships across stored rows.
+- Nearest gate: an e2e test that pairs one person's ID scan with another's payslip and asserts a 400 on `payslipScanId` with no new rows.
+
 ## security-20261128-staff-completes-never-overrides-extracted-identity
 
 - Lane D #30 let the confirm request's `governmentIdLast4` win over the ID digits OCR read (`typedId ?? draft.governmentIdLast4`). The field was meant for drafts where OCR could not read the ID.

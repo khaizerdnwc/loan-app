@@ -19,6 +19,7 @@ import {
 } from "./entities/booking.entities";
 import { CaseDocumentEntity } from "./entities/case-document.entity";
 import { ConsentRecordEntity } from "./entities/consent-record.entity";
+import { CounterScanEntity } from "./entities/counter-scan.entity";
 import { DecisionRecordEntity } from "./entities/decision-record.entity";
 import { LoanCaseEntity } from "./entities/loan-case.entity";
 
@@ -65,6 +66,38 @@ export class CasesRepository {
   async insertApplicant(manager: EntityManager, a: ApplicantEntity): Promise<ApplicantEntity> {
     await manager.getRepository(ApplicantEntity).insert(a);
     return a;
+  }
+
+  // --- counter scans (PRD F3) ---------------------------------------------------------------
+
+  insertCounterScan(
+    manager: EntityManager,
+    scan: Partial<CounterScanEntity>,
+  ): Promise<CounterScanEntity> {
+    const repo = manager.getRepository(CounterScanEntity);
+    return repo.save(repo.create(scan));
+  }
+
+  findCounterScan(id: string): Promise<CounterScanEntity | null> {
+    return this.cases.manager.getRepository(CounterScanEntity).findOne({ where: { id } });
+  }
+
+  /** The scan under a row lock, so one capture at a time can use it. */
+  lockCounterScan(manager: EntityManager, id: string): Promise<CounterScanEntity | null> {
+    return manager
+      .getRepository(CounterScanEntity)
+      .createQueryBuilder("s")
+      .setLock("pessimistic_write")
+      .where("s.id = :id", { id })
+      .getOne();
+  }
+
+  async markCounterScanUsed(
+    manager: EntityManager,
+    id: string,
+    applicantId: string,
+  ): Promise<void> {
+    await manager.getRepository(CounterScanEntity).update({ id }, { applicantId });
   }
 
   /** Update an applicant already on record (a walk-in linked to core). */
