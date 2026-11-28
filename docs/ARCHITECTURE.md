@@ -31,7 +31,10 @@ packages/base        the lending domain — one Nest module (lending.module.ts):
                                     simulation changes) and its verification
                        operations/  booking exceptions; reconciliation against core's
                                     account feed and the payment feed (ports)
-                       reports/     decision mix and origination funnel (read-only)
+                       reports/     decision mix and origination funnel; the
+                                    segregation-of-duties check (read-only; it reads
+                                    the automation, feature-flag and calendar change
+                                    tables by SQL and imports nothing from those folders)
                        sla/         stage SLAs in Philippine business time, the holiday
                                     calendar and turnaround (read-only over the history);
                                     the calendar's maker-checker changes (calendar.*)

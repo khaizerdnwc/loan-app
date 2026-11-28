@@ -13,4 +13,5 @@ export * from "./operations";
 export * from "./privacy";
 export * from "./problem";
 export * from "./providers";
+export * from "./segregation";
 export * from "./sla";
