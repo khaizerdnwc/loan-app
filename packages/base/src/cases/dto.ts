@@ -1,7 +1,10 @@
 import {
+  COUNTER_SCAN_SAMPLES,
   CoreBankingSimulationMode,
+  CounterScanKind,
   DeclineReason,
   DocumentType,
+  IncomeChoice,
   OverrideReason,
   Priority,
   Recommendation,
@@ -20,6 +23,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Length,
   Max,
   MaxLength,
@@ -212,6 +216,41 @@ export class NewApplicantDto {
       "monthlyObligations Enter the monthly obligations in pesos, with at most 2 decimals (0 if none).",
   })
   monthlyObligations!: string;
+
+  @ApiPropertyOptional({ description: "A walk-in: the counter scan of their government ID" })
+  @IsOptional()
+  @IsUUID("4", { message: "idScanId Scan the government ID again." })
+  idScanId?: string;
+
+  @ApiPropertyOptional({ description: "A walk-in: the counter scan of their payslip" })
+  @IsOptional()
+  @IsUUID("4", { message: "payslipScanId Scan the payslip again." })
+  payslipScanId?: string;
+
+  @ApiPropertyOptional({ enum: Object.values(IncomeChoice) })
+  @IsOptional()
+  @IsIn(Object.values(IncomeChoice), {
+    message: "incomeChoice Choose to use the payslip figure or keep the declared one.",
+  })
+  incomeChoice?: IncomeChoice;
+}
+
+/** A document scanned at the counter (simulated): which kind, and which synthetic document. */
+export class CounterScanDto {
+  @ApiProperty({ enum: Object.values(CounterScanKind) })
+  @IsIn(Object.values(CounterScanKind), {
+    message: "kind Choose a government ID or a payslip.",
+  })
+  kind!: CounterScanKind;
+
+  @ApiProperty({ enum: COUNTER_SCAN_SAMPLES.map((s) => s.key) })
+  @IsIn(
+    COUNTER_SCAN_SAMPLES.map((s) => s.key),
+    {
+      message: "sampleScan Choose one of the synthetic documents.",
+    },
+  )
+  sampleScan!: string;
 }
 
 export class ReassignDto {

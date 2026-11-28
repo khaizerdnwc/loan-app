@@ -115,7 +115,7 @@ describe("New application: a newly captured applicant is selected (WI-1)", () =>
     await userEvent.click(within(dialog).getByRole("button", { name: "New to the bank" }));
     await userEvent.type(within(dialog).getByLabelText("Full name"), "Rogelio Santiago");
     await userEvent.type(within(dialog).getByLabelText("Birth date"), "1990-02-03");
-    await userEvent.type(within(dialog).getByLabelText(/Government ID/), "1234");
+    await userEvent.type(within(dialog).getByLabelText("Government ID (last 4 digits)"), "1234");
     await userEvent.type(within(dialog).getByLabelText("Employer"), "Synthetic Co.");
     await userEvent.type(within(dialog).getByLabelText(/income/i), "30000");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add applicant" }));

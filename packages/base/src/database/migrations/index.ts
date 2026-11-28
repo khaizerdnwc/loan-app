@@ -17,6 +17,7 @@ import { ProviderResilienceAndEstimates1764300003001 } from "./1764300003001-Pro
 import { ExternalDecisionEngine1764300003002 } from "./1764300003002-ExternalDecisionEngine";
 import { IntakeAndExtraction1764300004000 } from "./1764300004000-IntakeAndExtraction";
 import { IntakeCapturedApplicant1764300004001 } from "./1764300004001-IntakeCapturedApplicant";
+import { CounterScans1764300004002 } from "./1764300004002-CounterScans";
 import { ForeignKeysAndTruncateGuards1764300009000 } from "./1764300009000-ForeignKeysAndTruncateGuards";
 import { FeatureFlags1764300009001 } from "./1764300009001-FeatureFlags";
 import { BusinessHolidayChanges1764300009002 } from "./1764300009002-BusinessHolidayChanges";
@@ -47,6 +48,7 @@ export const MIGRATIONS = [
   ExternalDecisionEngine1764300003002,
   IntakeAndExtraction1764300004000,
   IntakeCapturedApplicant1764300004001,
+  CounterScans1764300004002,
   ForeignKeysAndTruncateGuards1764300009000,
   FeatureFlags1764300009001,
   BusinessHolidayChanges1764300009002,

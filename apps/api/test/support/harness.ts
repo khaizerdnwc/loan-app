@@ -131,6 +131,7 @@ export async function resetData(ds: DataSource): Promise<void> {
     "intake_draft",
     "intake_batch",
     "document_extraction",
+    "counter_scan",
   ]);
   // Automation back to how the migrations leave it: PL live, kill switch off, no external
   // decision engine, no changes.

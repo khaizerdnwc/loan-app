@@ -1,14 +1,22 @@
 import { randomUUID } from "node:crypto";
 import {
   type CoreCustomer,
+  type CounterScanReading,
   CUSTOMER_LOOKUP,
   type CustomerLookup,
+  DOCUMENT_EXTRACTION,
+  type DocumentExtraction,
   isProviderUnavailable,
 } from "@loan/contracts";
 import {
   type ApplicantView,
+  COUNTER_SCAN_KIND_LABEL,
+  COUNTER_SCAN_SAMPLES,
   type CoreCustomerView,
+  type CounterScanKind,
+  type CounterScanView,
   type FieldError,
+  type IncomeChoice,
   type Money,
   type NewApplicantRequest,
   ProblemCode,
@@ -19,18 +27,23 @@ import type { EntityManager } from "typeorm";
 import { AuditService } from "../audit/audit.service";
 import type { SessionUser } from "../auth/session";
 import { TransactionRunner } from "../database/transaction-runner";
+import { ratioAsPercent } from "../decisioning/engine/ratio";
 import { ActivityService } from "./activity.service";
+import { normaliseName } from "./applicant-identity";
 import { WALK_IN_ID_PREFIX } from "./applicant-source";
 import { CasesRepository } from "./cases.repository";
 import { ageOn } from "./decision.service";
 import {
   DomainError,
   forbiddenRole,
+  invalidState,
   isUniqueViolation,
   notFound,
   validation,
 } from "./domain-error";
 import { ApplicantEntity } from "./entities/applicant.entity";
+import type { CounterScanEntity } from "./entities/counter-scan.entity";
+import { incomeMismatch, mismatchTolerance } from "./income";
 import { businessDate, parseRequestAmount } from "./product";
 
 /** The partial unique index that keeps one applicant per core customer. */
@@ -54,6 +67,7 @@ export class ApplicantsService {
     private readonly audit: AuditService,
     @Inject(CUSTOMER_LOOKUP) private readonly core: CustomerLookup,
     private readonly activity: ActivityService,
+    @Inject(DOCUMENT_EXTRACTION) private readonly ocr: DocumentExtraction,
   ) {}
 
   /** Pre-fill: the customer as core knows them, and the applicant already on file, if any. */
@@ -80,10 +94,36 @@ export class ApplicantsService {
 
   async create(user: SessionUser, body: NewApplicantRequest): Promise<ApplicantView> {
     this.officerOnly(user);
-    const built = await this.buildApplicant(body);
+    // Counter scans (PRD F3): read and checked first; identity comes from an ID scan and the
+    // verified income from a payslip scan, never from the request.
+    const scans = await this.scansFor(user, body);
+    const built = await this.buildApplicant(withIdScan(body, scans.id));
+    const choiceNeeded = scans.payslip
+      ? applyPayslip(built, scans.payslip, body.incomeChoice)
+      : false;
     let a: ApplicantEntity;
     try {
-      a = await this.tx.run((m) => this.insertApplicant(m, user, built));
+      a = await this.tx.run(async (m) => {
+        // Checked again under each scan's row lock: one capture per scan.
+        for (const scan of [scans.id, scans.payslip]) {
+          if (!scan) continue;
+          const locked = await this.repo.lockCounterScan(m, scan.id);
+          if (!locked || locked.applicantId !== null) {
+            throw invalidState(
+              `The ${COUNTER_SCAN_KIND_LABEL[scan.kind].toLowerCase()} scan was used for another applicant meanwhile. Scan it again.`,
+            );
+          }
+        }
+        const stored = await this.insertApplicant(m, user, built, {
+          idScanReference: scans.id?.reference ?? null,
+          payslipScanReference: scans.payslip?.reference ?? null,
+          incomeChoice: choiceNeeded ? (body.incomeChoice ?? null) : null,
+        });
+        for (const scan of [scans.id, scans.payslip]) {
+          if (scan) await this.repo.markCounterScanUsed(m, scan.id, stored.id);
+        }
+        return stored;
+      });
     } catch (err) {
       if (!isUniqueViolation(err, CUSTOMER_NUMBER_INDEX)) throw err;
       throw await this.alreadyOnFile(built);
@@ -176,6 +216,8 @@ export class ApplicantsService {
     m: EntityManager,
     user: SessionUser,
     a: ApplicantEntity,
+    /** References only (counter scan references, the income choice) for the audit entry. */
+    references: Record<string, string | null> = {},
   ): Promise<ApplicantEntity> {
     const identity = {
       fullName: a.fullName,
@@ -197,9 +239,141 @@ export class ApplicantsService {
       summary: a.customerNumber
         ? `Captured applicant ${a.id} from core customer ${a.customerNumber} (simulated lookup).`
         : `Captured applicant ${a.id}, new to the bank (walk-in).`,
-      details: { applicantId: a.id, customerNumber: a.customerNumber },
+      details: { applicantId: a.id, customerNumber: a.customerNumber, ...references },
     });
     return a;
+  }
+
+  /**
+   * Scan a document at the counter (PRD F3, DOC-002): simulated OCR of a synthetic government
+   * ID or payslip. The provider is called first; the reading is then stored with an audit entry
+   * carrying its reference only. OCR unavailable: 503, nothing written, and the officer types
+   * the details by hand (a capture never needs a scan).
+   */
+  async scan(
+    user: SessionUser,
+    kind: CounterScanKind,
+    sampleScan: string,
+  ): Promise<CounterScanView> {
+    this.officerOnly(user);
+    if (!COUNTER_SCAN_SAMPLES.some((x) => x.key === sampleScan && x.kind === kind)) {
+      throw validation("Choose one of the synthetic documents of this kind.", [
+        { field: "sampleScan", message: "Choose one of the synthetic documents of this kind." },
+      ]);
+    }
+    let reading: CounterScanReading;
+    try {
+      reading = await this.ocr.readCounterScan({ idempotencyKey: randomUUID(), kind, sampleScan });
+    } catch (err) {
+      if (!isProviderUnavailable(err)) throw err;
+      throw new DomainError(
+        503,
+        ProblemCode.ProviderUnavailable,
+        "OCR is not answering. Nothing was recorded: type the details by hand, or scan again.",
+      );
+    }
+    // The audit entry names the reading by its reference only (never what was read).
+    const reference = reading.reference;
+    const row = {
+      reference: reading.reference,
+      kind: reading.kind,
+      fullName: reading.fullName,
+      birthDate: reading.birthDate,
+      governmentIdLast4: reading.governmentIdLast4,
+      employer: reading.employer,
+      monthlyIncome: reading.monthlyIncome,
+      providerMode: reading.mode,
+      scannedBy: user.id,
+      applicantId: null,
+    };
+    const scan = await this.tx.run(async (m) => {
+      const stored = await this.repo.insertCounterScan(m, row);
+      await this.audit.append(m, {
+        actor: user,
+        action: "COUNTER_SCAN_READ",
+        summary: `Read a ${COUNTER_SCAN_KIND_LABEL[kind].toLowerCase()} scanned at the counter (simulated OCR, ${reference}).`,
+        details: { scanId: stored.id, reference, kind },
+      });
+      return stored;
+    });
+    return {
+      id: scan.id,
+      reference: scan.reference,
+      kind: scan.kind,
+      fullName: scan.fullName,
+      birthDate: scan.birthDate,
+      governmentIdLast4: scan.governmentIdLast4,
+      employer: scan.employer,
+      monthlyIncome: scan.monthlyIncome?.toString() ?? null,
+      providerMode: scan.providerMode,
+    };
+  }
+
+  /**
+   * The counter scans a capture names, checked before anything else: each scanned by this
+   * officer, of the right kind, not yet used, and only for a customer new to the bank (a core
+   * customer's identity and income come from core).
+   */
+  private async scansFor(
+    user: SessionUser,
+    body: NewApplicantRequest,
+  ): Promise<{ id: CounterScanEntity | null; payslip: CounterScanEntity | null }> {
+    if (!body.idScanId && !body.payslipScanId) return { id: null, payslip: null };
+    if (body.customerNumber?.trim()) {
+      throw validation("A core customer's details come from core banking.", [
+        {
+          field: body.idScanId ? "idScanId" : "payslipScanId",
+          message:
+            "Scans are for a customer new to the bank: an existing customer's identity and income come from core banking.",
+        },
+      ]);
+    }
+    const get = async (
+      scanId: string | undefined,
+      kind: CounterScanKind,
+      field: "idScanId" | "payslipScanId",
+    ): Promise<CounterScanEntity | null> => {
+      if (!scanId) return null;
+      const scan = await this.repo.findCounterScan(scanId);
+      if (!scan || scan.kind !== kind || scan.scannedBy !== user.id || scan.applicantId !== null) {
+        throw validation(
+          `The ${COUNTER_SCAN_KIND_LABEL[kind].toLowerCase()} scan cannot be used.`,
+          [
+            {
+              field,
+              message: `This ${COUNTER_SCAN_KIND_LABEL[kind].toLowerCase()} scan is not available (another officer's, already used, or not a ${COUNTER_SCAN_KIND_LABEL[kind].toLowerCase()}). Scan it again.`,
+            },
+          ],
+        );
+      }
+      return scan;
+    };
+    const id = await get(body.idScanId, "GOVERNMENT_ID", "idScanId");
+    const payslip = await get(body.payslipScanId, "PAYSLIP", "payslipScanId");
+    if (payslip && !payslip.monthlyIncome) {
+      throw validation("The payslip scan has no income.", [
+        {
+          field: "payslipScanId",
+          message: "OCR found no income on the payslip: type the income by hand.",
+        },
+      ]);
+    }
+    // A verified figure only from the applicant's own document: the payslip's employee must be
+    // the applicant (the ID scan's name, else the typed one), compared as names are everywhere.
+    const applicantName = id?.fullName ?? body.fullName ?? "";
+    if (
+      payslip &&
+      (!payslip.fullName || normaliseName(payslip.fullName) !== normaliseName(applicantName))
+    ) {
+      throw validation("The payslip is not the applicant's.", [
+        {
+          field: "payslipScanId",
+          message:
+            "The payslip's employee name does not match the applicant's name: scan the applicant's own payslip, or type the income by hand.",
+        },
+      ]);
+    }
+    return { id, payslip };
   }
 
   /**
@@ -283,6 +457,59 @@ export class ApplicantsService {
       throw forbiddenRole("Only a loan officer captures applicants.");
     }
   }
+}
+
+/** The request with its identity taken from the ID scan (what it read, not the typed fields). */
+function withIdScan(
+  body: NewApplicantRequest,
+  scan: CounterScanEntity | null,
+): NewApplicantRequest {
+  if (!scan) return body;
+  // What OCR read wins; a part it could not read is the officer's typed value.
+  return {
+    ...body,
+    fullName: scan.fullName ?? body.fullName,
+    birthDate: scan.birthDate ?? body.birthDate,
+    governmentIdLast4: scan.governmentIdLast4 ?? body.governmentIdLast4,
+  };
+}
+
+/**
+ * The verified income from a scanned payslip, decided on the server (PRD F3, DOC-002). The
+ * typed income is what the applicant declares. Within the rule set's tolerance both are kept
+ * (RS-PL-2 passes). Beyond it the officer must choose, as on the prototype: use the payslip's
+ * figure (the declaration is corrected; nothing kept apart), or keep the declared one beside it,
+ * so RS-PL-2 refers the application for review (R15). The payslip's employer replaces the typed
+ * one. Returns whether the choice was needed (it is audited only then).
+ */
+function applyPayslip(
+  a: ApplicantEntity,
+  payslip: CounterScanEntity,
+  choice: IncomeChoice | undefined,
+): boolean {
+  const read = payslip.monthlyIncome as Money;
+  const declared = a.monthlyIncome;
+  const tolerance = mismatchTolerance();
+  a.monthlyIncome = read;
+  // The employer on the payslip is the one the verified income comes from.
+  if (payslip.employer) a.employer = payslip.employer;
+  if (!incomeMismatch(declared, read, tolerance)) {
+    a.declaredMonthlyIncome = declared;
+    return false;
+  }
+  if (!choice) {
+    const gap = declared.greaterThan(read) ? declared.minus(read) : read.minus(declared);
+    const direction = declared.greaterThan(read) ? "above" : "below";
+    const percent = read.isZero() ? "" : ` (${ratioAsPercent(gap.ratioTo(read))} ${direction})`;
+    throw validation("The declared income differs from the payslip.", [
+      {
+        field: "incomeChoice",
+        message: `The declared ₱${declared.toString()} differs from the payslip's ₱${read.toString()}${percent}, more than ${ratioAsPercent(tolerance)}: use the payslip figure, or keep the declared one and flag it for review.`,
+      },
+    ]);
+  }
+  a.declaredMonthlyIncome = choice === "KEEP_DECLARED" ? declared : null;
+  return true;
 }
 
 /** The 409 for a person already on record, naming them so the officer uses them instead. */

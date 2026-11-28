@@ -615,6 +615,12 @@ export interface NewApplicantRequest {
   /** Declared monthly income. */
   monthlyIncome: string;
   monthlyObligations: string;
+  /** A walk-in only: the counter scan of their government ID (identity is taken from it). */
+  idScanId?: string;
+  /** A walk-in only: the counter scan of their payslip (its income is the verified figure). */
+  payslipScanId?: string;
+  /** Required when the declared income differs from the payslip's by more than the tolerance. */
+  incomeChoice?: "USE_VERIFIED" | "KEEP_DECLARED";
 }
 
 /** The service is in the path; the API answers VALIDATION_FAILED for a mode it does not support. */
