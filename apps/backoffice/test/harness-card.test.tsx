@@ -23,7 +23,12 @@ const run = (patch: Partial<HarnessRunView> = {}): HarnessRunView => ({
   cap: 300,
   decisionsInPeriod: 3,
   compared: 2,
-  notComparable: [{ caseReference: "APP-1003", reason: "RS-PL-5 needs a fraud check result" }],
+  notComparable: [
+    {
+      caseReference: "APP-1003",
+      reason: "RS-PL-5 needs a fraud check result, which this decision's record does not have.",
+    },
+  ],
   outcomes: [
     { outcome: "AUTO_APPROVE", baseline: 0, candidate: 1 },
     { outcome: "REFER", baseline: 2, candidate: 1 },
@@ -89,7 +94,11 @@ describe("HarnessCard (HX-3)", () => {
     expect(
       within(result).getByText("external decision engine: not used (not recorded)"),
     ).toBeInTheDocument();
-    expect(within(result).getByText("RS-PL-5 needs a fraud check result")).toBeInTheDocument();
+    expect(
+      within(result).getByText(
+        "RS-PL-5 needs a fraud check result, which this decision's record does not have.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("says when the cap cut the period short", async () => {

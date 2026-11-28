@@ -4,6 +4,8 @@ import {
   type HarnessSnapshot,
   isRuleSetVersion,
   REASONS,
+  RULE_SETS,
+  type RuleSet,
   ruleSet,
   runHarness,
   scorecard,
@@ -13,6 +15,7 @@ import { asRsPl3, CARMEN_LOW_SCORE, MARIA_F1, NINA_NO_HIT } from "./personas";
 
 /** HX-1: the rule-set test harness (PRD DEC-004), pure. */
 type OkBureau = Extract<DecisionInputs["bureau"], { status: "OK" }>;
+const RULE_SETS_FOR_TEST = RULE_SETS as Record<string, RuleSet>;
 const snap = (caseReference: string, inputs: DecisionInputs): HarnessSnapshot => ({
   caseReference,
   inputs,
@@ -169,7 +172,10 @@ describe("HX-1 the rule-set test harness (PRD DEC-004)", () => {
       "RS-PL-4",
     );
     expect(r.notComparable).toEqual([
-      { caseReference: "APP-OLD", reason: "RS-PL-4 needs a fraud check result" },
+      {
+        caseReference: "APP-OLD",
+        reason: "RS-PL-4 needs a fraud check result, which this decision's record does not have.",
+      },
     ]);
     expect(r.compared).toBe(1);
     // RS-PL-1 against itself adapts it: the inputs RS-PL-2 added are dropped, nothing guessed.
@@ -184,6 +190,39 @@ describe("HX-1 the rule-set test harness (PRD DEC-004)", () => {
 
   it("another product's snapshot is not comparable", () => {
     const other = { ...MARIA_F1, application: { ...MARIA_F1.application, productCode: "HL" } };
-    expect(adaptInputs(other, ruleSet("RS-PL-5"))).toEqual({ notComparable: "product HL, not PL" });
+    expect(adaptInputs(other, ruleSet("RS-PL-5"))).toEqual({
+      notComparable: "This decision is for product HL; RS-PL-5 is for PL.",
+    });
+  });
+
+  it("when only the candidate refuses, the reason names the candidate", () => {
+    // The adapter: an RS-PL-1 record replays under RS-PL-1, but RS-PL-5 needs a fraud result.
+    const old = rsPl1Fixture.records[0]?.inputs as unknown as DecisionInputs;
+    const adapted = runHarness([snap("APP-OLD", old)], "RS-PL-5", "RS-PL-1");
+    expect(adapted.notComparable).toEqual([
+      {
+        caseReference: "APP-OLD",
+        reason: "RS-PL-5 needs a fraud check result, which this decision's record does not have.",
+      },
+    ]);
+    // The engine: a candidate whose grade rate cannot be read refuses; the baseline replays.
+    const id = "RS-TEST-BAD-RATE";
+    RULE_SETS_FOR_TEST[id] = {
+      ...ruleSet("RS-PL-5"),
+      version: id,
+      monthlyRate: { ...ruleSet("RS-PL-5").monthlyRate, A: "0.012" },
+    };
+    try {
+      const refused = runHarness([snap("APP-1", MARIA_F1)], id, "RS-PL-4");
+      expect(refused.notComparable).toEqual([
+        {
+          caseReference: "APP-1",
+          reason: `The engine could not replay this decision under ${id}.`,
+        },
+      ]);
+      expect(refused.compared).toBe(0);
+    } finally {
+      delete RULE_SETS_FOR_TEST[id];
+    }
   });
 });
