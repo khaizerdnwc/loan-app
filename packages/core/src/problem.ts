@@ -41,6 +41,10 @@ export const ProblemCode = {
   ScreeningMatch: "SCREENING_MATCH",
   /** A booking held by an AML escalation that Compliance has not cleared. */
   ComplianceHold: "COMPLIANCE_HOLD",
+  /** The database gave up on this request (a lock held too long, or a statement too slow). */
+  DatabaseBusy: "DATABASE_BUSY",
+  /** The readiness probe: the API cannot serve yet (database unreachable, migrations pending). */
+  NotReady: "NOT_READY",
   Internal: "INTERNAL_ERROR",
 } as const;
 export type ProblemCode = (typeof ProblemCode)[keyof typeof ProblemCode];

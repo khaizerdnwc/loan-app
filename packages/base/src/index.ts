@@ -22,6 +22,7 @@ export {
   dataSourceOptions,
   dropEverything,
   ENTITIES,
+  type SessionTimeouts,
 } from "./database/data-source";
 export {
   DEFAULT_MIGRATION_LOCK_TIMEOUT_MS,

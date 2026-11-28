@@ -66,8 +66,8 @@ export function requestLogging(
       const seconds = Number(process.hrtime.bigint() - started) / 1e9;
       const route = routePattern(req);
       metrics.record(req.method, route, res.statusCode, seconds);
-      // The liveness probe is counted, not logged: it would be most of the log.
-      if (route === "/health") return;
+      // The health probes are counted, not logged: they would be most of the log.
+      if (route === "/health" || route === "/health/ready") return;
       write({
         msg: "request",
         requestId,

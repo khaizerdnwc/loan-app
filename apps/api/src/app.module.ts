@@ -1,33 +1,19 @@
-import {
-  dataSourceOptions,
-  LendingModule,
-  openDataSource,
-  Public,
-  SessionGuard,
-  SIGN_IN_KEY,
-  SIGN_IN_LIMITS,
-} from "@loan/base";
-import { Controller, Get, Module } from "@nestjs/common";
+import { LendingModule, SessionGuard, SIGN_IN_KEY, SIGN_IN_LIMITS } from "@loan/base";
+import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { SimulatedProvidersModule } from "./adapters/simulated/simulated-providers.module";
 import { env } from "./config/env";
 import { ExpirySweep } from "./expiry-sweep";
+import { HealthController } from "./health.controller";
+import { HealthRepository } from "./health.repository";
 import { NotificationSweep } from "./notification-sweep";
 import { HttpMetrics, METRICS_ENABLED } from "./observability/http-metrics";
 import { MetricsController } from "./observability/metrics.controller";
+import { apiDataSourceOptions, openApiDataSource } from "./open-api-data-source";
 import { signInAccountGlobalTracker, signInAccountTracker } from "./sign-in-trackers";
 import { SessionThrottlerGuard } from "./throttler.guard";
-
-@Controller("health")
-class HealthController {
-  @Get()
-  @Public()
-  health(): { status: "ok" } {
-    return { status: "ok" };
-  }
-}
 
 /**
  * The composition root: the database, the simulated providers bound to the ports, the
@@ -38,14 +24,11 @@ class HealthController {
 @Module({
   imports: [
     TypeOrmModule.forRootAsync({
-      useFactory: () => dataSourceOptions(env().DATABASE_URL),
-      // MIGRATE_ON_BOOT migrates under a Postgres advisory lock, so replicas can start together.
-      dataSourceFactory: async (options) => {
-        if (!options) throw new Error("unreachable: useFactory always returns options");
-        return openDataSource(options, env().MIGRATE_ON_BOOT, {
-          timeoutMs: env().MIGRATION_LOCK_TIMEOUT_MS,
-        });
-      },
+      useFactory: () => apiDataSourceOptions(env()),
+      // MIGRATE_ON_BOOT migrates under a Postgres advisory lock, so replicas can start together,
+      // on its own short-lived connection without the session timeouts (a long migration must
+      // not be cancelled); the API's pool then opens with them (open-api-data-source.ts).
+      dataSourceFactory: async () => openApiDataSource(env()),
     }),
     ThrottlerModule.forRoot([
       // Every route: per signed-in staff member, else per caller address (throttler.guard.ts).
@@ -87,6 +70,7 @@ class HealthController {
     { provide: APP_GUARD, useClass: SessionThrottlerGuard },
     { provide: APP_GUARD, useExisting: SessionGuard },
     ExpirySweep,
+    HealthRepository,
     NotificationSweep,
     // Request metrics (written by the request-log middleware in app.ts, read by GET /metrics).
     HttpMetrics,

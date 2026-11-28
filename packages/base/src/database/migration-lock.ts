@@ -98,14 +98,29 @@ async function release(lock: QueryRunner, logger: Pick<Logger, "warn" | "error">
 }
 
 /**
- * Open a DataSource and, when `migrate` is set, apply pending migrations under the lock. The
- * API's TypeOrmModule uses this as its data source factory.
+ * Open a DataSource and, when `migrate` is set, apply pending migrations under the lock first.
+ * The API's TypeOrmModule uses this as its data source factory (MIGRATE_ON_BOOT).
+ *
+ * With `migrateWith`, the migrations run on a short-lived DataSource built from those options
+ * (the API passes its options without session timeouts, so a slow migration or backfill is never
+ * cancelled by statement_timeout or lock_timeout), which is closed before the returned DataSource
+ * (with `options`, timeouts included) is opened. Without it, both use `options`.
  */
 export async function openDataSource(
   options: DataSourceOptions,
   migrate: boolean,
   lockOptions: MigrationLockOptions = {},
+  migrateWith?: DataSourceOptions,
 ): Promise<DataSource> {
+  if (migrate && migrateWith) {
+    const migrator = await new DataSource({ ...migrateWith, migrationsRun: false }).initialize();
+    try {
+      await runMigrationsLocked(migrator, lockOptions);
+    } finally {
+      await migrator.destroy();
+    }
+    return new DataSource({ ...options, migrationsRun: false }).initialize();
+  }
   const ds = await new DataSource({ ...options, migrationsRun: false }).initialize();
   if (migrate) {
     try {

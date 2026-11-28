@@ -8,6 +8,7 @@ import {
   runMigrationsLocked,
 } from "@loan/base";
 import type { DataSource } from "typeorm";
+import { openApiDataSource } from "../src/open-api-data-source";
 
 /**
  * H-4: migrations run under a Postgres advisory lock. Each test uses its own scratch database
@@ -113,6 +114,27 @@ describe("migrations under an advisory lock (H-4)", () => {
       [MIGRATION_LOCK_KEY],
     )) as { ok: boolean }[];
     expect(free?.ok).toBe(true);
+  });
+
+  it("MIGRATE_ON_BOOT migrates without the API's session timeouts, then opens the pool with them", async () => {
+    // A statement timeout no migration could meet: on the pool's own connection it would
+    // cancel the first slow statement.
+    const e = {
+      DATABASE_URL: scratchUrl,
+      MIGRATE_ON_BOOT: true,
+      MIGRATION_LOCK_TIMEOUT_MS: 10_000,
+      DB_STATEMENT_TIMEOUT_MS: 1,
+      DB_LOCK_TIMEOUT_MS: 1,
+      DB_IDLE_TX_TIMEOUT_MS: 0,
+    };
+    const ds = await track(openApiDataSource(e));
+    // Read back on a connection without timeouts (the pool's own 1 ms would cancel the reads).
+    const reader = await track(createDataSource(scratchUrl).initialize());
+    expect(await applied(reader)).toHaveLength(MIGRATIONS.length);
+    // The returned pool is the one with the timeouts.
+    expect(
+      (ds.options as { extra?: { statement_timeout?: number } }).extra?.statement_timeout,
+    ).toBe(1);
   });
 
   it("opens without migrating when MIGRATE_ON_BOOT is off", async () => {

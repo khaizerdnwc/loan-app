@@ -50,6 +50,7 @@ Docker (API `node_modules` 123 MB; backoffice `node_modules` 385 MB, `.next` 12 
 | api | `PROVIDER_CIRCUIT_THRESHOLD` | `5` (default): failed calls in a row that pause a service (its circuit opens; applications are referred meanwhile) |
 | api | `PROVIDER_CIRCUIT_OPEN_MS` | `30000` (default): how long a paused service is skipped before one trial call; `0` = the next call is always a trial, so the breaker never skips a call. The circuit is per API instance and in memory: a restart or a rolling deploy closes it, and with several replicas each counts its own failures, so one replica's open circuit does not stop the others (a best-effort breaker, not a global one) |
 | api | `BUREAU_CACHE_DAYS` | `30` (default): days a bureau report is reused for the same applicant and provider mode (PRD IH-005); `0` = never reuse (every decision pulls) |
+| api | `DB_STATEMENT_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS`, `DB_IDLE_TX_TIMEOUT_MS` | `15000`, `5000`, `30000` (defaults; `0` = off): Postgres session timeouts on every API connection. A slower statement is cancelled, a request waiting longer for a row another request holds gives up, a session idle inside an open transaction is ended; each answers 503 `DATABASE_BUSY` (the request was not recorded; retry). The longest wait inside a transaction is a booking's: it calls the simulated screening, core banking and disbursement one after another while holding the case, and each call waits at most `SIMULATION_TIMEOUT_MS` (3000 by default) before failing, so each idle stretch is at most 3 s against a 30 s limit; the API refuses to start unless `DB_IDLE_TX_TIMEOUT_MS` is 0 or at least `SIMULATION_TIMEOUT_MS` + 5000. The 15 s statement timeout matches the backoffice proxy's upstream timeout; raise it if a long report period on a large database needs more. `pnpm db:migrate`, `db:seed` and `MIGRATE_ON_BOOT` run without these timeouts (the API migrates on its own short-lived connection, then opens its pool with them) |
 | api | `SWAGGER_ENABLED` | leave unset (off). `true` serves Swagger at `/docs`; only local development's `.env.example` sets it |
 | api | `METRICS_ENABLED` | leave unset (off: `/metrics` answers 404). `true` only if the API has no public route: it serves unauthenticated Prometheus text at `/metrics` for a scraper on the API's private network, and the backoffice never forwards it |
 | web | `API_URL` | the API's internal URL, e.g. `http://api:3101` (required in production) |
@@ -81,7 +82,10 @@ Rehearsed by hand on 27 Nov 2026 (not a gate stage): migrations applied (3), the
 
 ## Checks after deploying
 
-1. `GET <api>/health` → `{"status":"ok"}`.
+1. `GET <api>/health` → `{"status":"ok"}` (liveness: point the platform's restart check here) and
+   `GET <api>/health/ready` → `{"status":"ready"}` (readiness: point the platform's traffic check
+   here; it is 503 `NOT_READY` while the database is unreachable or a migration is pending). The
+   images' own `HEALTHCHECK` stays on `/health`.
 2. Sign in with each test account (docs/TEST-ACCOUNTS.md: the usernames and the shared test
    password) and run F1 (Maria) and F2 (Joel) as in `docs/ACCEPTANCE.md`.
 3. As Leo, switch a simulator to OUTAGE and back. A non-OK mode resets itself after 15
@@ -284,4 +288,6 @@ environment, which is not yet named (M10).
 ## Rollback
 
 Redeploy the previous image tags. The migrations only add (no destructive `down` is run on
-deploy), so the previous API runs against the newer schema.
+deploy), so the previous API runs against the newer schema. Before rolling back to an API image
+older than `/health/ready` (DB-3), point the platform's traffic check back at `/health`: the old
+image answers 404 there, which would take every instance out of traffic.

@@ -38,7 +38,10 @@ to the API with the cookie, so the session stays first-party. Tests may send
 
 | Method | Path | Roles | Body → Response |
 |---|---|---|---|
-| GET | /health | public | `{ status: "ok" }` |
+| GET | /health | public | `{ status: "ok" }`: liveness only (the process answers; the database is not touched) |
+| GET | /health/ready | public | `{ status: "ready" }`, or 503 `NOT_READY` when the database does not answer within 2 s or a migration is pending (the detail names which, nothing else) |
+
+Any request may also answer 503 `DATABASE_BUSY` when Postgres gives up on it under a session timeout (a lock held too long, a statement too slow, a session idle in a transaction too long): the lending transaction rolled back, so the request was not recorded; retry (a booking retries with the same key, ADR 0020).
 | POST | /auth/sign-in | public (throttled 20/min) | `{ username, password }` → `StaffView` + cookie; 401 for an unknown user or a wrong password alike |
 | POST | /auth/logout | any signed-in | 204, clears the cookie |
 | GET | /auth/me | any signed-in | `StaffView` |
