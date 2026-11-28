@@ -46,21 +46,20 @@ async function freeWorkday(): Promise<string> {
   }
 }
 
-/** Insert activity events as only the table's owner could (the table is insert-only). */
+/**
+ * Insert activity events directly, around the services (the table's guard refuses only
+ * UPDATE, DELETE and TRUNCATE, so a plain INSERT needs nothing switched off).
+ */
 async function plantEvents(
   rows: { caseId: string; actor: string; role: string; action: string; at: Date }[],
 ): Promise<void> {
-  await h.ds.transaction(async (m) => {
-    await m.query("ALTER TABLE activity_event DISABLE TRIGGER activity_event_insert_only");
-    for (const r of rows) {
-      await m.query(
-        `INSERT INTO activity_event (case_id, actor_id, actor_name, actor_role, action, summary, details, created_at)
-         VALUES ($1, $2, $2, $3, $4, 'Planted', '{}'::jsonb, $5)`,
-        [r.caseId, r.actor, r.role, r.action, r.at.toISOString()],
-      );
-    }
-    await m.query("ALTER TABLE activity_event ENABLE TRIGGER activity_event_insert_only");
-  });
+  for (const r of rows) {
+    await h.ds.query(
+      `INSERT INTO activity_event (case_id, actor_id, actor_name, actor_role, action, summary, details, created_at)
+       VALUES ($1, $2, $2, $3, $4, 'Planted', '{}'::jsonb, $5)`,
+      [r.caseId, r.actor, r.role, r.action, r.at.toISOString()],
+    );
+  }
 }
 
 /** One completed pair of each kind, through the API. Returns the case references. */
@@ -336,7 +335,8 @@ describe("SD-2 a self-approval that bypassed the services is found", () => {
 
 describe("SD-3 the lists are capped after filtering, and the period is the checker's step", () => {
   it("over the cap: counts cover every pair, the pairs list stops at the cap, an older self-approval is still listed", async () => {
-    // An older self-approval, then 201 newer clean pairs.
+    const { cap } = await report();
+    // An older self-approval, then cap + 1 newer clean pairs.
     await h.ds.query(
       `INSERT INTO feature_flag_change (flag_key, requested_enabled, reason, status, requested_by, decided_by, decided_at)
        VALUES ('EMAIL_INTAKE', false, 'Planted self', 'APPROVED', 'STF-LEO', 'STF-LEO', now() - interval '2 hours')`,
@@ -344,7 +344,8 @@ describe("SD-3 the lists are capped after filtering, and the period is the check
     await h.ds.query(
       `INSERT INTO feature_flag_change (flag_key, requested_enabled, reason, status, requested_by, decided_by, decided_at)
        SELECT 'EMAIL_INTAKE', true, 'Planted', 'APPROVED', 'STF-LEO', 'STF-CELIA', now() - (g || ' seconds')::interval
-         FROM generate_series(1, 201) g`,
+         FROM generate_series(1, $1::int) g`,
+      [cap + 1],
     );
     const r = await report();
     expect(typeOf(r, "FEATURE_FLAG_CHANGE")).toMatchObject({
@@ -356,6 +357,24 @@ describe("SD-3 the lists are capped after filtering, and the period is the check
     expect(r.pairs.some((p) => p.selfApproved)).toBe(false);
     expect(r.selfApprovals).toHaveLength(1);
     expect(r.selfApprovalsTruncated).toBe(false);
+  });
+
+  it("over the cap of self-approvals: the list stops at the cap and says it was cut; the count covers them all", async () => {
+    const { cap } = await report();
+    await h.ds.query(
+      `INSERT INTO feature_flag_change (flag_key, requested_enabled, reason, status, requested_by, decided_by, decided_at)
+       SELECT 'EMAIL_INTAKE', true, 'Planted self', 'APPROVED', 'STF-LEO', 'STF-LEO', now() - (g || ' seconds')::interval
+         FROM generate_series(1, $1::int) g`,
+      [cap + 1],
+    );
+    const r = await report();
+    expect(typeOf(r, "FEATURE_FLAG_CHANGE")).toMatchObject({
+      checked: cap + 1,
+      selfApproved: cap + 1,
+    });
+    expect(r.selfApprovals).toHaveLength(r.cap);
+    expect(r.selfApprovalsTruncated).toBe(true);
+    expect(r.selfApprovals.every((p) => p.selfApproved)).toBe(true);
   });
 
   it("a pair checked before the period is left out; the period rules of the other reports apply", async () => {
