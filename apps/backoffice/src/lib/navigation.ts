@@ -66,6 +66,12 @@ export function navFor(role: Role, features?: Partial<FeatureStateView> | null):
   }
   if (role === "COMPLIANCE" || role === "ADMIN") {
     compliance.push({ href: "/audit", label: "Audit log", icon: "list" });
+    // Segregation of duties (PRD CMP-011): the maker-checker pairs, checked after the fact.
+    compliance.push({
+      href: "/compliance/segregation",
+      label: "Segregation of duties",
+      icon: "check",
+    });
   }
   // Compliance reads the booking exceptions and reconciliation too (it does not run it).
   if (role === "COMPLIANCE") {

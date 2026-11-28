@@ -28,6 +28,7 @@ describe("where each role lands and what its sidebar offers", () => {
     expect(hrefs("ADMIN")).toEqual([
       "/notifications",
       "/audit",
+      "/compliance/segregation",
       "/reports/funnel",
       "/reports/decisions",
       "/reports/turnaround",
@@ -44,6 +45,7 @@ describe("where each role lands and what its sidebar offers", () => {
       "/notifications",
       "/compliance/escalations",
       "/audit",
+      "/compliance/segregation",
       "/operations/exceptions",
       "/reports/funnel",
       "/reports/decisions",
@@ -203,6 +205,14 @@ describe("a module the bank switched off leaves the sidebar (FF-5, PRD PLT-006)"
     expect(hrefsWith("ADMIN")).toContain("/features");
     for (const role of ["LOAN_OFFICER", "APPROVER", "COMPLIANCE", "LOAN_OPERATIONS"] as Role[]) {
       expect(hrefsWith(role)).not.toContain("/features");
+    }
+  });
+
+  it("only Compliance and the administrator get the Segregation of duties screen (SD-5, PRD CMP-011)", () => {
+    expect(hrefsWith("COMPLIANCE")).toContain("/compliance/segregation");
+    expect(hrefsWith("ADMIN")).toContain("/compliance/segregation");
+    for (const role of ["LOAN_OFFICER", "APPROVER", "LOAN_OPERATIONS"] as Role[]) {
+      expect(hrefsWith(role)).not.toContain("/compliance/segregation");
     }
   });
 

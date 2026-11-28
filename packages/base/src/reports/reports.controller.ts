@@ -1,4 +1,9 @@
-import { type DecisionMixReport, type OriginationFunnelReport, Role } from "@loan/core";
+import {
+  type DecisionMixReport,
+  type OriginationFunnelReport,
+  Role,
+  type SegregationReport,
+} from "@loan/core";
 import { Controller, Get, Header, Query, type StreamableFile } from "@nestjs/common";
 import { ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
 import { IsOptional, Matches } from "class-validator";
@@ -7,6 +12,7 @@ import type { SessionUser } from "../auth/session";
 import { decisionMixRows, funnelRows } from "./csv";
 import { ReportExportService } from "./report-export.service";
 import { ReportsService } from "./reports.service";
+import { SegregationService } from "./segregation.service";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -29,6 +35,12 @@ export class ReportPeriodQueryDto {
 export const REPORT_READERS = [Role.LoanOfficer, Role.Approver, Role.Compliance, Role.Admin];
 
 /**
+ * The segregation-of-duties check names staff on each side of a pair, so it is Compliance's
+ * and the administrator's only (PRD CMP-011; the prototype's Compliance group).
+ */
+export const SEGREGATION_READERS = [Role.Compliance, Role.Admin];
+
+/**
  * The decision-mix and origination-funnel reports (PRD RPT-003, RPT-001), as JSON for the
  * screens and as CSV downloads (RPT-006), each download audited. Read-only otherwise. The
  * turnaround report (RPT-002) shares the /reports path but lives in sla/ (TurnaroundController),
@@ -40,7 +52,15 @@ export class ReportsController {
   constructor(
     private readonly reports: ReportsService,
     private readonly exports: ReportExportService,
+    private readonly segregation: SegregationService,
   ) {}
+
+  /** Every maker-checker pair completed in the period, and any self-approval (CMP-011). */
+  @Get("segregation")
+  @Roles(...SEGREGATION_READERS)
+  segregationOfDuties(@Query() q: ReportPeriodQueryDto): Promise<SegregationReport> {
+    return this.segregation.report(q.from, q.to);
+  }
 
   @Get("decision-mix")
   @Roles(...REPORT_READERS)

@@ -249,7 +249,7 @@ These are PRD sections, not requirement IDs.
 | CMP-008 | Model risk governance | partly built | MG-2..MG-4 | Registry, override monitoring and drift for administrators and compliance. Missing: a validation and sign-off workflow, model inventory approvals. |
 | CMP-009 | Fair collection | not built | — | Depends on CLX. |
 | CMP-010 | Tamper-evident audit trail | built | AUD-4, AUD-5, AUD-8, `1764300002000-AuditLogAndAmlEscalations.ts`, `audit/audit-chain.ts` | The audit log is hash-chained (sha256 of the previous hash and the canonical entry) and `GET /audit/verify` recomputes it, naming the first changed or missing entry; triggers refuse UPDATE, DELETE and TRUNCATE on it. The older per-case tables (`activity_event`, `decision_record`) still allow TRUNCATE; their events are covered by the chain. No external anchor of the head hash. |
-| CMP-011 | Segregation of duties | built | R-1..R-9, ADR 0020 | |
+| CMP-011 | Segregation of duties | built | R-1..R-9, ADR 0020, SD-1..SD-5 | Enforced at each step (maker-checker), and checked afterwards on the Segregation of duties screen: every completed pair read from its steps' records, self-approvals listed. Refused attempts are not recorded. |
 | CMP-012 | Data residency | not built (**OOR**) | — | A hosting decision. |
 
 ### 10. Non-functional (NFR)
@@ -363,7 +363,7 @@ operations and supervisor, collections, risk, compliance, admin) and the screens
 | Compliance: Audit log (searchable, tamper-evident) | Audit | PLT-004, CMP-010 | Built (AUD-1..AUD-8): `/audit` with filters and chain verification, for compliance and admin. |
 | Compliance: Consent records | Consent register | CMP-001 | Not built (#2). |
 | Compliance: AML escalations (mark reviewed and export) | AML | CMP-005, F6 | Built without export (CMP-1..CMP-5): list and detail, acknowledge, close with outcome and notes. |
-| Compliance: Related-party lending, Segregation of duties, Data subject requests, Model governance, Fair collection oversight | Compliance views | CMP-006, CMP-011, CMP-004, CMP-008, CMP-009 | SoD enforced (R-1..R-9) but there is no screen. Others not built. |
+| Compliance: Related-party lending, Segregation of duties, Data subject requests, Model governance, Fair collection oversight | Compliance views | CMP-006, CMP-011, CMP-004, CMP-008, CMP-009 | Segregation of duties built (SD-1..SD-5: completed pairs, self-approvals that got through; refused attempts are not recorded). Others not built. |
 | Configuration: Products, Workflows, Approval matrix (L1/L2/L3 and override threshold), Documents and templates, Notifications, Collection strategies | Config | PC-*, WF-001, WF-003, WF-004, DOC-004, NTF-*, CLX-002 | Approval matrix built, read-only (AM-1). The rest not built (#20, #21); notification templates are code (#23 built the notifications, not their configuration). |
 | Configuration: Decisioning (rules, bands, triggers, draft, submit for review, approve and publish by a different user, pipeline) | Rules | DEC-001..006, PC-005, F8 | Engine built in code. No editor or maker-checker publish (#20). |
 | Configuration: AI models (registry, features, prohibited features, shadow, monitoring, fairness, overrides, automation per product, kill switch, pooled P2) | Models | AIS-007..012, §7.5 | Automation per product and kill switch built as the Automation controls screen (#10, with maker-checker). Registry, monitoring and the rest not built (#26). |

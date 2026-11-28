@@ -62,6 +62,8 @@ import { ReportExportService } from "./reports/report-export.service";
 import { ReportsController } from "./reports/reports.controller";
 import { ReportsRepository } from "./reports/reports.repository";
 import { ReportsService } from "./reports/reports.service";
+import { SegregationRepository } from "./reports/segregation.repository";
+import { SegregationService } from "./reports/segregation.service";
 import { SimulationController } from "./simulation/simulation.controller";
 import { CalendarController } from "./sla/calendar.controller";
 import { CalendarRepository } from "./sla/calendar.repository";
@@ -142,6 +144,8 @@ export class LendingModule {
         OperationsService,
         ReportsRepository,
         ReportsService,
+        SegregationRepository,
+        SegregationService,
         ReportExportService,
         SlaRepository,
         SlaService,
