@@ -434,6 +434,34 @@ function decisionView(r: DecisionRecordEntity): DecisionRecordView {
     latencyMs: r.latencyMs,
     scoreBand: scoreBandOf(r.ruleSetVersion),
     externalEngine: externalEngineOf(r),
+    bureau: bureauOf(r),
+  };
+}
+
+/**
+ * The bureau report the decision used (PRD WF-006), copied from the stored snapshot field for
+ * field: nothing is re-pulled or recomputed, so the case shows exactly what was decided on.
+ */
+function bureauOf(r: DecisionRecordEntity): DecisionRecordView["bureau"] {
+  const b = r.inputs.bureau;
+  if (!b) return null;
+  if (b.status !== "OK") {
+    // The stored reason is "<failure>: <provider message>" (decision.service `unavailable`).
+    const kind = b.reason.split(":", 1)[0]?.toUpperCase();
+    const failure = kind === "OUTAGE" || kind === "TIMEOUT" || kind === "MALFORMED" ? kind : null;
+    return { status: "UNAVAILABLE", reason: b.reason, failure };
+  }
+  return {
+    status: "OK",
+    fileDepth: b.fileDepth,
+    bureauScore: b.bureauScore,
+    tradeLines: b.tradeLines,
+    utilisationPct: b.utilisationPct,
+    delinquencies12m: b.delinquencies12m,
+    existingDefault: b.existingDefault,
+    monthsOnFile: b.monthsOnFile,
+    retrievedAt: b.retrievedAt ?? null,
+    fromCache: b.fromCache ?? false,
   };
 }
 

@@ -173,7 +173,35 @@ export interface DecisionRecordView {
     reference: string | null;
     agreed: boolean | null;
   } | null;
+  /**
+   * The credit bureau report this decision used (PRD WF-006), copied field for field from the
+   * stored input snapshot: never re-pulled or recomputed. `retrievedAt` is null on records from
+   * before RS-PL-3; `fromCache` is false on records from before report reuse (IH-005). Null only
+   * if a stored snapshot holds no bureau part.
+   */
+  bureau: DecisionBureauView | null;
 }
+
+export type DecisionBureauView =
+  | {
+      status: "OK";
+      fileDepth: "FULL" | "THIN" | "NO_HIT";
+      bureauScore: number | null;
+      tradeLines: number;
+      utilisationPct: number;
+      delinquencies12m: number;
+      existingDefault: boolean;
+      monthsOnFile: number;
+      retrievedAt: string | null;
+      fromCache: boolean;
+    }
+  | {
+      status: "UNAVAILABLE";
+      /** The stored reason, as recorded (for the record; the screen words the failure kind). */
+      reason: string;
+      /** The kind of failure, read from the stored reason's prefix; null if it has none. */
+      failure: "OUTAGE" | "TIMEOUT" | "MALFORMED" | null;
+    };
 
 export interface ReproduceResult {
   decisionId: string;

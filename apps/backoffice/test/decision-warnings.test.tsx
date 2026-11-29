@@ -54,6 +54,7 @@ const decision = (patch: Partial<DecisionRecordView>): DecisionRecordView => ({
   latencyMs: 400,
   scoreBand: { declineBelow: 600, approveFrom: 700 },
   externalEngine: null,
+  bureau: null,
   ...patch,
 });
 

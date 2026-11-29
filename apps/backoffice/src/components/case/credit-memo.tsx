@@ -68,6 +68,12 @@ function MemoSections({ sections }: { sections: CreditMemoSections }) {
   );
 }
 
+/** The officer's text from a save refused as stale, and the version it was based on. */
+interface Carried {
+  sections: CreditMemoSections;
+  base: number;
+}
+
 const savedBy = (v: CreditMemoVersionView) =>
   `Version ${v.version}, saved by ${v.authorName} on ${formatDateTime(v.createdAt)}.`;
 
@@ -96,7 +102,7 @@ export function CreditMemoCard({
   const { reload } = memo;
   const seen = useRef(version);
   // The officer's text from a save refused as stale, kept across the reload.
-  const [carried, setCarried] = useState<CreditMemoSections | null>(null);
+  const [carried, setCarried] = useState<Carried | null>(null);
   useEffect(() => {
     if (seen.current === version) return;
     seen.current = version;
@@ -113,14 +119,16 @@ export function CreditMemoCard({
           caseId={caseId}
           view={m}
           carried={carried}
+          reloadFailed={memo.error !== null}
           onSaved={() => {
             setCarried(null);
             // The page's version bump reloads the memo through the effect above.
             onChanged();
           }}
-          onStale={(sections) => {
+          onStale={(sections, base) => {
             // Nothing was written, so the case and its history are unchanged: reload the memo only.
-            setCarried(sections);
+            // If that reload fails, the error shows above with Try again and the text stays kept.
+            setCarried({ sections, base });
             void reload();
           }}
         />
@@ -164,22 +172,29 @@ function MemoForm({
   caseId,
   view,
   carried,
+  reloadFailed,
   onSaved,
   onStale,
 }: {
   caseId: string;
   view: CreditMemoView;
-  carried: CreditMemoSections | null;
+  carried: Carried | null;
+  /** The memo's last reload failed (its error and Try again show above the form). */
+  reloadFailed: boolean;
   onSaved: () => void;
-  onStale: (sections: CreditMemoSections) => void;
+  onStale: (sections: CreditMemoSections, base: number) => void;
 }) {
   const toast = useToast();
   const unchangedId = useId();
+  const heldId = useId();
   const latest = view.latest;
   const base = latest?.version ?? 0;
   const [sections, setSections] = useState<CreditMemoSections>(
-    carried ?? latest?.sections ?? view.draft ?? EMPTY,
+    carried?.sections ?? latest?.sections ?? view.draft ?? EMPTY,
   );
+  // Refused as stale, and the newer version has not loaded yet (its reload failed): keep the
+  // text, but hold editing and saving until it loads, so nothing typed now is lost on remount.
+  const behind = carried !== null && base <= carried.base;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -201,7 +216,7 @@ function MemoForm({
     } catch (e) {
       if (e instanceof ApiError && e.code === ProblemCode.Conflict) {
         // Someone saved first: reload the memo and keep this text in the new form.
-        onStale(sections);
+        onStale(sections, base);
         return;
       }
       setError(errorMessage(e));
@@ -213,7 +228,13 @@ function MemoForm({
 
   return (
     <FormStack>
-      {carried && latest ? (
+      {behind ? (
+        <Callout tone="warn" lead="Not saved yet.">
+          {reloadFailed
+            ? "Someone saved a newer version after you opened the memo, and it could not be loaded. Your text is kept below. Use Try again above to load the newer version; you can then compare and save."
+            : "Someone saved a newer version after you opened the memo. Loading it… Your text is kept below; you can compare and save once it has loaded."}
+        </Callout>
+      ) : carried && latest ? (
         <Callout tone="warn" lead="Not saved yet.">
           {latest.authorName} saved version {latest.version} after you opened the memo. Your text is
           kept below; compare it with version {latest.version}, then save to add version {base + 1}.
@@ -250,6 +271,7 @@ function MemoForm({
           >
             <Textarea
               rows={s.key === "summary" ? 6 : 3}
+              readOnly={behind}
               value={sections[s.key]}
               onChange={(e) => setSections((prev) => ({ ...prev, [s.key]: e.target.value }))}
             />
@@ -265,13 +287,18 @@ function MemoForm({
         <Button
           variant="primary"
           busy={saving}
-          disabled={unchanged || tooLong}
-          aria-describedby={unchanged ? unchangedId : undefined}
+          disabled={behind || unchanged || tooLong}
+          aria-describedby={behind ? heldId : unchanged ? unchangedId : undefined}
           onClick={() => void save()}
         >
           Save version {base + 1}
         </Button>
-        {unchanged && (
+        {behind && (
+          <p id={heldId} className="text-sm text-mist-500">
+            Load the newer version before saving.
+          </p>
+        )}
+        {!behind && unchanged && (
           <p id={unchangedId} className="text-sm text-mist-500">
             No changes since version {base}.
           </p>

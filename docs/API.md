@@ -61,7 +61,7 @@ Any request may also answer 503 `DATABASE_BUSY` when Postgres gives up on it und
 | PATCH | /cases/:id | loan officer (draft only) | `UpdateDraftRequest` → `CaseDetail` |
 | POST | /cases/:id/submit | loan officer (draft only) | → `CaseDetail` |
 | POST | /cases/:id/redecide | loan officer | Re-run the decision on a case referred while a provider was down → `CaseDetail`. 503 while a provider still cannot answer (nothing written); 409 outside REVIEW or if its decision had every provider answering. Clears the earlier recommendation, approver and escalation |
-| GET | /cases/:id | roles that can see the case's stage, and compliance | `CaseDetail` |
+| GET | /cases/:id | roles that can see the case's stage, and compliance | `CaseDetail`; `decision.bureau` is the bureau report the decision used, copied from its stored snapshot (`status` OK with the report's fields, or UNAVAILABLE with the stored reason and its `failure` kind) |
 | GET | /cases/:id/activity | same as the case | `ActivityView[]` |
 | GET | /cases/:id/decision | same as the case | `DecisionRecordView` |
 | POST | /decisions/:id/reproduce | loan officer, approver, compliance | → `ReproduceResult`. Read-only: no state change, no activity row, so compliance may call it. Applies the owning case's visibility (404 outside it). |

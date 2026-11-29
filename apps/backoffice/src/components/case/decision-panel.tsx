@@ -17,6 +17,7 @@ import {
   ScoreBand,
   SimulatedLabel,
 } from "@loan/ui";
+import { BureauFacts } from "@/components/case/bureau-facts";
 
 const RESULT: Record<
   DecisionRecordView["ruleResults"][number]["result"],
@@ -147,6 +148,8 @@ export function DecisionPanel({ decision }: { decision: DecisionRecordView }) {
           />
         </div>
       )}
+
+      <BureauFacts decision={decision} />
 
       {decision.reasonCodes.length > 0 && (
         <div className="mt-5">

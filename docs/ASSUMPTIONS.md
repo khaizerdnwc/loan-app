@@ -216,6 +216,15 @@ project team's prototype; values marked *ours* are our own.
 | Personal data | Opinions about a person in a credit assessment may be personal data under the Data Privacy Act, as the score is treated. Our reading, pending review by WhiteBank's DPO: the memo and its CREDIT_MEMO_SAVED event are left out of the data subject's access file as an internal credit assessment by staff, pending DPO review; not legal advice; synthetic data only | ours (integrator decision; DPO review pending) |
 | Not built | PDF or export, templates per product, comments, and any approval or sign-off on the memo itself | ours (integrator agreed) |
 
+## Bureau facts on the case (PRD WF-006, part)
+
+| Item | Choice | Source |
+|---|---|---|
+| Where | In the decision summary, not a separate card: file depth, an existing default and utilisation are already policy-rule or score rows, and a scored decision's bureau score and missed payments are score rows, so the block adds only what is missing and no figure appears twice; a decision a knockout ended has none of those rows, so its block lists them all. A bureau outage is worded by its failure kind, never the provider's message | ours (integrator condition) |
+| From where | Copied from the decision record's stored input snapshot, never re-pulled or recomputed; it names the decision it belongs to, so after a re-decision it follows the case's current decision. Older records without the report time say so | ours (integrator condition; ADR 0022) |
+| Readers | Whoever sees the decision summary: the same facts were already in the decision record's inputs | ours |
+| Not built | The full bureau report (trade-line detail, enquiries), a relationship card and a checks table from the prototype | ours |
+
 ## Data subject requests (PRD CMP-004)
 
 | Item | Choice | Source |
