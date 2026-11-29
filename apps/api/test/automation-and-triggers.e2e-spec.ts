@@ -20,6 +20,7 @@ import {
   truncateGuarded,
   twin,
 } from "./support/harness";
+import { backendPid, waitUntilBlockedBy } from "./support/locks";
 
 /**
  * PRD §7.5 automation mode and kill switch (AU-1..AU-3) and the RS-PL-2 referral triggers
@@ -392,8 +393,8 @@ describe("AU-3 the kill switch: on at once by one administrator, off only with a
           settled = true;
           return res;
         });
-      // Give the request ample time to reach the lock; it must still be waiting.
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Postgres reports the request blocked behind this transaction; it must still be waiting.
+      await waitUntilBlockedBy(h.ds, await backendPid(qr), "the kill switch request");
       expect(settled).toBe(false);
       // Within the open decision the mode it read is still the mode it sees.
       expect(await automation.forDecision(qr.manager, "PL")).toEqual({
