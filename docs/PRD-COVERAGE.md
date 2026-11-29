@@ -26,7 +26,8 @@ only the docs.
   non-synthetic data.
 
 Summary: 47 built, 39 partly built, 53 not built (139 IDs, counted from the table below). Of the 8 flows, 5 are partly built
-(F1, F2, F3, F4, F6) and 3 are not built.
+(F1, F2, F3, F4, F6) and 3 are not built. `docs/ROADMAP.md` explains each kind of blocker in
+plain terms and gives the build order.
 
 ## 1. Coverage table
 
