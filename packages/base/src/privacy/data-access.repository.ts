@@ -57,6 +57,7 @@ export const EXCLUDED_TABLES: Readonly<Record<string, string>> = {
   provider_call: "Call timing and cost for each provider, operational metadata",
   booking_request:
     "The internal maker-checker step; its result is the loan account and disbursement",
+  credit_memo_version: "Internal credit assessment by staff, pending DPO review",
 };
 
 /**

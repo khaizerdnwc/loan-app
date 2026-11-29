@@ -122,6 +122,12 @@ approved terms and core's quote, `disclosure.service.ts` generates it outside an
 `packages/core` (exact decimals beside `Money`): a disclosure figure only, never part of the
 money that books a loan.
 
+The credit memo (WF-008) lives in `cases/` too: `credit-memo.ts` builds the draft (pure, from
+the case, its decision and documents; screening reasons dropped), `credit-memo.service.ts`
+saves a version in one transaction under the case lock with its activity event and never
+writes the case row, through `credit-memo.repository.ts` (`credit_memo_version`,
+insert-only).
+
 ## Ports and simulators
 
 Domain code injects a token and types against the port. Only

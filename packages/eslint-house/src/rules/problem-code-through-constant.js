@@ -15,8 +15,12 @@ import { filenameOf, isTestFile, isWebCode, repoRelative } from "../_app-path.js
 
 const EQUALITY = new Set(["===", "!==", "==", "!="]);
 const CODE_PROPERTIES = new Set(["code", "blockedBy"]);
-/** Problem codes are SCREAMING_SNAKE with at least one underscore; reason codes (R10) are not. */
-const PROBLEM_CODE_SHAPE = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/;
+/**
+ * Problem codes are SCREAMING_SNAKE ("INVALID_STATE_TRANSITION") or one word of four or more
+ * letters ("CONFLICT", "UNAUTHENTICATED"; widened 2026-11-29 after `e.code === "CONFLICT"` in
+ * credit-memo.tsx slipped through). Reason codes ("R10") have digits and no underscore: not matched.
+ */
+const PROBLEM_CODE_SHAPE = /^(?:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[A-Z]{4,})$/;
 
 function unwrap(node) {
   let n = node;

@@ -68,12 +68,29 @@ async function populate(): Promise<void> {
   if ((await count(h.ds, "SELECT count(*) AS n FROM intake_batch")) === 0) {
     await h.as("paolo").post("/intake/uploads", { source: "EMAIL_BUNDLE" }).expect(201);
   }
-  if ((await count(h.ds, "SELECT count(*) AS n FROM document_extraction")) === 0) {
+  // A referred case: a credit memo version saved in review (WF-008), then an OCR reading.
+  const needsMemo = (await count(h.ds, "SELECT count(*) AS n FROM credit_memo_version")) === 0;
+  const needsReading = (await count(h.ds, "SELECT count(*) AS n FROM document_extraction")) === 0;
+  if (needsMemo || needsReading) {
     const c = await submitCase(h, {
       applicantId: "APL-JOEL",
       amount: "200000.00",
       tenorMonths: 36,
     });
+    if (needsMemo) {
+      const memo = {
+        summary: "H-7 rows",
+        strengths: "",
+        risks: "",
+        mitigants: "",
+        recommendation: "",
+      };
+      await h
+        .as("paolo")
+        .post(`/cases/${c.id}/credit-memo`, { baseVersion: 0, sections: memo })
+        .expect(200);
+    }
+    if (!needsReading) return;
     await h
       .as("paolo")
       .post(`/cases/${c.id}/info-request`, {

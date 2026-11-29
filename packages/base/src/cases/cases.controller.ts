@@ -3,6 +3,7 @@ import {
   type ApplicantView,
   type CaseDetail,
   type CaseList,
+  type CreditMemoView,
   type DecisionRecordView,
   type DisclosureStatementView,
   type IndicativeRepaymentView,
@@ -29,6 +30,7 @@ import { BookingService } from "./booking.service";
 import { CaseViews } from "./case-views";
 import { CasesRepository } from "./cases.repository";
 import { CasesService } from "./cases.service";
+import { CreditMemoService } from "./credit-memo.service";
 import { ageOn, DecisionService } from "./decision.service";
 import { notFound, validation } from "./domain-error";
 import {
@@ -36,6 +38,7 @@ import {
   DeclineDto,
   IndicativeQuoteQueryDto,
   RecommendDto,
+  SaveCreditMemoDto,
   SignDto,
   UpdateDraftDto,
   WithdrawDto,
@@ -50,6 +53,8 @@ const CASE_READERS = [
   Role.Compliance,
 ];
 const OPERATIONS = [Role.LoanOperations, Role.LoanOperationsSupervisor];
+/** The credit memo is a credit assessment: the officers who write it, the approvers and Compliance. */
+const MEMO_READERS = [Role.LoanOfficer, Role.Approver, Role.Compliance];
 
 /**
  * Roles here are the first gate (who may call at all). The services enforce the rest:
@@ -65,6 +70,7 @@ export class CasesController {
     private readonly decisions: DecisionService,
     private readonly repo: CasesRepository,
     private readonly views: CaseViews,
+    private readonly memos: CreditMemoService,
   ) {}
 
   @Get("products/PL")
@@ -264,6 +270,32 @@ export class CasesController {
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<DisclosureStatementView> {
     return this.cases.disclosure(user, id);
+  }
+
+  /**
+   * The credit memo (WF-008): the latest version and the version list, or a draft pre-filled
+   * from the case before the first save; whether the caller may save now. The case's own
+   * visibility applies (404 outside it).
+   */
+  @Get("cases/:id/credit-memo")
+  @Roles(...MEMO_READERS)
+  creditMemo(
+    @CurrentUser() user: SessionUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<CreditMemoView> {
+    return this.memos.view(user, id);
+  }
+
+  /** Save the next version: a loan officer, in review; a stale baseVersion is 409. */
+  @Post("cases/:id/credit-memo")
+  @Roles(Role.LoanOfficer)
+  @HttpCode(200)
+  saveCreditMemo(
+    @CurrentUser() user: SessionUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: SaveCreditMemoDto,
+  ): Promise<CreditMemoView> {
+    return this.memos.save(user, id, body);
   }
 
   /** Signing needs the borrower's acknowledgement of the statement shown, by its hash. */

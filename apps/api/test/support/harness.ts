@@ -125,6 +125,7 @@ export async function resetData(ds: DataSource): Promise<void> {
     "case_document_version",
     "case_document",
     "disclosure_statement",
+    "credit_memo_version",
     "staff_notification",
     "notification_delivery",
     "sim.notification",

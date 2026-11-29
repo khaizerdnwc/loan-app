@@ -33,6 +33,7 @@ import { ApprovedTermsNote } from "@/components/case/approved-terms-note";
 import { BookingChecklistPanel } from "@/components/case/booking-checklist-panel";
 import { BorrowerMessages } from "@/components/case/borrower-messages";
 import { ConsentPanel } from "@/components/case/consent-panel";
+import { CreditMemoCard, canReadCreditMemo } from "@/components/case/credit-memo";
 import { DataAccessDownload } from "@/components/case/data-access-download";
 import { DecisionPanel } from "@/components/case/decision-panel";
 import { DecisionRecordDialog } from "@/components/case/decision-record-dialog";
@@ -53,6 +54,7 @@ export default function CasePage() {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [version, setVersion] = useState(0);
   const [showRecord, setShowRecord] = useState(false);
+  const memoReader = canReadCreditMemo(useSession().role);
   useShellCrumb(detail?.reference ?? null);
 
   useEffect(() => {
@@ -148,6 +150,8 @@ export default function CasePage() {
             />
           )}
           {c.withdrawal && <WithdrawalPanel withdrawal={c.withdrawal} />}
+          {/* The credit memo is written on a referred case (WF-008); optional. */}
+          {referred && memoReader && <CreditMemoCard caseId={c.id} version={version} />}
           {(c.recommendation || c.approved || c.decline) && <TermsPanel detail={c} />}
           {c.bookingChecklist && <BookingChecklistPanel items={c.bookingChecklist} />}
           {c.booking && <BookingPanel detail={c} />}
