@@ -27,6 +27,7 @@ import {
 } from "@loan/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DECIDED_CENTRE } from "@/lib/reports";
 import { MODE_LABEL } from "@/lib/simulation";
 import { DASHBOARD_LIST_SIZE } from "./sources";
 
@@ -91,7 +92,7 @@ export function DecisionMixCard({
       <DonutChart
         label={`Decisions in the last ${period}, by outcome`}
         data={data}
-        centre={{ value: formatNumber(report.decisions), label: "Decisions" }}
+        centre={{ value: formatNumber(report.decisions), label: DECIDED_CENTRE }}
         empty="No decisions in this period"
         zeroText="No decisions were made in this period."
       />

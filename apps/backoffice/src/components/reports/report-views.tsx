@@ -30,7 +30,7 @@ import {
   Table,
 } from "@loan/ui";
 import { businessDuration, calendarNote } from "@/components/sla";
-import { PERIODS } from "@/lib/reports";
+import { DECIDED_CENTRE, notComputedNote, PERIODS, RATE_NOT_COMPUTED } from "@/lib/reports";
 
 /** Outcome words and tones (every BarTone is also a chart tone). */
 const OUTCOME: Record<string, { label: string; tone: BarTone }> = {
@@ -51,12 +51,6 @@ function outcomeSlices(outcomes: { key: string; count: number; share: string }[]
     tone: OUTCOME[o.key]?.tone,
   }));
 }
-
-/**
- * A rate over a denominator of zero is not a figure: the API sends "0.0000" for it, which would
- * read as a real 0% (lesson ui-ux-20261128-no-figure-below-minimum). Words instead.
- */
-const NOT_COMPUTED = "Not computed";
 
 const STAGE_LABEL: Record<OriginationFunnelReport["stages"][number]["key"], string> = {
   STARTED: "Started",
@@ -99,20 +93,21 @@ export function DecisionMixView({ report: r }: { report: DecisionMixReport }) {
         <StatCard label="Decisions" value={formatNumber(r.decisions)} note={periodLine(r.period)} />
         <StatCard
           label="Straight-through rate"
-          value={r.decisions ? formatRatioPercent(r.straightThroughRate) : NOT_COMPUTED}
+          // A rate over no decisions is words, not "0.0%" (shared with the Dashboard).
+          value={r.decisions ? formatRatioPercent(r.straightThroughRate) : RATE_NOT_COMPUTED}
           note={
             r.decisions
               ? "Decided with no human touch"
-              : "No decisions in this period, so there is no rate"
+              : notComputedNote("decisions", "in this period")
           }
         />
         <StatCard
           label="Override rate"
-          value={r.recommendations ? formatRatioPercent(r.overrideRate) : NOT_COMPUTED}
+          value={r.recommendations ? formatRatioPercent(r.overrideRate) : RATE_NOT_COMPUTED}
           note={
             r.recommendations
               ? `${formatNumber(r.overrides)} of ${formatNumber(r.recommendations)} recommendations`
-              : "No recommendations in this period, so there is no rate"
+              : notComputedNote("recommendations", "in this period")
           }
         />
         <StatCard
@@ -127,7 +122,7 @@ export function DecisionMixView({ report: r }: { report: DecisionMixReport }) {
             <DonutChart
               label="Decision mix"
               data={outcomeSlices(r.outcomes)}
-              centre={{ value: formatNumber(r.decisions), label: "Decisions" }}
+              centre={{ value: formatNumber(r.decisions), label: DECIDED_CENTRE }}
             />
           ) : (
             <Empty period={r.period}>No decisions in this period.</Empty>
@@ -240,7 +235,7 @@ export function RelatedPartyView({ report: r }: { report: RelatedPartyReport }) 
             <DonutChart
               label="How they were decided"
               data={outcomeSlices(r.outcomes)}
-              centre={{ value: formatNumber(r.applications), label: "Decided" }}
+              centre={{ value: formatNumber(r.applications), label: DECIDED_CENTRE }}
             />
           ) : (
             <Empty period={r.period}>No related-party applications in this period.</Empty>
@@ -371,7 +366,13 @@ const TURNAROUND_COLUMNS: Column<TurnaroundStage>[] = [
     key: "within",
     header: "Within SLA",
     numeric: true,
-    render: (s) => (s.withinTargetShare === null ? "—" : formatRatioPercent(s.withinTargetShare)),
+    // The API gives no share without a target or without visits: say which, not a bare dash.
+    render: (s) =>
+      s.withinTargetShare !== null
+        ? formatRatioPercent(s.withinTargetShare)
+        : s.targetMinutes === null
+          ? "No SLA"
+          : "No visits",
   },
 ];
 

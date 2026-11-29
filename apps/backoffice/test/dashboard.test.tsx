@@ -19,7 +19,7 @@ import DashboardPage from "@/app/(staff)/dashboard/page";
 import { DASHBOARD_LINK } from "@/components/dashboard/links";
 import { dashboardSources, needsAttention } from "@/components/dashboard/sources";
 import { navFor } from "@/lib/navigation";
-import { periodQuery } from "@/lib/reports";
+import { periodQuery, RATE_NOT_COMPUTED } from "@/lib/reports";
 
 // The URL is the period's state: replace() rewrites it, as the browser would.
 const { me, url, router } = vi.hoisted(() => {
@@ -384,8 +384,12 @@ describe("Dashboard cards per role (UX-5)", () => {
           : undefined,
     });
     await renderAs("LOAN_OFFICER");
-    expect(statValue("Straight-through rate")).toBe("No decisions");
-    expect(screen.getByText("Nothing was decided in the last 30 days")).toBeInTheDocument();
+    // The same words as the Decisioning report (one shared constant), with the zero count.
+    expect(RATE_NOT_COMPUTED).toBe("Not computed");
+    expect(statValue("Straight-through rate")).toBe(RATE_NOT_COMPUTED);
+    expect(
+      screen.getByText("0 decisions in the last 30 days, so there is no rate"),
+    ).toBeInTheDocument();
     const card = screen.getByText("Straight-through rate", { selector: "p" }).parentElement;
     expect(card).not.toHaveTextContent(formatRatioPercent("0.0000"));
   });
@@ -480,7 +484,7 @@ describe("Dashboard figures equal the API's, through the shared formatters (UX-6
       "listitem",
     );
     expect(slices.map((s) => s.textContent)).toEqual([
-      "Decisions: 5",
+      "Decided: 5",
       "Auto-approve: 2, 40.0%",
       "Refer: 2, 40.0%",
       "Auto-decline: 1, 20.0%",

@@ -8,8 +8,8 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { ReconciliationPanel } from "@/components/operations/reconciliation-panel";
-import { DecisionMixView, FunnelView } from "@/components/reports/report-views";
-import { periodQuery } from "@/lib/reports";
+import { DecisionMixView, FunnelView, TurnaroundView } from "@/components/reports/report-views";
+import { periodQuery, RATE_NOT_COMPUTED } from "@/lib/reports";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -58,13 +58,21 @@ describe("DecisionMixView and FunnelView (RPT-1, RPT-2)", () => {
       "listitem",
     );
     expect(legend.map((b) => b.textContent)).toEqual([
-      "Decisions: 5",
+      "Decided: 5",
       "Auto-approve: 2, 40.0%",
       "Refer: 2, 40.0%",
       "Auto-decline: 1, 20.0%",
     ]);
     expect(screen.getByText("R11 · Sanctions or watchlist match")).toBeInTheDocument();
     expect(screen.getByText(/^OV04 · /)).toBeInTheDocument();
+  });
+
+  it("RPT-UI-ONE exactly one element reads exactly 'Decisions': the count card's label, not the donut's centre", () => {
+    // The journey finds the Decisions card by `getByText("Decisions", { exact: true })`; the
+    // donut's centre once read "Decisions" too and made that locator ambiguous.
+    render(<DecisionMixView report={mix} />);
+    expect(screen.getAllByText("Decisions", { exact: true })).toHaveLength(1);
+    expect(screen.getByText("Decisions", { exact: true }).parentElement).toHaveTextContent("5");
   });
 
   it("says so when a period has no decisions", () => {
@@ -101,13 +109,58 @@ describe("DecisionMixView and FunnelView (RPT-1, RPT-2)", () => {
         }}
       />,
     );
+    // One wording with the Dashboard (RATE_NOT_COMPUTED), and a note naming the zero count.
+    expect(RATE_NOT_COMPUTED).toBe("Not computed");
     const stp = screen.getByText("Straight-through rate").parentElement as HTMLElement;
-    expect(stp).toHaveTextContent("Not computed");
-    expect(stp).toHaveTextContent("No decisions in this period, so there is no rate");
+    expect(stp).toHaveTextContent(RATE_NOT_COMPUTED);
+    expect(stp).toHaveTextContent("0 decisions in this period, so there is no rate");
     const override = screen.getByText("Override rate").parentElement as HTMLElement;
-    expect(override).toHaveTextContent("Not computed");
-    expect(override).toHaveTextContent("No recommendations in this period");
+    expect(override).toHaveTextContent(RATE_NOT_COMPUTED);
+    expect(override).toHaveTextContent("0 recommendations in this period, so there is no rate");
     expect(screen.queryByText(/^0(\.0)?%$/)).toBeNull();
+  });
+
+  it("RPT-UI-SLA a Within SLA share the API leaves null says why: no SLA, or no visits", () => {
+    const stage = {
+      medianMinutes: null,
+      p90Minutes: null,
+      withinTarget: 0,
+    };
+    render(
+      <TurnaroundView
+        report={{
+          period: { from: "2026-10-30", to: "2026-11-28" },
+          stages: [
+            {
+              ...stage,
+              status: "REVIEW",
+              visits: 4,
+              targetMinutes: 480,
+              withinTarget: 3,
+              withinTargetShare: "0.7500",
+            },
+            {
+              ...stage,
+              status: "APPROVAL",
+              visits: 0,
+              targetMinutes: 240,
+              withinTargetShare: null,
+            },
+            { ...stage, status: "DRAFT", visits: 2, targetMinutes: null, withinTargetShare: null },
+          ],
+          openNow: { onTrack: 0, atRisk: 0, breached: 0 },
+          businessDay: { start: "09:00", end: "18:00" },
+          holidays: [],
+          holidayCalendarEnds: "2027-12-31",
+        }}
+      />,
+    );
+    const rows = within(screen.getByRole("table", { name: "Business time per stage" }))
+      .getAllByRole("row")
+      .slice(1);
+    expect(rows[0]).toHaveTextContent("75.0%");
+    expect(rows[1]).toHaveTextContent(/No visits$/);
+    expect(rows[2]).toHaveTextContent(/No SLA$/);
   });
 
   it("RPT-UI-ZERO a funnel conversion from a stage nobody reached reads as words", () => {
