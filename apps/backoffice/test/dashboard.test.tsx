@@ -470,6 +470,19 @@ describe("Dashboard figures equal the API's, through the shared formatters (UX-6
     expect(statValue("Disbursed amount")).toBe(formatPeso("1234567.89"));
     expect(statValue("Disbursed amount")).toBe("₱1,234,567.89");
     expect(statValue("Straight-through rate")).toBe(formatRatioPercent("0.6000"));
+    // R6: the peso figure is a type step down so it stays inside its card, and the KPI grid
+    // goes four across only from 1440px (px-only breakpoints); the side panels likewise.
+    const amount = screen.getByText("Disbursed amount", { selector: "p" }).nextElementSibling;
+    expect(amount).toHaveClass("text-lg");
+    expect(screen.getByText("My queue", { selector: "p" }).nextElementSibling).toHaveClass(
+      "text-stat",
+    );
+    const kpis = amount?.closest(".grid");
+    expect(kpis?.className).toMatch(/min-\[1100px\]:grid-cols-3/);
+    expect(kpis?.className).toMatch(/min-\[1440px\]:grid-cols-4/);
+    expect(kpis?.className).not.toMatch(/min-\[1100px\]:grid-cols-4/);
+    expect(document.body.innerHTML).toContain("min-[1440px]:grid-cols-[2fr_1fr]");
+    expect(document.body.innerHTML).not.toContain("min-[1100px]:grid-cols-[2fr_1fr]");
     // The charts draw counts: the funnel's stages and the decisions by outcome.
     const bars = within(screen.getByRole("list", { name: /by stage reached$/ })).getAllByRole(
       "listitem",

@@ -135,6 +135,17 @@ describe("UX-9 the route walk", () => {
     }
   });
 
+  it("the old-look check fails on each old marker (positive control)", () => {
+    // The markers are gone from src, so show here that the check would catch either one.
+    const dark = render(<div data-surface="dark" />);
+    expect(() => expectNoOldLook()).toThrow();
+    dark.unmount();
+    const wide = render(<div className="w-[252px]" />);
+    expect(() => expectNoOldLook()).toThrow();
+    wide.unmount();
+    expectNoOldLook();
+  });
+
   it("sends / on to a role's landing page", async () => {
     const { default: Home } = await (
       PAGES["../src/app/page.tsx"] as () => Promise<{

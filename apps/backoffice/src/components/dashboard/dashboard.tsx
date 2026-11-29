@@ -107,7 +107,9 @@ function Body() {
         }
       />
       <div className="flex flex-col gap-6">
-        <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
+        {/* Four across only from 1440px: at 1100px a four-column card is too narrow for a peso
+            figure (R6 walk). Px-only breakpoints (house/no-mixed-breakpoint-units). */}
+        <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-3 min-[1440px]:grid-cols-4">
           <Slot resource={latency} title="Decision latency">
             {(l) => (
               <StatCard
@@ -192,7 +194,9 @@ function Body() {
           </Slot>
         </div>
 
-        <div className="grid gap-6 min-[1100px]:grid-cols-[2fr_1fr]">
+        {/* The side panels beside the charts only from 1440px; below that the charts take the
+            full width and Needs attention and the alerts sit beneath them. */}
+        <div className="grid gap-6 min-[1440px]:grid-cols-[2fr_1fr]">
           <div className="flex min-w-0 flex-col gap-6">
             {(src.services || src.providerUsage) && (
               <div className="grid gap-6 min-[1100px]:grid-cols-2">
@@ -256,7 +260,7 @@ function Body() {
               )}
             </Slot>
           </div>
-          <div className="flex min-w-0 flex-col gap-6">
+          <div className="grid min-w-0 content-start gap-6 min-[1100px]:grid-cols-2 min-[1440px]:grid-cols-1">
             <Slot resource={sla} title="Needs attention">
               {(clocks) => (
                 <NeedsAttention

@@ -50,7 +50,8 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 - Breakpoints: one unit per class string. Tailwind v4 sorts rem (`sm:` … `2xl:`) and px
   (`min-[1100px]:`) variants apart, so a mix can let the smaller one win; use px-only
   (`min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4`) or named-only
-  (`test/breakpoint-units.test.ts`).
+  (`house/no-mixed-breakpoint-units`, which also reads `cn()` arguments and conditionals;
+  `test/breakpoint-units.test.ts`).
 
 ## Parts (packages/ui) — use these, never re-style a native element
 
@@ -66,10 +67,10 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `Pill`, `StagePill`, `OutcomePill` | Every status, stage, outcome or flag — one shape, five tones |
 | `Callout` (`tone`, `lead`, `alert`) | Outcome banners, referral reasons, waiting states and errors: a bordered tinted box with a bold lead-in; `alert` for a failure the user just caused. Tones follow the Pill's: `ok` approved, `warn` referred or waiting, `bad` declined or failed, `info` automation and system notes, `neutral` closed (withdrawn, expired) and plain notes |
 | `KeyValues` | A record's facts: label over value in auto-fill columns; `mono` only for identifiers. Also the figures on a card (latency, reconciliation summary, decision estimates) — never a hand-made two-column `<dl>` |
-| `StatCard` (`icon`) | Queue and report figures (KPI cards): an optional icon tile, label, figure, note; one a row on a phone, two, then four. No change chip (no prior-period figure from the API) |
+| `StatCard` (`icon`) | Queue and report figures (KPI cards): an optional icon tile, label, figure, note; one a row on a phone, two, then three from 1100px and four from 1440px where a row holds peso amounts (`min-[521px]:grid-cols-2 min-[1100px]:grid-cols-3 min-[1440px]:grid-cols-4`). A figure longer than `STAT_LONG_VALUE` (9 characters: a peso amount, words) is set at `text-lg` so it never spills out of the card. No change chip (no prior-period figure from the API) |
 | `SegmentedFilter` (`label`, `options` with `count`) | Narrowing a list or report (stage, scope, period): toggle buttons with counts where the list knows them. Keep the choice in the URL (`?scope=`, `?view=`, `?days=`) so Back and a shared link restore it; a page reading `useSearchParams` wraps its body in `<Suspense>` |
 | `BarList` (`bars`, `max`, `label`, tones `ink` / `gold` / `ok` / `bad`) | Report breakdowns (the prototype's `.hbar`): label, bar, figure; figures in the body font, labels wrap |
-| `DonutChart`, `MiniBars` (`label`, `data`, tones `ink` / `gold` / `ok` / `bad` / `info` / `mist`) | Dashboard and report charts in inline SVG: the SVG is `aria-hidden`, the visible legend is the text equivalent (every figure through the formatters). `value` is a count and the donut's share is of the counts: pass `display` for a rate; amounts only with a share from the API (`share`) or `showShare={false}`, never a browser-derived share beside a peso figure. Empty, all-zero, negative or NaN and single-slice data handled; labels need not be unique. Colour by token class only (`house/no-raw-colour` also catches named colours on `fill`/`stroke`) |
+| `DonutChart`, `MiniBars` (`label`, `data`, tones `ink` / `gold` / `ok` / `bad` / `info` / `mist`) | Dashboard and report charts in inline SVG: the SVG is `aria-hidden`, the visible legend is the text equivalent (every figure through the formatters). `value` is a count and the donut's share is of the counts: pass `display` for a rate; amounts only with a share from the API (`share`) or `showShare={false}`, never a browser-derived share beside a peso figure. Empty, all-zero, negative or NaN and single-slice data handled; labels need not be unique. The donut legend keeps 12rem beside the ring or wraps below it, and labels wrap at word boundaries only (no `break-words`/`break-all` on a label). Colour by token class only (`house/no-raw-colour` also catches named colours on `fill`/`stroke`) |
 | `StageBar`, `ScoreBand`, `GradeTile`, `Avatar`, `Icon`, `SimulatedLabel` | As named |
 | `Modal`, `ConfirmDialog` | Every dialog; footer buttons secondary first, the confirming one last. `confirmDisabled` (a sentence) disables the confirm button and shows why under the form, linked to the button: for a dialog whose confirm must wait for a valid choice (never a tooltip) |
 | `useToast` | The result of an action, top right |
@@ -81,7 +82,9 @@ Formatters (`packages/ui/src/lib/format.ts`): `formatPeso` (amounts), `formatAmo
 API's ratio strings, "0.4300" → "43.0%"), `formatPercent` (a plain percentage number, 85 →
 "85.0%"), `formatMonthlyRate`, `formatSeconds` (durations from milliseconds, "1.2 s"),
 `formatDate`, `formatDateTime`. Nothing on screen formats a number or a date any other way; a
-hand-built `${n}%` fails `house/percent-through-formatter`. A rate over a zero denominator
+hand-built `${n}%`, `${n} %` or `{n}{"%"}` fails `house/percent-through-formatter` (CSS is
+exempt: `style`/`className` values and style-shaped object keys such as `width` or `left`); a
+class string mixing `sm:` with `min-[…px]:` fails `house/no-mixed-breakpoint-units`. A rate over a zero denominator
 (the API sends "0.0000") is words such as "Not computed", never "0.0%".
 
 Screen notes (R5): the case page leads with its header card, the stage bar, the outcome and

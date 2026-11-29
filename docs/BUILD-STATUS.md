@@ -100,9 +100,9 @@ Criteria UX-1..UX-10 in docs/ACCEPTANCE.md.
 | R1 | Tokens and shared parts: light surfaces, softer cards, restyled parts, chart parts with text equivalents; `house/no-raw-colour` covers named SVG colours | done | 00b40ee (merged ec6ee5d) · UX-1, UX-2; U-3, U-14 updated |
 | R2 | Shell: light sidebar, top bar with greeting, search and bell, breadcrumb beneath, drawer kept | done (e4c93ae, merged as e8e3f10) | UX-3, UX-4 ☑; integrator's e2e at e8e3f10: `e2e/search-and-filters.spec.ts` both tests, 32/32 journeys |
 | R3 | Dashboard home: role-aware KPI and chart cards, Needs attention panel, recent cases, landing page for every role | done (c9569b0 plus the e2e fix 8405159, merged 1fe3c4a / 5e62051) | UX-5..UX-7, UX-10 ☑; integrator's e2e at 5e62051: `e2e/dashboard.spec.ts` 4/4, 36/36 journeys; SM-1 wording updated · R3b: px-only breakpoints on the KPI grids (dashboard, reports), `test/breakpoint-units.test.ts` |
-| R4 | Lists: one table toolbar, search and filters in the URL | todo | UX-8 |
-| R5 | Detail and form screens, reports and admin screens, sign-in | todo | UX-9 |
-| R6 | Close-out: browser walk-through of every route per role at desktop and 800px; full verify | todo | UX-9, `pnpm verify` |
+| R4 | Lists: one table toolbar, search and filters in the URL | done (98d1a02, merged 02fc999) | UX-8 ☑; integrator's e2e at 02fc999: 37/37 journeys, the Work queue reload/Back journey in `e2e/search-and-filters.spec.ts` |
+| R5 | Detail and form screens, reports and admin screens, sign-in | done (ed62d74 plus R5b 369f6f0, merged b86b855 / dc2cd3e) | UX-9 (route walk `test/route-walk.test.tsx`); integrator's e2e 36/36 journeys |
+| R6 | Close-out: browser walk-through of every route per role at desktop and 800px; full verify | doing | UX-9, `pnpm verify` · `house/no-mixed-breakpoint-units` (one breakpoint unit per element, `cn()` and conditionals included); `house/percent-through-formatter` also catches `${n} %`, `{n}{"%"}` and reads style-shaped object properties as CSS; positive controls in `test/route-walk.test.tsx` and `test/breakpoint-units.test.ts` · walk fixes: Dashboard KPI and related-party figure grids three across from 1100px, four from 1440px; a long `StatCard` figure at `text-lg` (`packages/ui/test/charts.test.tsx`, `test/dashboard.test.tsx`); the donut legend keeps 12rem beside the ring or wraps below it, chart labels wrap at word boundaries only; the Dashboard's side panels sit beside the charts only from 1440px |
 
 ## Run history
 

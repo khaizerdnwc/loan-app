@@ -195,7 +195,9 @@ export function DonutChart({
           </div>
         )}
       </div>
-      <figcaption className="min-w-0 flex-1">
+      {/* At least 12rem beside the ring, or the legend wraps below it: a label never gets a
+          zero-width column to break in. */}
+      <figcaption className="min-w-48 flex-1">
         <ul aria-label={label} className="flex flex-col gap-1.5">
           {centre && (
             <li className="sr-only">
@@ -208,7 +210,7 @@ export function DonutChart({
                 aria-hidden="true"
                 className={cn("size-2.5 shrink-0 rounded-full", SWATCH[d.tone])}
               />
-              <span className="min-w-0 flex-1 break-words">{d.label}</span>
+              <span className="min-w-0 flex-1">{d.label}</span>
               <span className="font-semibold whitespace-nowrap text-ink-900 tabular-nums">
                 <span className="sr-only">: </span>
                 {figureOf(d)}
@@ -289,7 +291,8 @@ export function MiniBars({
           {items.map((d) => (
             // Read "label: figure"; shown figure over label (column-reverse).
             <li key={d.key} className="flex min-w-0 flex-col-reverse">
-              <span className="text-xs break-words text-mist-500">{d.label}</span>
+              {/* Wraps at word boundaries only ("Submitt ed" otherwise). */}
+              <span className="text-xs text-mist-500">{d.label}</span>
               <span className="text-sm font-semibold text-ink-900 tabular-nums">
                 <span className="sr-only">: </span>
                 {figureOf(d)}
