@@ -1,5 +1,6 @@
 import type { CreditBureau, ExternalDecisionEngine, FraudCheck, KycAml } from "@loan/contracts";
 import type { LendingModuleOptions } from "../../src/lending.options";
+import { ProviderClock } from "../../src/providers/provider-clock";
 import { ProviderGateway } from "../../src/providers/provider-gateway.service";
 import type { ProvidersRepository } from "../../src/providers/providers.repository";
 
@@ -34,6 +35,7 @@ it("caches a bureau report under the gateway's mode, not the mode the reply name
     port as unknown as ExternalDecisionEngine,
     repo as unknown as ProvidersRepository,
     { jwtSecret: "x", cookieSecure: false } as LendingModuleOptions,
+    new ProviderClock(),
   );
   await gateway.pullBureau(
     { applicantId: "APL-X", fullName: "X", birthDate: "1990-01-01", governmentIdLast4: "0000" },

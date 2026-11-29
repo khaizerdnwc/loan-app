@@ -24,6 +24,7 @@ import {
 } from "@loan/core";
 import { Inject, Injectable } from "@nestjs/common";
 import { LENDING_OPTIONS, type LendingModuleOptions } from "../lending.options";
+import { ProviderClock } from "./provider-clock";
 import type { ProviderCallOutcome } from "./providers.entities";
 import { ProvidersRepository } from "./providers.repository";
 import {
@@ -78,6 +79,7 @@ export class ProviderGateway {
     @Inject(EXTERNAL_DECISION_ENGINE) private readonly external: ExternalDecisionEngine,
     private readonly repo: ProvidersRepository,
     @Inject(LENDING_OPTIONS) lending: LendingModuleOptions,
+    private readonly clock: ProviderClock,
   ) {
     // A decision record holds one provider mode; mixing a real and a simulated provider
     // would make it ambiguous, so that wiring is refused at boot.
@@ -94,7 +96,8 @@ export class ProviderGateway {
     this.breaker = new CircuitBreaker(
       this.options.circuitThreshold,
       this.options.circuitOpenMs,
-      Date.now,
+      // Read on every call, so a test that holds the clock still is seen at once.
+      () => this.clock.now(),
     );
   }
 

@@ -42,6 +42,8 @@ export { NotificationService } from "./notifications/notification.service";
 export { NotificationReadsService } from "./notifications/notification-reads.service";
 // The data access file's table coverage, for the catalogue check (CMP-004).
 export { EXCLUDED_TABLES, READ_TABLES } from "./privacy/data-access.repository";
+// The circuit breakers' clock: the providers spec holds it still instead of sleeping (PR-3).
+export { ProviderClock } from "./providers/provider-clock";
 export { ProviderGateway } from "./providers/provider-gateway.service";
 export { ProvidersRepository } from "./providers/providers.repository";
 export {
