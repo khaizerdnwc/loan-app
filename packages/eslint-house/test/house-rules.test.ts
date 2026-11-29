@@ -496,8 +496,85 @@ ruleTester.run("no-raw-colour", asRule(noRawColour), {
     { filename: WEB, code: "const c = <div className='bg-gold-500 text-ink-900' />;" },
     { filename: WEB, code: "const a = <a href='#main-content'>Skip</a>;" },
     { filename: at("packages/ui/src/tokens.test.tsx"), code: "const c = '#fff';" },
+    // Token classes on SVG, and the paint keywords that are not colours.
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <svg fill='none' stroke='currentColor'><circle className='stroke-ink-800 fill-transparent' /><rect fill='url(#g)' stroke='transparent' /><path fill={'inherit'} /></svg>;",
+    },
+    // A named colour word outside a paint property is just a word.
+    { filename: WEB, code: "const t = { tone: 'gold', label: 'Red flag' };" },
+    { filename: WEB, code: "const c = <Pill tone='gold'>white</Pill>;" },
+    { filename: WEB, code: "const c = <div className='aria-[invalid=true]:border-bad-500' />;" },
+    // A computed key is not a paint property the rule can name: ignored.
+    { filename: WEB, code: "const s = { [fill]: 'red' };" },
+    // The test of a conditional is not a paint value.
+    { filename: WEB, code: "const c = <rect fill={tone === 'red' ? 'currentColor' : 'none'} />;" },
   ],
   invalid: [
+    // Named colours on SVG paint attributes (UX-1).
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <circle fill='red' />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <path stroke={'White'} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <stop stopColor='gold' />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <rect style={{ fill: 'navy' }} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const s = { 'stop-color': 'black' };",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <div style={{ backgroundColor: 'whitesmoke' }} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <rect className='fill-[red]' />;",
+      errors: [{ messageId: "raw" }],
+    },
+    // A choice between values: each named colour in it is reported.
+    {
+      filename: WEB,
+      code: "const c = <circle fill={ok ? 'red' : 'blue'} />;",
+      errors: [{ messageId: "raw" }, { messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <circle fill={x || 'red'} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <rect style={{ fill: ok ? 'red' : x }} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    // `color` is a paint property on any element, a component's prop included (intended:
+    // a component that forwards it would paint a literal colour).
+    {
+      filename: WEB,
+      code: "const c = <Badge color='red'>New</Badge>;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = `bg-[white] ${x}`;",
+      errors: [{ messageId: "raw" }],
+    },
     {
       filename: WEB,
       code: "const c = <div className='bg-[#D88728]' />;",

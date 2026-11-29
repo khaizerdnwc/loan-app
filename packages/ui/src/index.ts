@@ -9,6 +9,7 @@ export {
 } from "./components/button";
 export { Callout } from "./components/callout";
 export { Card, type CardProps } from "./components/card";
+export { type ChartDatum, type ChartTone, DonutChart, MiniBars } from "./components/charts";
 export { EmptyState } from "./components/empty-state";
 export {
   Checkbox,

@@ -17,10 +17,12 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 - The visual reference is the dashboard layout of ADR 0024 (it replaced the team prototype;
   docs/ui-parity.md is the prototype-era audit; its behaviour rows still apply). The WhiteBank
   palette stays, and **every colour, radius, font and shadow is a token** in the backoffice
-  `globals.css` `@theme`: ink, mist (slate), gold accent, ok/bad/info states, three border
-  weights (`line-soft` dividers, `line` cards, `line-strong` buttons and fields), Manrope for
-  text, JetBrains Mono for identifiers only. No literal colours in components, SVG fills
-  included (`house/no-raw-colour`).
+  `globals.css` `@theme`: ink, mist (slate), gold accent, ok/bad/info states, `canvas` (the
+  page) and `surface` (cards, fields), three border weights (`line-soft` dividers and cards,
+  `line` frames, `line-strong` buttons and fields), `max-w-page`, Manrope for text, JetBrains
+  Mono for identifiers only. No literal colours in components, SVG fills and strokes included
+  (`house/no-raw-colour`). A dark element (primary button, chosen filter, active nav pill)
+  keeps the focus ring's 2px offset, so the gold-700 ring shows on the light surface around it.
 - **A new screen follows the ADR 0024 layout, built from the shared parts** below. Where we
   differ on purpose, docs/ASSUMPTIONS.md says why.
 - Shell (the target of ADR 0024; `build/mvp` still has the prototype's dark sidebar): a light
@@ -39,7 +41,7 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 |---|---|
 | `PageHeader` (app shell) | Every page: icon tile, title, description, actions on the right |
 | `useShellCrumb(reference)` (app shell) | A detail page names its record in the top bar's breadcrumb ("… / All applications / APP-1002") |
-| `Card` (`title`, `aside`, `flush`) | Every panel: header bar over a divider, then the body. `flush` drops the body padding for a table or list edge to edge (the prototype's `.bd.np`); a `Table` in a `Card flush` passes `framed={false}`, so there is one border, the card's |
+| `Card` (`title`, `aside`, `flush`) | Every panel: a soft rounded white surface on the canvas, header bar over a divider, then the body. `flush` drops the body padding for a table or list edge to edge (the prototype's `.bd.np`); a `Table` in a `Card flush` passes `framed={false}`, so there is one border, the card's |
 | `Table` (`clickableRows`) + `ROW_LINK` | Every list of records. A list of records the user opens sets `clickableRows` and puts `{...ROW_LINK}` on the row's one real `<Link>`: the whole row opens it, hover and focus tint the row, Tab and Enter use the link. When only some rows have a record to open, `rowClickable(row)` keeps the others plain |
 | `EmptyState` | Nothing to show: a bold line and an optional hint (a string `empty` on Table becomes one) |
 | `Button` / `buttonClass` | `primary` (dark ink; at most one per card or dialog), `secondary` (every other action), `danger` (decline, refuse, failure modes), `ghost` (low emphasis); `size="sm"` for row actions and card headers. `accent` is the same look as primary — use `primary`. Links that look like buttons use `buttonClass` |
@@ -47,9 +49,10 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `Pill`, `StagePill`, `OutcomePill` | Every status, stage, outcome or flag — one shape, five tones |
 | `Callout` (`tone`, `lead`, `alert`) | Outcome banners, referral reasons, waiting states and errors: a bordered tinted box with a bold lead-in; `alert` for a failure the user just caused. Tones follow the Pill's: `ok` approved, `warn` referred or waiting, `bad` declined or failed, `info` automation and system notes, `neutral` closed (withdrawn, expired) and plain notes |
 | `KeyValues` | A record's facts: label over value in auto-fill columns; `mono` only for identifiers. Also the figures on a card (latency, reconciliation summary, decision estimates) — never a hand-made two-column `<dl>` |
-| `StatCard` | Queue and report figures (KPI cards), in the prototype's grid: one a row on a phone, two, then four |
+| `StatCard` (`icon`) | Queue and report figures (KPI cards): an optional icon tile, label, figure, note; one a row on a phone, two, then four. No change chip (no prior-period figure from the API) |
 | `SegmentedFilter` (`label`, `options` with `count`) | Narrowing a list or report (stage, scope, period): toggle buttons with counts where the list knows them. Keep the choice in the URL (`?scope=`, `?view=`, `?days=`) so Back and a shared link restore it; a page reading `useSearchParams` wraps its body in `<Suspense>` |
 | `BarList` (`bars`, `max`, `label`, tones `ink` / `gold` / `ok` / `bad`) | Report breakdowns (the prototype's `.hbar`): label, bar, figure; figures in the body font, labels wrap |
+| `DonutChart`, `MiniBars` (`label`, `data`, tones `ink` / `gold` / `ok` / `bad` / `info` / `mist`) | Dashboard and report charts in inline SVG: the SVG is `aria-hidden`, the visible legend is the text equivalent (every figure through the formatters). `value` is a count and the donut's share is of the counts: pass `display` for a rate; amounts only with a share from the API (`share`) or `showShare={false}`, never a browser-derived share beside a peso figure. Empty, all-zero, negative or NaN and single-slice data handled; labels need not be unique. Colour by token class only (`house/no-raw-colour` also catches named colours on `fill`/`stroke`) |
 | `StageBar`, `ScoreBand`, `GradeTile`, `Avatar`, `Icon`, `SimulatedLabel` | As named |
 | `Modal`, `ConfirmDialog` | Every dialog; footer buttons secondary first, the confirming one last. `confirmDisabled` (a sentence) disables the confirm button and shows why under the form, linked to the button: for a dialog whose confirm must wait for a valid choice (never a tooltip) |
 | `useToast` | The result of an action, top right |

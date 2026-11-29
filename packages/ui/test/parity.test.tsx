@@ -1,6 +1,7 @@
 /**
- * The shared parts copied from the prototype (docs/ui-parity.md): clickable rows, one button
- * hierarchy, one pill, one callout, label-over-value facts, the stage bar and the toast.
+ * The shared parts' behaviour from the prototype audit (docs/ui-parity.md), on the ADR 0024
+ * look: clickable rows, one button hierarchy, one pill, one callout, label-over-value facts,
+ * the stage bar and the toast.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -177,7 +178,9 @@ describe("Table with clickable rows (the prototype's tr.cl)", () => {
       />,
     );
     expect(screen.getByRole("table").parentElement).toHaveAttribute("data-framed", "true");
-    expect(screen.getByRole("table").parentElement?.className).toMatch(/border-line/);
+    // ADR 0024: one soft border and the card shadow around a framed table.
+    expect(screen.getByRole("table").parentElement?.className).toMatch(/border-line-soft/);
+    expect(screen.getByRole("table").parentElement?.className).toMatch(/shadow-card/);
     rerender(
       <Table
         caption="T"
@@ -290,6 +293,11 @@ describe("one pill", () => {
     expect(pill).toHaveAttribute("data-tone", tone);
     expect(pill.className).toMatch(look);
     expect(pill.className).toMatch(/ring-1 ring-inset/);
+    // ADR 0024: a decorative dot in the text colour; the word still carries the meaning.
+    const dot = pill.querySelector("[data-pill-dot]");
+    expect(dot).toHaveAttribute("aria-hidden", "true");
+    expect(dot?.className).toMatch(/bg-current/);
+    expect(pill).toHaveTextContent(/^Label$/);
   });
 });
 

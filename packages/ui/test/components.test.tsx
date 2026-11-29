@@ -192,7 +192,13 @@ describe("form controls", () => {
     const select = screen.getByLabelText("Reason");
     const textarea = screen.getByLabelText("Note");
     for (const el of [input, select, textarea]) {
-      for (const cls of ["rounded-btn", "border-line", "text-base", "px-3"]) {
+      for (const cls of [
+        "rounded-btn",
+        "border-line-strong",
+        "bg-surface",
+        "text-base",
+        "px-3.5",
+      ]) {
         expect(el.className).toContain(cls);
       }
     }

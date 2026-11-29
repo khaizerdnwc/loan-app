@@ -96,8 +96,8 @@ Criteria UX-1..UX-10 in docs/ACCEPTANCE.md.
 
 | # | Batch | Status | Evidence |
 |---|---|---|---|
-| R0 | Direction: ADR 0024, ui-ux-conventions and add-page skills, ui-parity note, UX-1..UX-10 criteria, a ROADMAP line (KPI change chip), this section | doing | docs only |
-| R1 | Tokens and shared parts: light surfaces, softer cards, restyled parts, chart parts with text equivalents; `house/no-raw-colour` covers named SVG colours | todo | UX-1, UX-2; U-3, U-14 updated |
+| R0 | Direction: ADR 0024, ui-ux-conventions and add-page skills, ui-parity note, UX-1..UX-10 criteria, a ROADMAP line (KPI change chip), this section | done | f4d662d (merged 6ba9da9) · docs only |
+| R1 | Tokens and shared parts: light surfaces, softer cards, restyled parts, chart parts with text equivalents; `house/no-raw-colour` covers named SVG colours | doing | UX-1, UX-2; U-3, U-14 updated |
 | R2 | Shell: light sidebar, top bar with greeting, search and bell, breadcrumb beneath, drawer kept | todo | UX-3, UX-4, `e2e/search-and-filters.spec.ts` |
 | R3 | Dashboard home: role-aware KPI and chart cards, Needs attention panel, recent cases, landing page for every role | todo | UX-5..UX-7, UX-10, `e2e/dashboard.spec.ts`; SM-1 wording updated |
 | R4 | Lists: one table toolbar, search and filters in the URL | todo | UX-8 |

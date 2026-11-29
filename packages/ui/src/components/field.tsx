@@ -44,7 +44,9 @@ export function Field({ label, hint, error, children }: FieldProps) {
 
 /*
  * The one look of every form control: same border, radius, padding, 14px text, focus and
- * invalid styles. The classes stay private to this file and the controls take no className,
+ * invalid styles. Focus is the app's solid gold-700 ring at a 2px offset (ADR 0024 dropped
+ * the prototype's faint gold glow, under 3:1); placeholders are mist-500 (4.96:1 on white,
+ * mist-400 was 2.8:1). The classes stay private to this file and the controls take no className,
  * so a screen cannot drift from it.
  *
  * Heights at the 14px root (Tailwind spacing is 0.875× its 16px-root values):
@@ -52,10 +54,11 @@ export function Field({ label, hint, error, children }: FieldProps) {
  *   min-h-24 84px    Textarea, about three lines
  */
 const CONTROL =
-  "w-full rounded-btn border border-line-strong bg-white px-3 text-base text-ink-900 " +
-  "placeholder:text-mist-400 focus:border-gold-500 focus:outline-2 focus:outline-offset-0 " +
-  "focus:outline-gold-500/40 aria-[invalid=true]:border-bad-500 disabled:cursor-not-allowed " +
-  "disabled:bg-mist-050 disabled:text-mist-500";
+  "w-full rounded-btn border border-line-strong bg-surface px-3.5 text-base text-ink-900 " +
+  "transition-colors placeholder:text-mist-500 hover:border-mist-400 focus:border-ink-700 " +
+  "focus:outline-2 focus:outline-offset-2 focus:outline-gold-700 " +
+  "aria-[invalid=true]:border-bad-500 disabled:cursor-not-allowed disabled:bg-mist-050 " +
+  "disabled:text-mist-500";
 
 const INPUT = cn(CONTROL, "h-11");
 /** Room on the right for the native arrow. */
