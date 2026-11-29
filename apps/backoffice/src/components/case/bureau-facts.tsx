@@ -1,7 +1,7 @@
 "use client";
 
 import type { DecisionBureauView, DecisionRecordView } from "@loan/core";
-import { formatDateTime, formatNumber, KeyValues } from "@loan/ui";
+import { formatDateTime, formatNumber, formatPercent, KeyValues } from "@loan/ui";
 
 const DEPTH_WORDS: Record<"FULL" | "THIN", string> = {
   FULL: "Full file",
@@ -36,7 +36,7 @@ export function bureauFacts(decision: DecisionRecordView): { label: string; valu
           ? "The bureau gave no score for this file"
           : formatNumber(b.bureauScore),
     });
-    facts.push({ label: "Credit utilisation", value: `${formatNumber(b.utilisationPct)}%` });
+    facts.push({ label: "Credit utilisation", value: formatPercent(b.utilisationPct, 0) });
     facts.push({
       label: "Missed payments, last 12 months",
       value: b.delinquencies12m === 0 ? "None" : formatNumber(b.delinquencies12m),

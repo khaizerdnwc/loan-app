@@ -25,6 +25,7 @@ import noStatusOnlyAssertion from "../src/rules/no-status-only-assertion.js";
 import noTodoComment from "../src/rules/no-todo-comment.js";
 import noTypeormQueryLogging from "../src/rules/no-typeorm-query-logging.js";
 import noTypeormSynchronize from "../src/rules/no-typeorm-synchronize.js";
+import percentThroughFormatter from "../src/rules/percent-through-formatter.js";
 import problemCodeThroughConstant from "../src/rules/problem-code-through-constant.js";
 import requireOrderWithTake from "../src/rules/require-order-with-take.js";
 import requireRolesOnControllerHandler from "../src/rules/require-roles-on-controller-handler.js";
@@ -1194,6 +1195,53 @@ ruleTester.run("no-applicant-data-in-audit-append", asRule(noApplicantDataInAudi
       code: `class S { async go(m, a) { const entry = { summary: a.email };
         await this.audit.append(m, entry); } }`,
       errors: [{ messageId: "applicantData" }],
+    },
+  ],
+});
+
+ruleTester.run("percent-through-formatter", asRule(percentThroughFormatter), {
+  valid: [
+    // Through the shared formatters.
+    {
+      filename: WEB,
+      code: "const a = formatRatioPercent(r.share); const b = formatPercent(85, 0);",
+    },
+    // CSS, not a figure: a style value or a class.
+    { filename: WEB, code: "const B = ({ w }) => <span style={{ width: `${w}%` }} />;" },
+    { filename: WEB, code: "const B = ({ w }) => <span className={`w-[${w}%]`} />;" },
+    // A percent sign that does not follow a figure.
+    { filename: WEB, code: "const s = `100% synthetic ${name}`; const t = 'about %';" },
+    { filename: WEB, code: "const C = () => <p>% of cases</p>;" },
+    // Outside the backoffice, and in tests.
+    { filename: at("packages/ui/src/components/score-band.tsx"), code: "const p = `${v}%`;" },
+    { filename: at("apps/backoffice/test/x.test.tsx"), code: "expect(t).toBe(`${n}%`);" },
+  ],
+  invalid: [
+    {
+      filename: WEB,
+      code: "const v = `${rate.toFixed(1)}%`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const v = `${p} · ${n}% of approved`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    { filename: WEB, code: "const v = n + '%';", errors: [{ messageId: "handMade" }] },
+    {
+      filename: WEB,
+      code: "const v = n.toFixed(1) + `% of all`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const C = ({ n }) => <p>{n}%</p>;",
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const C = ({ n }) => <StatCard value={`${n}%`} />;",
+      errors: [{ messageId: "handMade" }],
     },
   ],
 });

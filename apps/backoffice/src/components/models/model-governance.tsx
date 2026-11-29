@@ -16,6 +16,7 @@ import {
   EmptyState,
   formatDate,
   formatNumber,
+  formatPercent,
   GradeTile,
   OUTCOME_LABEL,
   Pill,
@@ -172,12 +173,12 @@ export function OverrideMonitor({ monitor }: { monitor: OverrideMonitorView }) {
         <StatCard label="Recommendations" value={formatNumber(monitor.recommendations)} />
         <StatCard
           label="Overrides"
-          value={`${rate.toFixed(1)}%`}
+          value={formatPercent(rate)}
           note={`${monitor.overrides} of ${monitor.recommendations} changed the scored terms or declined (a recommended decline always counts, even where the engine also declined)`}
         />
         <StatCard
           label="Agreement where the engine only advised"
-          value={agreement === null ? "—" : `${agreement.toFixed(1)}%`}
+          value={agreement === null ? "—" : formatPercent(agreement)}
           note={
             agreement === null
               ? "No shadow, off or kill-switch decision with an engine approve or decline yet"
@@ -258,13 +259,13 @@ export function DriftMonitor({ drift }: { drift: DriftView }) {
               key: "baseline",
               header: `Baseline (${drift.baseline.decisions})`,
               numeric: true,
-              render: (g) => `${g.baselinePct.toFixed(1)}%`,
+              render: (g) => formatPercent(g.baselinePct),
             },
             {
               key: "recent",
               header: `Recent (${drift.recent.decisions})`,
               numeric: true,
-              render: (g) => `${g.recentPct.toFixed(1)}%`,
+              render: (g) => formatPercent(g.recentPct),
             },
           ]}
           rows={drift.grades}

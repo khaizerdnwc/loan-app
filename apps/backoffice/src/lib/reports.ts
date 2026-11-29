@@ -15,11 +15,3 @@ export function periodQuery(days: number, now = new Date()): string {
   const from = new Date(today.getTime() - (days - 1) * DAY_MS);
   return `?from=${from.toISOString().slice(0, 10)}&to=${today.toISOString().slice(0, 10)}`;
 }
-
-/** A share string such as "0.6400" as "64%" ("64.5%" when it has a fraction). */
-export function percent(share: string): string {
-  const [whole = "0", frac = "0000"] = share.split(".");
-  const basisPoints = Number(whole) * 10_000 + Number(frac.padEnd(4, "0").slice(0, 4));
-  const tenths = Math.round(basisPoints / 10);
-  return tenths % 10 === 0 ? `${tenths / 10}%` : `${Math.floor(tenths / 10)}.${tenths % 10}%`;
-}

@@ -13,28 +13,50 @@ import {
   type TurnaroundStage,
 } from "@loan/core";
 import {
-  type Bar,
   BarList,
   type BarTone,
   Callout,
   Card,
   type Column,
+  DonutChart,
   EmptyState,
   formatDate,
   formatNumber,
   formatPeso,
+  formatRatioPercent,
+  MiniBars,
   StagePill,
   StatCard,
   Table,
 } from "@loan/ui";
 import { businessDuration, calendarNote } from "@/components/sla";
-import { PERIODS, percent } from "@/lib/reports";
+import { PERIODS } from "@/lib/reports";
 
+/** Outcome words and tones (every BarTone is also a chart tone). */
 const OUTCOME: Record<string, { label: string; tone: BarTone }> = {
   AUTO_APPROVE: { label: "Auto-approve", tone: "ok" },
   REFER: { label: "Refer", tone: "gold" },
   AUTO_DECLINE: { label: "Auto-decline", tone: "bad" },
 };
+
+/**
+ * Outcome counts as donut data: sized and labelled by the API's share of the counts (never a
+ * browser-computed one), the count as the figure. Counts only, no amounts.
+ */
+function outcomeSlices(outcomes: { key: string; count: number; share: string }[]) {
+  return outcomes.map((o) => ({
+    label: OUTCOME[o.key]?.label ?? o.key,
+    value: o.count,
+    share: o.share,
+    tone: OUTCOME[o.key]?.tone,
+  }));
+}
+
+/**
+ * A rate over a denominator of zero is not a figure: the API sends "0.0000" for it, which would
+ * read as a real 0% (lesson ui-ux-20261128-no-figure-below-minimum). Words instead.
+ */
+const NOT_COMPUTED = "Not computed";
 
 const STAGE_LABEL: Record<OriginationFunnelReport["stages"][number]["key"], string> = {
   STARTED: "Started",
@@ -71,25 +93,27 @@ function Empty({ children, period }: { children: string; period: { from: string;
 
 /** RPT-003: the decision mix, from stored decision records. */
 export function DecisionMixView({ report: r }: { report: DecisionMixReport }) {
-  const mix: Bar[] = r.outcomes.map((o) => ({
-    label: OUTCOME[o.key]?.label ?? o.key,
-    value: o.count,
-    display: `${percent(o.share)} · ${formatNumber(o.count)}`,
-    tone: OUTCOME[o.key]?.tone,
-  }));
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
         <StatCard label="Decisions" value={formatNumber(r.decisions)} note={periodLine(r.period)} />
         <StatCard
           label="Straight-through rate"
-          value={percent(r.straightThroughRate)}
-          note="Decided with no human touch"
+          value={r.decisions ? formatRatioPercent(r.straightThroughRate) : NOT_COMPUTED}
+          note={
+            r.decisions
+              ? "Decided with no human touch"
+              : "No decisions in this period, so there is no rate"
+          }
         />
         <StatCard
           label="Override rate"
-          value={percent(r.overrideRate)}
-          note={`${formatNumber(r.overrides)} of ${formatNumber(r.recommendations)} recommendations`}
+          value={r.recommendations ? formatRatioPercent(r.overrideRate) : NOT_COMPUTED}
+          note={
+            r.recommendations
+              ? `${formatNumber(r.overrides)} of ${formatNumber(r.recommendations)} recommendations`
+              : "No recommendations in this period, so there is no rate"
+          }
         />
         <StatCard
           label="Referred"
@@ -100,7 +124,11 @@ export function DecisionMixView({ report: r }: { report: DecisionMixReport }) {
       <div className="grid gap-4 min-[1100px]:grid-cols-2">
         <Card region title="Decision mix">
           {r.decisions ? (
-            <BarList label="Decision mix" bars={mix} />
+            <DonutChart
+              label="Decision mix"
+              data={outcomeSlices(r.outcomes)}
+              centre={{ value: formatNumber(r.decisions), label: "Decisions" }}
+            />
           ) : (
             <Empty period={r.period}>No decisions in this period.</Empty>
           )}
@@ -209,14 +237,10 @@ export function RelatedPartyView({ report: r }: { report: RelatedPartyReport }) 
       <div className="grid gap-4 min-[1100px]:grid-cols-2">
         <Card region title="How they were decided">
           {r.applications ? (
-            <BarList
+            <DonutChart
               label="How they were decided"
-              bars={r.outcomes.map((o) => ({
-                label: OUTCOME[o.key]?.label ?? o.key,
-                value: o.count,
-                display: `${percent(o.share)} · ${formatNumber(o.count)}`,
-                tone: OUTCOME[o.key]?.tone,
-              }))}
+              data={outcomeSlices(r.outcomes)}
+              centre={{ value: formatNumber(r.applications), label: "Decided" }}
             />
           ) : (
             <Empty period={r.period}>No related-party applications in this period.</Empty>
@@ -273,7 +297,12 @@ export function FunnelView({ report: r }: { report: OriginationFunnelReport }) {
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
         {r.stages.map((s, i) => {
-          const previous = STAGE_LABEL[r.stages[i - 1]?.key ?? "STARTED"].toLowerCase();
+          const before = r.stages[i - 1];
+          const previous = STAGE_LABEL[before?.key ?? "STARTED"].toLowerCase();
+          // A conversion from a stage nobody reached has no denominator: words, not "0.0%".
+          const conversion = before?.count
+            ? `${formatRatioPercent(s.conversion)} of ${previous}`
+            : `None ${previous}, so no conversion`;
           return (
             <StatCard
               key={s.key}
@@ -283,8 +312,8 @@ export function FunnelView({ report: r }: { report: OriginationFunnelReport }) {
                 i === 0
                   ? periodLine(r.period)
                   : s.key === "DISBURSED"
-                    ? `${percent(s.conversion)} of approved · ${formatPeso(r.disbursedAmount)}`
-                    : `${percent(s.conversion)} of ${previous}`
+                    ? `${conversion} · ${formatPeso(r.disbursedAmount)}`
+                    : conversion
               }
             />
           );
@@ -293,13 +322,12 @@ export function FunnelView({ report: r }: { report: OriginationFunnelReport }) {
       <div className="grid gap-4 min-[1100px]:grid-cols-2">
         <Card region title="Funnel">
           {started ? (
-            <BarList
+            <MiniBars
               label="Funnel"
-              max={started}
-              bars={r.stages.map((s) => ({
+              data={r.stages.map((s, i) => ({
                 label: STAGE_LABEL[s.key],
                 value: s.count,
-                display: formatNumber(s.count),
+                tone: i === r.stages.length - 1 ? "gold" : "ink",
               }))}
             />
           ) : (
@@ -313,7 +341,7 @@ export function FunnelView({ report: r }: { report: OriginationFunnelReport }) {
               bars={r.byStatus.map((s) => ({
                 label: STATUS_LABEL[s.key as CaseStatus] ?? s.key,
                 value: s.count,
-                display: `${formatNumber(s.count)} · ${percent(s.share)}`,
+                display: `${formatNumber(s.count)} · ${formatRatioPercent(s.share)}`,
                 tone: "gold",
               }))}
             />
@@ -343,7 +371,7 @@ const TURNAROUND_COLUMNS: Column<TurnaroundStage>[] = [
     key: "within",
     header: "Within SLA",
     numeric: true,
-    render: (s) => (s.withinTargetShare === null ? "—" : percent(s.withinTargetShare)),
+    render: (s) => (s.withinTargetShare === null ? "—" : formatRatioPercent(s.withinTargetShare)),
   },
 ];
 

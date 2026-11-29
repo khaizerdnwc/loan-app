@@ -61,6 +61,20 @@ export function formatNumber(value: number | null | undefined): string {
   return new Intl.NumberFormat("en-PH", { maximumFractionDigits: 0 }).format(value);
 }
 
+/**
+ * A plain percentage number (already ×100, e.g. a utilisation of 85 or a grade's 35.04 share)
+ * as "85%" or "35.0%": `fractionDigits` places (one by default), grouped like formatNumber.
+ * Not for the API's ratio strings ("0.4300"): those go through formatRatioPercent.
+ */
+export function formatPercent(value: number | null | undefined, fractionDigits = 1): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  const figure = new Intl.NumberFormat("en-PH", {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(value);
+  return `${figure}%`;
+}
+
 /** A ratio string such as "0.4300" as "43.0%". */
 export function formatRatioPercent(ratio: string | null | undefined): string {
   if (!ratio) return "—";

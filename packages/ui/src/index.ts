@@ -52,6 +52,7 @@ export {
   formatDateTime,
   formatMonthlyRate,
   formatNumber,
+  formatPercent,
   formatPeso,
   formatRatioPercent,
   formatSeconds,

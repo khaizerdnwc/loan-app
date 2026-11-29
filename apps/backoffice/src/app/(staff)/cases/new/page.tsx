@@ -197,11 +197,11 @@ export default function NewApplicationPage() {
       />
       {applicants.data && (
         <form
-          className="grid gap-5 min-[1100px]:grid-cols-[2fr_1fr]"
+          className="grid items-start gap-5 min-[1100px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
           noValidate
           onSubmit={(e) => e.preventDefault()}
         >
-          <div className="flex flex-col gap-5">
+          <div className="flex min-w-0 flex-col gap-5">
             <Card title="1 · Applicant">
               <Field label="Applicant" error={errors.applicantId?.message}>
                 <Select
@@ -308,7 +308,8 @@ export default function NewApplicationPage() {
                 </p>
               )}
             </Card>
-            <Card title="Submit">
+            {/* The form's lead card, set apart like the case page's Next action. */}
+            <Card title="Submit" className="ring-2 ring-gold-200">
               <p className="text-sm">
                 Submitting runs the checks and the decision at once. Most applications are decided
                 in seconds; a referred one goes to the work queue.

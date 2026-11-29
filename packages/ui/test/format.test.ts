@@ -3,6 +3,7 @@ import {
   formatDate,
   formatMonthlyRate,
   formatNumber,
+  formatPercent,
   formatPeso,
   formatRatioPercent,
   formatSeconds,
@@ -44,6 +45,15 @@ describe("other formatters", () => {
     expect(formatRatioPercent("0.4300")).toBe("43.0%");
     expect(formatRatioPercent("0.1154")).toBe("11.5%");
     expect(formatRatioPercent(null)).toBe("—");
+  });
+
+  it("shows a plain percentage number with fixed places, grouped, and a dash when missing", () => {
+    expect(formatPercent(35.04)).toBe("35.0%");
+    expect(formatPercent(25)).toBe("25.0%");
+    expect(formatPercent(85, 0)).toBe("85%");
+    expect(formatPercent(1234.5, 0)).toBe("1,235%");
+    expect(formatPercent(null)).toBe("—");
+    expect(formatPercent(Number.NaN)).toBe("—");
   });
 
   it("never cuts a third decimal: such a value is shown as given", () => {
