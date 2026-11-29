@@ -80,6 +80,30 @@ JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
 Rehearsed by hand on 27 Nov 2026 (not a gate stage): migrations applied (3), the seed ran,
 `/health` returned ok, and `/sign-in` was served through the backoffice proxy. The gate's e2e stage covers the same path from built sources.
 
+**Dry-run the deploy checks against the rehearsal.** With the stack above running, run the same
+smoke check a real deployment gets (see "Checks after deploying"), from a second terminal at the
+repository root. Every host is local, so no `SMOKE_CONFIRM` is needed:
+
+```bash
+# Through the backoffice proxy, the API's probes directly, and one application end to end.
+SMOKE_URL=http://localhost:8100/api SMOKE_API_URL=http://localhost:8101 \
+  node scripts/deploy/smoke.mjs --journey
+```
+
+Expect `✔` on every line: the backoffice sign-in page, `/health` and `/health/ready`, all eleven
+test accounts and their landing reads, the simulated services in OK mode, and
+`✔ journey: APP-… was approved, booked and disbursed`, then `smoke: every check passed` and exit
+0. A `✖` line names what failed. The journey writes one synthetic application to the rehearsal
+database; `docker compose down -v` removes it with everything else. Not a gate stage: the gate
+does not build or run the images in this repository's agent lanes, so this run is the deployer's
+(or the integrator's) before the first real deploy. Against a real deployment, use its
+`https://` hosts (for example `https://lending.example.com/api`) and name them in
+`SMOKE_CONFIRM`.
+
+After editing docs or scripts that contain `KEY=value` command lines (like the ones above), run
+`pnpm verify --only security`: gitleaks reads them, and a placeholder that looks like a secret
+fails the gate.
+
 ## Checks after deploying
 
 Run the smoke check first (plain Node 22, from a checkout; no dependency):
