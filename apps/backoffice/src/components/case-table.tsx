@@ -5,6 +5,7 @@ import {
   Avatar,
   Button,
   type Column,
+  formatDate,
   formatDateTime,
   formatPeso,
   GradeTile,
@@ -64,9 +65,21 @@ const COLUMNS: Column<CaseSummary>[] = [
     key: "stage",
     header: "Stage",
     render: (c) => (
-      <div className="flex flex-wrap items-center gap-1.5">
-        <StagePill status={c.status} />
-        {c.priority === "HIGH" && <Pill tone="bad">High priority</Pill>}
+      <div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <StagePill status={c.status} />
+          {c.priority === "HIGH" && <Pill tone="bad">High priority</Pill>}
+          {/* Waiting for the borrower has no stage SLA, so this is the only flag such a row
+              gets (WF-007); the API decides overdue (the day after the due date). */}
+          {c.infoRequestOverdue && <Pill tone="bad">Borrower overdue</Pill>}
+        </div>
+        {c.infoRequestDueOn && (
+          <p className="mt-1 text-xs text-mist-500">
+            {c.infoRequestOverdue
+              ? `The borrower was due to answer by ${formatDate(c.infoRequestDueOn)}`
+              : `Borrower to answer by ${formatDate(c.infoRequestDueOn)}`}
+          </p>
+        )}
       </div>
     ),
   },

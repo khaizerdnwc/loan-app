@@ -39,6 +39,8 @@ const SUMMARY: CaseSummary = {
   reasonCount: 1,
   createdAt: "2026-11-28T01:00:00.000Z",
   updatedAt: "2026-11-28T01:00:00.000Z",
+  infoRequestDueOn: null,
+  infoRequestOverdue: false,
 };
 
 describe("the queue shows owner, channel, priority and the top reason (QR-1)", () => {

@@ -29,7 +29,6 @@ import {
 import { useState } from "react";
 import { useShellRefresh } from "@/components/app-shell";
 import { ApiError, api, errorMessage } from "@/lib/api";
-import { isOverdue } from "@/lib/info-request";
 
 const STATUS_TONE: Record<DocumentStatus, Tone> = {
   REQUESTED: "warn",
@@ -130,10 +129,10 @@ export function DocumentsPanel({
           <p>
             Requested by <strong className="text-ink-900">{request.requestedByName}</strong> on{" "}
             {formatDateTime(request.requestedAt)} · due {formatDate(request.dueOn)}
-            {detail.status === "INFO_REQUESTED" && isOverdue(request.dueOn) && (
+            {detail.infoRequestOverdue && (
               <>
                 {" "}
-                <Pill tone="bad">Overdue</Pill>
+                <Pill tone="bad">Borrower overdue</Pill>
               </>
             )}
           </p>

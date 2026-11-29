@@ -20,7 +20,7 @@ import type {
   LoanAccountView,
   ProblemCode,
 } from "@loan/core";
-import { CaseStatus, Money } from "@loan/core";
+import { CaseStatus, isOverdue, Money } from "@loan/core";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { SessionUser } from "../auth/session";
 import { StaffRepository } from "../auth/staff.repository";
@@ -58,7 +58,8 @@ export class CaseViews {
     private readonly compliance: ComplianceService,
   ) {}
 
-  async summaries(cases: LoanCaseEntity[]): Promise<CaseSummary[]> {
+  /** `now` is read once at this boundary (tests pass it); every row uses the same instant. */
+  async summaries(cases: LoanCaseEntity[], now = new Date()): Promise<CaseSummary[]> {
     const outcomes = new Map<string, DecisionRecordEntity | null>();
     for (const c of cases) {
       if (c.decisionId) outcomes.set(c.id, await this.repo.findDecision(c.decisionId));
@@ -66,10 +67,10 @@ export class CaseViews {
     const names = await this.staff.namesById(
       cases.map((c) => c.ownerId).filter((x): x is string => Boolean(x)),
     );
-    return cases.map((c) => summary(c, outcomes.get(c.id) ?? null, names));
+    return cases.map((c) => summary(c, outcomes.get(c.id) ?? null, names, now));
   }
 
-  async detail(user: SessionUser, c: LoanCaseEntity): Promise<CaseDetail> {
+  async detail(user: SessionUser, c: LoanCaseEntity, now = new Date()): Promise<CaseDetail> {
     const decision = c.decisionId ? await this.repo.findDecision(c.decisionId) : null;
     const booking = await this.repo.findBooking(c.id);
     const account = await this.repo.findLoanAccount(c.id);
@@ -132,7 +133,7 @@ export class CaseViews {
     );
 
     return {
-      ...summary(c, decision, names),
+      ...summary(c, decision, names, now),
       applicant: applicantView(c.applicant, today()),
       purpose: c.purpose,
       createdBy: c.createdBy,
@@ -351,7 +352,10 @@ function summary(
   c: LoanCaseEntity,
   decision: DecisionRecordEntity | null,
   names: Map<string, string>,
+  now: Date,
 ): CaseSummary {
+  // Read from the case row already loaded for the list: no extra query per row.
+  const waiting = c.status === CaseStatus.InfoRequested && c.infoRequestDue !== null;
   return {
     id: c.id,
     reference: c.reference,
@@ -371,6 +375,8 @@ function summary(
     priority: c.priority,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
+    infoRequestDueOn: waiting ? c.infoRequestDue : null,
+    infoRequestOverdue: waiting && c.infoRequestDue !== null && isOverdue(c.infoRequestDue, now),
   };
 }
 

@@ -24,6 +24,8 @@ function summary(id: string, status: CaseStatus, patch: Partial<CaseSummary> = {
     priority: "NORMAL",
     createdAt: "2026-11-27T02:00:00.000Z",
     updatedAt: "2026-11-27T02:00:00.000Z",
+    infoRequestDueOn: null,
+    infoRequestOverdue: false,
     ...patch,
   };
 }

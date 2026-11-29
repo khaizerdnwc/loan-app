@@ -54,6 +54,8 @@ const summary = (id: string, status: CaseStatus, name: string): CaseSummary => (
   priority: "NORMAL",
   createdAt: "2026-11-28T01:00:00.000Z",
   updatedAt: "2026-11-28T01:00:00.000Z",
+  infoRequestDueOn: null,
+  infoRequestOverdue: false,
 });
 
 const mixed = [

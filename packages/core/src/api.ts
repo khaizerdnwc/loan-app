@@ -108,6 +108,13 @@ export interface CaseSummary {
   priority: Priority;
   createdAt: string;
   updatedAt: string;
+  /** The date the borrower was asked to answer by (PRD WF-007), while the case waits for them. */
+  infoRequestDueOn: string | null;
+  /**
+   * True while the case waits for the borrower (INFO_REQUESTED) and that date has passed
+   * (`isOverdue`: from the day after, Philippine time). Shown only; nothing enforces it.
+   */
+  infoRequestOverdue: boolean;
 }
 
 export interface RuleResultView {

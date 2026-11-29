@@ -56,7 +56,7 @@ Any request may also answer 503 `DATABASE_BUSY` when Postgres gives up on it und
 | POST | /cases/:id/pick | loan officer (REVIEW or INFO_REQUESTED, unassigned) | → `CaseDetail`, owned by the caller. 409 when someone owns it or it has left the loan officers |
 | POST | /cases/:id/reassign | loan officer (DRAFT, REVIEW, INFO_REQUESTED) | `ReassignRequest` `{ ownerId, reason }` → `CaseDetail`. 400 for no reason or a target who is not a loan officer; 409 for the current owner or outside those statuses |
 | POST | /cases/:id/priority | loan officer (DRAFT, REVIEW, INFO_REQUESTED) | `SetPriorityRequest` `{ priority: NORMAL \| HIGH }` → `CaseDetail`. 409 for the same priority or outside those statuses |
-| GET | /cases?view=queue\|all[&owner=me\|unassigned] | any signed-in except admin | `CaseList` (queue = the cases waiting on the caller's role; for an approver, only APPROVAL cases within their authority) |
+| GET | /cases?view=queue\|all[&owner=me\|unassigned] | any signed-in except admin | `CaseList` (queue = the cases waiting on the caller's role; for an approver, only APPROVAL cases within their authority); each row carries `infoRequestDueOn` and `infoRequestOverdue` (WF-007: while INFO_REQUESTED, overdue from the day after the due date; also on `CaseDetail`) |
 | POST | /cases | loan officer | `CreateCaseRequest` → `CaseDetail` (submit=true runs the decision) |
 | PATCH | /cases/:id | loan officer (draft only) | `UpdateDraftRequest` → `CaseDetail` |
 | POST | /cases/:id/submit | loan officer (draft only) | → `CaseDetail` |
