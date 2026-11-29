@@ -59,6 +59,6 @@ running time is about 9:30.
 | Time | Screen and action | Say |
 |---|---|---|
 | 8:00 | Show the diagram in `docs/ai-evidence/ai-evidence.md`. | "Claude Code built it in parallel lanes. Six read-only reviewer agents, for security, data, architecture, QA, UI and DevOps, check every staged diff after lint, types and tests pass." |
-| 8:30 | Show `docs/ACCEPTANCE.md`, then a lessons log entry. | "Each of the 207 acceptance criteria names a passing test. When a reviewer finding could recur, it becomes a lint rule, a check or a test. One example: the reviewers caught a payslip being accepted as verified income for a different applicant." |
+| 8:30 | Show `docs/ACCEPTANCE.md`, then a lessons log entry. | "Each of the 247 acceptance criteria names a passing test. When a reviewer finding could recur, it becomes a lint rule, a check or a test. One example: the reviewers caught a payslip being accepted as verified income for a different applicant." |
 | 9:00 | Show the commit lock refusing an ordinary unstamped commit (merge commits are exempt). | "A commit is refused unless the reviewed diff is exactly what is staged. The full gate runs on the pull request, and a person merges." |
 | 9:20 | End card: repository link. | "Thanks for watching." |
