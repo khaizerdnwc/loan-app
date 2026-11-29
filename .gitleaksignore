@@ -1,0 +1,4 @@
+# Exact gitleaks findings judged false positives. One fingerprint per line, never a pattern.
+# b6e5eec docs/DEPLOY.md:97 was a placeholder command line ("SMOKE_API_URL=https://<api public host>
+# SMOKE_EXPECT_API_PRIVATE=1"), no secret; the line was reworded so it no longer matches.
+b6e5eecd6a3610b63e3012abda0476fcbcd3cf0e:docs/DEPLOY.md:generic-api-key:97

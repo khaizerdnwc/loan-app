@@ -1,5 +1,5 @@
 /**
- * A short hash of every file in this package's src/, for the plugin's `meta.version`.
+ * A short hash of every `.js` file in this package's src/, for the plugin's `meta.version`.
  *
  * ESLint's `--cache` keys its results on the config, and a plugin enters that key as
  * `name@version`. With a fixed version, changing a rule's code left every cached file
@@ -16,10 +16,20 @@ import { fileURLToPath } from "node:url";
 
 const SRC = fileURLToPath(new URL(".", import.meta.url));
 
-/** Every file under `dir`, recursively, sorted so the hash does not depend on readdir order. */
+/**
+ * Every `.js` file under `dir`, recursively, sorted so the hash does not depend on readdir
+ * order. Only the code ESLint loads: an editor's swap file or a `.DS_Store` must not change the
+ * version and flush every package's lint cache.
+ */
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true })
-    .flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]))
+    .flatMap((e) =>
+      e.isDirectory()
+        ? files(join(dir, e.name))
+        : e.name.endsWith(".js")
+          ? [join(dir, e.name)]
+          : [],
+    )
     .sort();
 }
 
