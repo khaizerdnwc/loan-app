@@ -1,4 +1,4 @@
-import { ProvidersRepository } from "@loan/base";
+import { ProviderClock, ProvidersRepository } from "@loan/base";
 import { CREDIT_BUREAU, type CreditBureau, ProviderUnavailableError } from "@loan/contracts";
 import type {
   CaseDetail,
@@ -12,7 +12,9 @@ import { count, type Harness, setMode, startHarness, submitCase, twin } from "./
  * Provider resilience and cost (PRD IH-003, IH-005, IH-006; ACCEPTANCE PR-1..PR-4) and
  * decision latency (NFR-003, PR-5). The test environment uses a 5 ms backoff base and a
  * 300 ms open circuit (support/env.ts); three attempts per call and a threshold of five failed
- * calls are the defaults. The circuit lives in this app's memory: the breaker test runs last.
+ * calls are the defaults. The circuit lives in this app's memory: the breaker test runs last,
+ * and holds the breakers' clock (ProviderClock) still, moving it past the open window by hand,
+ * so a slow machine cannot let the window run out mid-test.
  */
 let h: Harness;
 beforeAll(async () => {
@@ -251,6 +253,10 @@ describe("PR-3 circuit breaker: after five failed calls the bureau is not called
   });
 
   it("opens, refuses at once (still a referral), then closes after a successful trial", async () => {
+    // The breakers' time stands still until moved: the circuit stays open however long the
+    // submissions below take, and turns half-open only when the test moves the clock.
+    let now = Date.now();
+    jest.spyOn(h.app.get(ProviderClock), "now").mockImplementation(() => now);
     await setMode(h, "CREDIT_BUREAU", "OUTAGE");
     for (let i = 0; i < 5; i++) {
       const c = await submitCase(h, { applicantId: "APL-MARIA" });
@@ -273,7 +279,11 @@ describe("PR-3 circuit breaker: after five failed calls the bureau is not called
     ]);
 
     await setMode(h, "CREDIT_BUREAU", "OK");
-    await new Promise((resolve) => setTimeout(resolve, 350));
+    // One millisecond before the window ends the circuit is still open; at its end, half-open.
+    now += 299;
+    const stillOpen = (await usage()).services.find((s) => s.service === "CREDIT_BUREAU");
+    expect(stillOpen?.circuit.state).toBe("OPEN");
+    now += 1;
     const halfOpen = (await usage()).services.find((s) => s.service === "CREDIT_BUREAU");
     expect(halfOpen?.circuit.state).toBe("HALF_OPEN");
     const trial = await submitCase(h, { applicantId: "APL-MARIA" });

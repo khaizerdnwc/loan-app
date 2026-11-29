@@ -59,6 +59,7 @@ import { OperationsService } from "./operations/operations.service";
 import { DataAccessController } from "./privacy/data-access.controller";
 import { DataAccessRepository } from "./privacy/data-access.repository";
 import { DataAccessService } from "./privacy/data-access.service";
+import { ProviderClock } from "./providers/provider-clock";
 import { ProviderGateway } from "./providers/provider-gateway.service";
 import { ProvidersController } from "./providers/providers.controller";
 import { ProvidersRepository } from "./providers/providers.repository";
@@ -165,6 +166,7 @@ export class LendingModule {
         NotificationService,
         NotificationReadsService,
         ProvidersRepository,
+        ProviderClock,
         ProviderGateway,
         GovernanceRepository,
         GovernanceService,
