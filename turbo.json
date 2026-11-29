@@ -22,7 +22,8 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**"],
+      "passThroughEnv": ["JEST_MAX_WORKERS"]
     },
     "dev": {
       "dependsOn": ["^build"],

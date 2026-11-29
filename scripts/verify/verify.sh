@@ -13,6 +13,8 @@
 #                                                 only packages changed since that ref
 #                                                 (and the packages that depend on them)
 #   SKIP_E2E=1 pnpm verify                        skip the e2e stage, loudly (local only)
+#   VERIFY_STRICT_NODE=1                          a Node major other than .nvmrc's fails
+#                                                 (pre-push sets it; otherwise a warning)
 #
 # Stages, cheapest first, stopping at the first failure:
 #   security     gitleaks (full history) · semgrep · pnpm audit · audit-ci · licences ·
@@ -71,14 +73,18 @@ wants() { case " ${STAGES[*]} " in *" $1 "*) return 0 ;; *) return 1 ;; esac }
 # --- helpers -------------------------------------------------------------------------
 SUMMARY=()
 CURRENT=""
+# The step running now, named when a run fails (a failure's output can scroll away or be lost).
+CURRENT_STEP=""
 # Set to 1 only on the last line; never inherited from the environment.
 VERIFY_DONE=0
 STAGE_START=0
 
 step() { # <label> <command...> — echo, run, fail loudly
   printf '\n\033[1m▸ %s\033[0m\n' "$1"
+  CURRENT_STEP="$1"
   shift
   "$@"
+  CURRENT_STEP=""
 }
 
 stage_begin() {
@@ -111,6 +117,7 @@ cleanup() {
   for line in ${SUMMARY[@]+"${SUMMARY[@]}"}; do [ -n "$line" ] && echo "$line"; done
   if [ -n "$CURRENT" ]; then
     echo "✖ $(printf '%-12s' "$CURRENT") failed after $((SECONDS - STAGE_START))s"
+    [ -n "$CURRENT_STEP" ] && echo "  failed step: $CURRENT_STEP"
     [ -d "$LOG_DIR" ] && echo "  logs: $LOG_DIR"
   fi
   if [ "$code" = 0 ]; then echo "verify: ✅ passed in ${SECONDS}s"; else echo "verify: ❌ failed"; fi
@@ -382,6 +389,24 @@ stage_e2e() {
 }
 
 # --- run -----------------------------------------------------------------------------
+# The Node major the repo pins (.nvmrc; CI and the Dockerfile use the same). Another major
+# has crashed Jest workers inside V8's garbage collector (Node 24, SIGSEGV), which CI never
+# sees. A warning on demand; a failure under pre-push (VERIFY_STRICT_NODE=1).
+node_check() {
+  local want have msg
+  want="$(tr -dc '0-9.' <"$ROOT/.nvmrc" | cut -d. -f1)"
+  have="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo none)"
+  [ "$have" = "$want" ] && return 0
+  msg="Node $have is running; this repo uses Node $want (.nvmrc, CI, Dockerfile). Run \`nvm use\`."
+  if [ "${VERIFY_STRICT_NODE:-}" = 1 ]; then
+    echo "✖ $msg" >&2
+    exit 1
+  fi
+  printf '\033[1;33m⚠ %s\033[0m\n' "$msg"
+  SUMMARY+=("⚠ node         $have, not $want")
+}
+node_check
+
 if wants security || wants db || wants integration || wants e2e; then docker_ok; fi
 
 if wants e2e && [ "${SKIP_E2E:-}" = 1 ]; then
