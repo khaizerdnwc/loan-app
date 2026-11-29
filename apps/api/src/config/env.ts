@@ -13,8 +13,34 @@ const schema = z
     DATABASE_URL: z.string().url(),
     JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
     CORS_ORIGIN: z.string().default("http://localhost:3100"),
-    SIMULATION_AUTO_RESET_MINUTES: z.coerce.number().int().positive().default(15),
-    SIMULATION_TIMEOUT_MS: z.coerce.number().int().positive().default(3000),
+    /**
+     * Minutes after which a simulated failure mode switches itself back to OK: bounded so a
+     * mode a reviewer sets can never leave the demo broken for long (1 to 240, 4 hours).
+     */
+    SIMULATION_AUTO_RESET_MINUTES: z.coerce
+      .number()
+      .int("SIMULATION_AUTO_RESET_MINUTES must be a whole number of minutes")
+      .min(1, "SIMULATION_AUTO_RESET_MINUTES must be at least 1")
+      .max(
+        240,
+        "SIMULATION_AUTO_RESET_MINUTES must be at most 240 (a broken mode must reset itself)",
+      )
+      .default(15),
+    /**
+     * How long a simulated TIMEOUT waits before failing, in milliseconds: at most 25 s, so the
+     * default DB_IDLE_TX_TIMEOUT_MS (30 s) always outlasts it by the 5 s the cross-check below
+     * needs (a booking waits on a provider inside its transaction); a TIMEOUT-mode call never
+     * hangs longer. The floor is 10 ms, because the integration suite and the gate run at 20 ms.
+     */
+    SIMULATION_TIMEOUT_MS: z.coerce
+      .number()
+      .int("SIMULATION_TIMEOUT_MS must be a whole number of milliseconds")
+      .min(10, "SIMULATION_TIMEOUT_MS must be at least 10")
+      .max(
+        25_000,
+        "SIMULATION_TIMEOUT_MS must be at most 25000 (25 s, so the default DB_IDLE_TX_TIMEOUT_MS still fits)",
+      )
+      .default(3000),
     /**
      * Proxies in front of the API whose X-Forwarded-For entry is trusted for the client address
      * (throttling). 0 by default: a client-supplied header is never believed. Set it only when

@@ -275,6 +275,27 @@ describe("simulated providers conform to their ports", () => {
     },
   );
 
+  it("TIMEOUT mode waits the configured SIMULATION_TIMEOUT_MS (20 ms in this suite) before failing (DB-5)", async () => {
+    // The env value reaches the simulator: the error names it, and the call took at least
+    // about that long. Unwired, the wait would be `sleep(undefined)` and the message "undefined ms".
+    await setMode(h, "DOCUMENT_INTAKE", "TIMEOUT");
+    const started = performance.now();
+    const err = await h.app
+      .get<DocumentIntake>(DOCUMENT_INTAKE)
+      .receive({
+        idempotencyKey: "f-doc-timeout-wait",
+        applicationId: "a",
+        documentType: "INCOME_TAX_RETURN",
+      })
+      .catch((e: unknown) => e);
+    const elapsed = performance.now() - started;
+    expect(err).toBeInstanceOf(ProviderUnavailableError);
+    expect((err as ProviderUnavailableError).failure).toBe("TIMEOUT");
+    expect((err as Error).message).toContain("did not answer within 20 ms");
+    // A tolerant lower bound (timers may fire a little early); no upper bound.
+    expect(elapsed).toBeGreaterThanOrEqual(15);
+  });
+
   it("the email and SMS gateway accepts a message, labelled simulated, idempotent on the key, and keeps no words", async () => {
     const gateway = h.app.get<Notifications>(NOTIFICATIONS);
     const msg = {
