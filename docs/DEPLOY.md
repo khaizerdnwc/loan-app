@@ -82,6 +82,34 @@ Rehearsed by hand on 27 Nov 2026 (not a gate stage): migrations applied (3), the
 
 ## Checks after deploying
 
+Run the smoke check first (plain Node 22, from a checkout; no dependency):
+
+```bash
+# Through the backoffice: its sign-in page, every test account signs in and reads its landing
+# list, every simulated service is in OK mode. Reads only (each sign-in is an audit entry).
+SMOKE_URL=https://<backoffice>/api SMOKE_CONFIRM=<backoffice host> node scripts/deploy/smoke.mjs
+
+# Also the API's health probes, from somewhere that can reach the API directly:
+SMOKE_URL=https://<backoffice>/api SMOKE_API_URL=http://<api>:3101 \
+  SMOKE_CONFIRM=<backoffice host>,<api host:port> node scripts/deploy/smoke.mjs
+
+# With a private API (TRUST_PROXY_HOPS=1): check its public hostname does NOT answer (step 4).
+SMOKE_URL=https://<backoffice>/api SMOKE_API_URL=https://<api public host> SMOKE_EXPECT_API_PRIVATE=1 \
+  SMOKE_CONFIRM=<backoffice host>,<api public host> node scripts/deploy/smoke.mjs
+
+# Opt-in: one application end to end (submitted, auto-approved, signed, booked, disbursed).
+# It writes rows that cannot be deleted; it uses a seeded look-alike of Maria (Hernan, Teresa,
+# Ana, Liza, Grace or Rosa: the first without an open application).
+… node scripts/deploy/smoke.mjs --journey
+```
+
+Each check prints one ✔, ✖ or · (skipped, with why) line; exit 0 means every check passed, 1
+that one failed (the line says which), 2 a refused setting or an unconfirmed host, before any
+request. `SMOKE_CONFIRM` must name every non-local host the run contacts, exactly. Nothing it
+prints carries a cookie, a token or the password. Other settings: `SMOKE_PASSWORD` (default the
+published test password), `SMOKE_TIMEOUT_MS` (1000–60000, default 15000). The steps below are
+what it checks, by hand, plus the one it cannot (step 5).
+
 1. `GET <api>/health` → `{"status":"ok"}` (liveness: point the platform's restart check here) and
    `GET <api>/health/ready` → `{"status":"ready"}` (readiness: point the platform's traffic check
    here; it is 503 `NOT_READY` while the database is unreachable or a migration is pending). The
@@ -273,6 +301,12 @@ objects, so a newer table would survive while the migrations table is rewound). 
 an empty database, or one with exactly the same migrations; then start the API, and
 `MIGRATE_ON_BOOT` applies any newer migrations. The refusals are tested in
 `apps/api/test/db-scripts.test.ts` with stand-in client tools.
+
+**A clean demo.** Take a backup right after the first deploy (migrated and seeded, before
+anyone uses it), and keep it. To get the demo back to that state later, stop the API and
+restore that backup with `restore.sh` and its `RESTORE_CONFIRM`, then start the API. There is
+no reset command in production (`db.js reset` refuses when `NODE_ENV=production`); restoring
+the first-deploy backup is the reset, and it also resets the audit log and every case.
 
 `scripts/db/rehearse-restore.sh` proves a backup restores: it backs up a source database,
 restores it into a throwaway Postgres 16 container (the image pinned in docker-compose.yml),
