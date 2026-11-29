@@ -88,6 +88,29 @@ async function withApprovedEvent(set: string, check: () => Promise<void>): Promi
   }
 }
 
+/**
+ * Run `check` with the approved case's approver set to `approvedBy` (null: approved
+ * automatically), then put back exactly the approver it had before (read first).
+ */
+async function withApprovedBy(
+  approvedBy: string | null,
+  check: () => Promise<void>,
+): Promise<void> {
+  const [before] = (await h.ds.query("SELECT approved_by FROM loan_case WHERE id = $1", [
+    approvedId,
+  ])) as { approved_by: string | null }[];
+  if (!before) throw new Error("the approved case exists");
+  await h.ds.query("UPDATE loan_case SET approved_by = $2 WHERE id = $1", [approvedId, approvedBy]);
+  try {
+    await check();
+  } finally {
+    await h.ds.query("UPDATE loan_case SET approved_by = $2 WHERE id = $1", [
+      approvedId,
+      before.approved_by,
+    ]);
+  }
+}
+
 const report = async (persona: Persona = "diane") =>
   (await h.as(persona).get("/reports/related-party").expect(200)).body as RelatedPartyReport;
 const exportsAudited = async () =>
@@ -143,42 +166,28 @@ describe("RP-1 the related-party lending report (PRD CMP-006)", () => {
   });
 
   it("an older approval with no level on its event falls back to the approver's level today", async () => {
-    await withApprovedEvent(`details - 'approvalLevel' - 'exceptionsDelegated'`, async () => {
-      await h.ds.query("UPDATE loan_case SET approved_by = 'STF-RINA' WHERE id = $1", [approvedId]);
-      try {
+    await withApprovedEvent(`details - 'approvalLevel' - 'exceptionsDelegated'`, () =>
+      withApprovedBy("STF-RINA", async () => {
         const r = await report();
         expect(r.approvedOutsideDelegation).toBe(1);
         expect(r.approvals.map((a) => a.key)).toEqual(["L2"]);
-      } finally {
-        await h.ds.query("UPDATE loan_case SET approved_by = 'STF-TEO' WHERE id = $1", [
-          approvedId,
-        ]);
-      }
-    });
+      }),
+    );
   });
 
   it("an automatic approval of a related party is outside the delegation, under AUTOMATIC", async () => {
-    // As if the engine had approved it (a related party is always referred from RS-PL-2 on).
-    await h.ds.query("UPDATE loan_case SET approved_by = NULL WHERE id = $1", [approvedId]);
-    await h.ds.query("ALTER TABLE activity_event DISABLE TRIGGER activity_event_insert_only");
-    try {
-      await h.ds.query(
-        "UPDATE activity_event SET action = 'APPROVED_X' WHERE case_id = $1 AND action = 'APPROVED'",
-        [approvedId],
-      );
-      const r = await report();
-      expect(r.approvedOutsideDelegation).toBe(1);
-      expect(r.approvals).toEqual([
-        { key: "AUTOMATIC", label: "Approved automatically", count: 1, share: "1.0000" },
-      ]);
-    } finally {
-      await h.ds.query(
-        "UPDATE activity_event SET action = 'APPROVED' WHERE case_id = $1 AND action = 'APPROVED_X'",
-        [approvedId],
-      );
-      await h.ds.query("ALTER TABLE activity_event ENABLE TRIGGER activity_event_insert_only");
-      await h.ds.query("UPDATE loan_case SET approved_by = 'STF-TEO' WHERE id = $1", [approvedId]);
-    }
+    // As if the engine had approved it (a related party is always referred from RS-PL-2 on):
+    // no approver, and no APPROVED event for this decision (its decision id taken off the
+    // event), so the report has no recorded level and no person to fall back on.
+    await withApprovedEvent(`details - 'decisionId'`, () =>
+      withApprovedBy(null, async () => {
+        const r = await report();
+        expect(r.approvedOutsideDelegation).toBe(1);
+        expect(r.approvals).toEqual([
+          { key: "AUTOMATIC", label: "Approved automatically", count: 1, share: "1.0000" },
+        ]);
+      }),
+    );
   });
 
   it("the delegation is judged by the level recorded at approval: changing the approver's level later changes nothing", async () => {
@@ -190,13 +199,20 @@ describe("RP-1 the related-party lending report (PRD CMP-006)", () => {
     )[0]?.details;
     expect(event).toMatchObject({ approvalLevel: "L3", decisionId: expect.any(String) });
     expect(event?.exceptionsDelegated).toContain("RELATED_PARTY");
+    // Staff rows outlive this file (the harness resets cases, not staff): put back what was read.
+    const [teo] = (await h.ds.query("SELECT approval_level FROM staff WHERE id = 'STF-TEO'")) as {
+      approval_level: string | null;
+    }[];
+    if (!teo) throw new Error("the head of credit is seeded");
     await h.ds.query("UPDATE staff SET approval_level = 'L1' WHERE id = 'STF-TEO'");
     try {
       const r = await report();
       expect(r.approvedOutsideDelegation).toBe(0);
       expect(r.approvals.map((a) => a.key)).toEqual(["L3"]);
     } finally {
-      await h.ds.query("UPDATE staff SET approval_level = 'L3' WHERE id = 'STF-TEO'");
+      await h.ds.query("UPDATE staff SET approval_level = $1 WHERE id = 'STF-TEO'", [
+        teo.approval_level,
+      ]);
     }
   });
 
