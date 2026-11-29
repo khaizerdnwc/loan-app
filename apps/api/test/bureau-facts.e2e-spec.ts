@@ -79,6 +79,31 @@ describe("BU-1 the bureau report a decision used, from its stored snapshot", () 
     });
   });
 
+  it.each([
+    ["TIMEOUT", /^timeout: /],
+    ["MALFORMED", /^malformed: /],
+  ] as const)(
+    "the bureau in %s mode: the failure kind read from the stored reason, and the case referred",
+    async (mode, prefix) => {
+      await setMode(h, "CREDIT_BUREAU", mode);
+      const c = await submitCase(h, {
+        applicantId: "APL-MARIA",
+        amount: "60000.00",
+        tenorMonths: 12,
+      });
+      expect(c.status).toBe("REVIEW");
+      const decision = (await read(c.id)).decision;
+      if (!decision) throw new Error("a submitted case has a decision");
+      const stored = await storedBureau(decision.id);
+      expect(String(stored?.reason)).toMatch(prefix);
+      expect(decision.bureau).toEqual({
+        status: "UNAVAILABLE",
+        reason: stored?.reason,
+        failure: mode,
+      });
+    },
+  );
+
   it("a bureau outage: the snapshot's unavailable reason, and the case referred", async () => {
     await setMode(h, "CREDIT_BUREAU", "OUTAGE");
     const c = await submitCase(h, {

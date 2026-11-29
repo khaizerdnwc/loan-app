@@ -8,6 +8,7 @@ export * from "./domain";
 export * from "./eligibility";
 export * from "./features";
 export * from "./governance";
+export * from "./info-request";
 export * from "./intake";
 export * from "./money";
 export * from "./notifications";

@@ -192,8 +192,9 @@ function MemoForm({
   const [sections, setSections] = useState<CreditMemoSections>(
     carried?.sections ?? latest?.sections ?? view.draft ?? EMPTY,
   );
-  // Refused as stale, and the newer version has not loaded yet (its reload failed): keep the
-  // text, but hold editing and saving until it loads, so nothing typed now is lost on remount.
+  // Refused as stale, and the newer version has not loaded yet (its reload is still running, or
+  // it failed): keep the text, but hold editing and saving until it loads, so nothing typed now
+  // is lost on remount.
   const behind = carried !== null && base <= carried.base;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -46,7 +46,6 @@ import { ReassignDialog } from "@/components/case/routing-dialogs";
 import { SignDialog } from "@/components/case/sign-dialog";
 import { ApiError, api, errorMessage, fieldErrorsOf } from "@/lib/api";
 import { MAX_AMOUNT, MIN_AMOUNT, toCentavos, toDecimalString } from "@/lib/application-schema";
-import { isOverdue } from "@/lib/info-request";
 
 interface SimpleAction {
   label: string;
@@ -564,7 +563,7 @@ function waitingFor(c: CaseDetail): string {
         : "Referred: a loan officer reviews the evidence and recommends a decision.";
     case "INFO_REQUESTED":
       return c.infoRequest
-        ? `Waiting for the borrower (simulated): ${c.infoRequest.documents.map((d) => DOCUMENT_TYPE_LABEL[d]).join("; ")}. ${isOverdue(c.infoRequest.dueOn) ? `Overdue since ${formatDate(c.infoRequest.dueOn)}: the borrower has not answered by the due date; follow up, or withdraw the application.` : `Due ${formatDate(c.infoRequest.dueOn)}.`} The case goes back to review when everything has arrived.`
+        ? `Waiting for the borrower (simulated): ${c.infoRequest.documents.map((d) => DOCUMENT_TYPE_LABEL[d]).join("; ")}. ${c.infoRequestOverdue ? `Borrower overdue: the borrower was due to answer by ${formatDate(c.infoRequest.dueOn)} and has not; follow up, or withdraw the application.` : `Due ${formatDate(c.infoRequest.dueOn)}.`} The case goes back to review when everything has arrived.`
         : "Waiting for the borrower's documents. The case goes back to review when everything has arrived.";
     case "APPROVAL":
       return `${

@@ -21,6 +21,8 @@ const base: CaseSummary = {
   priority: "NORMAL",
   createdAt: "2026-11-27T02:00:00.000Z",
   updatedAt: "2026-11-27T02:00:00.000Z",
+  infoRequestDueOn: null,
+  infoRequestOverdue: false,
 };
 
 const cell = (row: number, column: string) => {
@@ -114,5 +116,31 @@ describe("the case table", () => {
     render(<CaseTable cases={[base]} empty="None." />);
     expect(screen.getByText("APP-1001").className).toMatch(/font-mono/);
     expect(screen.getByText("₱200,000.00").className).not.toMatch(/font-mono/);
+  });
+
+  it("OD-UI-1 a case waiting for the borrower shows its due date, and Borrower overdue once the API says it has passed", () => {
+    const waiting: CaseSummary = {
+      ...base,
+      id: "c2",
+      reference: "APP-1002",
+      status: "INFO_REQUESTED",
+      infoRequestDueOn: "2026-12-01",
+      infoRequestOverdue: false,
+    };
+    const late: CaseSummary = {
+      ...waiting,
+      id: "c3",
+      reference: "APP-1003",
+      infoRequestOverdue: true,
+    };
+    render(<CaseTable cases={[base, waiting, late]} empty="None." />);
+    // Not waiting: no due line, no flag.
+    expect(cell(0, "Stage")).not.toHaveTextContent(/answer by|overdue/i);
+    // Waiting, not yet due.
+    expect(cell(1, "Stage")).toHaveTextContent(/Borrower to answer by .*2026/);
+    expect(within(cell(1, "Stage")).queryByText("Borrower overdue")).toBeNull();
+    // Past due.
+    expect(within(cell(2, "Stage")).getByText("Borrower overdue")).toBeInTheDocument();
+    expect(cell(2, "Stage")).toHaveTextContent(/The borrower was due to answer by .*2026/);
   });
 });

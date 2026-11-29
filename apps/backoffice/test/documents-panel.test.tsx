@@ -6,7 +6,6 @@ import { afterEach, vi } from "vitest";
 import { ShellRefresh } from "@/components/app-shell";
 import { ActionsPanel } from "@/components/case/actions-panel";
 import { DocumentsPanel } from "@/components/case/documents-panel";
-import { isOverdue } from "@/lib/info-request";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -60,6 +59,8 @@ function detail(patch: Partial<CaseDetail>): CaseDetail {
     },
     documents: [REQUESTED, RECEIVED],
     allowedActions: [],
+    infoRequestDueOn: "2099-12-31",
+    infoRequestOverdue: false,
     ...patch,
   } as unknown as CaseDetail;
 }
@@ -73,24 +74,27 @@ const wrap = (ui: React.ReactNode) =>
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
-describe("isOverdue", () => {
-  it("is overdue from the business day after the due date (UTC+8)", () => {
-    // 2026-12-01 23:30 in Manila is still the due date; 16:00 UTC on 1 Dec is 00:00 on 2 Dec there.
-    expect(isOverdue("2026-12-01", new Date("2026-12-01T15:30:00Z"))).toBe(false);
-    expect(isOverdue("2026-12-01", new Date("2026-12-01T16:00:00Z"))).toBe(true);
-  });
-});
-
 describe("DocumentsPanel (DC-1..DC-3)", () => {
-  it("marks an open request whose due date has passed as Overdue, and only while it waits", () => {
+  it("marks the request Overdue when the API says it is (the boundary is isOverdue in core), and not otherwise", () => {
     const late = detail({});
     const request = late.infoRequest as NonNullable<CaseDetail["infoRequest"]>;
-    const pastDue = { ...late, infoRequest: { ...request, dueOn: "2020-01-03" } };
+    const pastDue = {
+      ...late,
+      infoRequest: { ...request, dueOn: "2020-01-03" },
+      infoRequestDueOn: "2020-01-03",
+      infoRequestOverdue: true,
+    };
     const { unmount } = wrap(<DocumentsPanel detail={pastDue} onChanged={vi.fn()} />);
-    expect(screen.getByText(/due .*2020/)).toHaveTextContent("Overdue");
+    expect(screen.getByText(/due .*2020/)).toHaveTextContent("Borrower overdue");
     unmount();
-    wrap(<DocumentsPanel detail={{ ...pastDue, status: "REVIEW" }} onChanged={vi.fn()} />);
-    expect(screen.queryByText("Overdue")).not.toBeInTheDocument();
+    // Back in review the API sends no overdue flag, whatever the old due date.
+    wrap(
+      <DocumentsPanel
+        detail={{ ...pastDue, status: "REVIEW", infoRequestDueOn: null, infoRequestOverdue: false }}
+        onChanged={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("Borrower overdue")).not.toBeInTheDocument();
   });
 
   it("says so when nothing has been requested", () => {
@@ -360,18 +364,25 @@ describe("Request information in the next-action card (DC-1)", () => {
     expect(screen.queryByText(/Overdue/)).not.toBeInTheDocument();
   });
 
-  it("says since when the request is overdue once the due date has passed", () => {
+  it("says the borrower is overdue and by when they were due to answer", () => {
     const late = detail({});
     const request = late.infoRequest as NonNullable<CaseDetail["infoRequest"]>;
     wrap(
       <ActionsPanel
-        detail={{ ...late, infoRequest: { ...request, dueOn: "2020-01-03" } }}
+        detail={{
+          ...late,
+          infoRequest: { ...request, dueOn: "2020-01-03" },
+          infoRequestDueOn: "2020-01-03",
+          infoRequestOverdue: true,
+        }}
         onChanged={vi.fn()}
         onShowDecision={vi.fn()}
       />,
     );
     expect(
-      screen.getByText(/Overdue since .*2020: the borrower has not answered by the due date/),
+      screen.getByText(
+        /Borrower overdue: the borrower was due to answer by .*2020 and has not; follow up, or withdraw/,
+      ),
     ).toBeInTheDocument();
   });
 
