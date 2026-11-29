@@ -52,6 +52,7 @@ import {
   validation,
 } from "./domain-error";
 import { LoanCaseEntity } from "./entities/loan-case.entity";
+import { type ExpiryPeriods, ExpiryPolicy } from "./expiry-policy";
 import {
   assertTransition,
   type CaseEvent,
@@ -85,6 +86,7 @@ export class CasesService {
     @Inject(E_SIGNATURE) private readonly eSignature: ESignature,
     private readonly compliance: ComplianceService,
     private readonly disclosures: DisclosureService,
+    private readonly expiry: ExpiryPolicy,
   ) {}
 
   // --- reads -------------------------------------------------------------------------------
@@ -210,7 +212,7 @@ export class CasesService {
       if (c.status !== CaseStatus.Draft) throw invalidState("Only a draft can be edited.");
       // One expiry gate for every write on a draft (a consent-only edit too): an expired draft
       // is closed by the sweep, never revived by an edit that would reset its age.
-      refuseIfExpired(c, new Date());
+      refuseIfExpired(c, new Date(), this.expiry.periods);
       if (body.consent) await this.recordConsent(m, user, c, body.consent);
       const changesTerms =
         body.amount !== undefined || body.tenorMonths !== undefined || body.purpose !== undefined;
@@ -250,7 +252,7 @@ export class CasesService {
     const draft = await this.visible(user, id);
     if (draft.status !== CaseStatus.Draft)
       throw invalidState("This application has already been submitted.");
-    refuseIfExpired(draft, new Date());
+    refuseIfExpired(draft, new Date(), this.expiry.periods);
     // No consent, no bureau pull (PRD INT-006, AIS-002): checked before any provider call.
     if (!consentComplete(await this.repo.latestConsent(draft.id))) throw consentRequired();
     // Providers are called before the transaction: no row lock is held while they answer.
@@ -265,7 +267,7 @@ export class CasesService {
         throw invalidState("The draft changed while it was being decided. Submit it again.");
       }
       // Re-checked under the lock: the draft may have reached its expiry while the providers answered.
-      refuseIfExpired(c, new Date());
+      refuseIfExpired(c, new Date(), this.expiry.periods);
       // Consent edits do not change the case's version, so read it again under the lock: a
       // consent withdrawn while the providers answered stops the decision (INT-006).
       if (!consentComplete(await this.repo.latestConsent(c.id, m))) {
@@ -636,7 +638,7 @@ export class CasesService {
     const c0 = await this.visible(user, id);
     this.transition("SIGN", c0.status);
     // An expired offer is never sent for signature; the sweep closes it as EXPIRED.
-    refuseIfExpired(c0, new Date());
+    refuseIfExpired(c0, new Date(), this.expiry.periods);
     const shown = await this.disclosures.generate(c0);
     if (shown.hash !== body.disclosureHash) throw staleDisclosure();
     // The terms may have changed while core was quoting: check again before anything is signed,
@@ -670,7 +672,7 @@ export class CasesService {
       const c = await this.lockOrFail(m, user, id);
       this.transition("SIGN", c.status);
       // Re-checked under the lock: the offer may have expired while e-signature answered.
-      refuseIfExpired(c, new Date());
+      refuseIfExpired(c, new Date(), this.expiry.periods);
       // The statement, rebuilt from the locked case's terms, must still be the one shown.
       const terms = approvedTerms(c);
       const content = terms ? buildDisclosure(c, terms, shown.quote) : null;
@@ -822,8 +824,8 @@ export function duplicateApplication(name: string, reference: string): DomainErr
 }
 
 /** Refuses (409) a write on a draft or offer that has expired but the sweep has not closed yet. */
-function refuseIfExpired(c: LoanCaseEntity, now: Date): void {
-  const refusal = expiryRefusal(c, now);
+function refuseIfExpired(c: LoanCaseEntity, now: Date, periods: ExpiryPeriods): void {
+  const refusal = expiryRefusal(c, now, periods);
   if (refusal) throw invalidState(refusal);
 }
 

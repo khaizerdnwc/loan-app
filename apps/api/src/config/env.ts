@@ -65,6 +65,16 @@ const schema = z
      */
     EXPIRY_SWEEP_SECONDS: z.coerce.number().int().min(0).max(86_400).default(300),
     /**
+     * Days a draft is kept unchanged before it expires (PRD INT-003: "30 days (configurable)").
+     * 1 to 90; the default is the PRD's 30.
+     */
+    DRAFT_EXPIRY_DAYS: z.coerce
+      .number()
+      .int("DRAFT_EXPIRY_DAYS must be a whole number of days")
+      .min(1, "DRAFT_EXPIRY_DAYS must be at least 1")
+      .max(90, "DRAFT_EXPIRY_DAYS must be at most 90")
+      .default(30),
+    /**
      * Answer GET /metrics (Prometheus text: request counts and durations by route, provider
      * attempts and circuits). An explicit opt-in, off when unset or blank; for a scraper on
      * the API's private network only (the backoffice proxy never forwards it).

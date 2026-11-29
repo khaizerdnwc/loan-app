@@ -61,6 +61,7 @@ function detail(patch: Partial<CaseDetail>): CaseDetail {
     withdrawal: null,
     closedFrom: null,
     expiresAt: null,
+    expiryPeriods: { draftDays: 30, offerDays: 5 },
     signatureEnvelopeId: null,
     consent: null,
     booking: null,
@@ -694,6 +695,42 @@ describe("ActionsPanel shows only what the API allows", () => {
     ] as const)("explains an expired case closed from %s", (from, text) => {
       renderPanel(detail({ status: "EXPIRED", closedFrom: from, allowedActions: [] }));
       expect(screen.getByText(text)).toBeInTheDocument();
+    });
+
+    it("SR-3 says the deployment's configured draft period, from the case, not a fixed 30", () => {
+      renderPanel(
+        detail({
+          status: "EXPIRED",
+          closedFrom: "DRAFT",
+          allowedActions: [],
+          expiryPeriods: { draftDays: 12, offerDays: 5 },
+        }),
+      );
+      expect(screen.getByText(/the draft was unchanged for 12 days/)).toBeInTheDocument();
+    });
+
+    it('SR-3 the offer wording reads its period from the case too, and a period of 1 reads "1 day"', () => {
+      const { unmount } = renderPanel(
+        detail({
+          status: "EXPIRED",
+          closedFrom: "OFFER",
+          allowedActions: [],
+          expiryPeriods: { draftDays: 30, offerDays: 7 },
+        }),
+      );
+      expect(
+        screen.getByText(/the offer was not signed within 7 days of approval/),
+      ).toBeInTheDocument();
+      unmount();
+      renderPanel(
+        detail({
+          status: "EXPIRED",
+          closedFrom: "DRAFT",
+          allowedActions: [],
+          expiryPeriods: { draftDays: 1, offerDays: 5 },
+        }),
+      );
+      expect(screen.getByText(/the draft was unchanged for 1 day,/)).toBeInTheDocument();
     });
   });
 
