@@ -1,7 +1,8 @@
 # Acceptance criteria
 
-Every criterion names the test that proves it (`check:acceptance-has-test` keeps the test
-column honest once tests exist). Format: GIVEN / WHEN / THEN. Status: ☐ not built, ☑ passing.
+Every criterion names the test that proves it. The qa reviewer's checklist keeps the test
+column honest (every criterion touched names a test that exists and passes); no house check
+enforces it today. Format: GIVEN / WHEN / THEN. Status: ☐ not built, ☑ passing.
 
 ## F1 — Auto-approved loan (Maria Santos, ₱150,000 / 24 months)
 
@@ -134,6 +135,8 @@ column honest once tests exist). Format: GIVEN / WHEN / THEN. Status: ☐ not bu
 | FF-5 | The backoffice mirrors the flags: a switched-off module leaves every role's sidebar (unknown while loading is not off), only administrators get the Feature flags screen, and the screen offers only the API's allowed actions, with confirmation before every change and the API's refusals shown as written. A switched-off module's page (email intake, the pre-check) shows a neutral statement and what is kept, with no controls and no fetch; a FEATURE_DISABLED answer after the page loaded shows neutral, with no Try again | `apps/backoffice/test/navigation.test.ts`, `apps/backoffice/test/feature-flags-panel.test.tsx`, `apps/backoffice/test/module-off.test.tsx` + browser: `apps/backoffice/e2e/features.spec.ts` | ☑ |
 
 ## Screens and consistency (prototype parity, docs/ui-parity.md)
+
+The look is superseded by ADR 0024 (see "UI refresh" below); these behaviour criteria still apply.
 
 | ID | Criterion | Test | Status |
 |---|---|---|---|
@@ -392,6 +395,35 @@ column honest once tests exist). Format: GIVEN / WHEN / THEN. Status: ☐ not bu
 | SM-3 | It refuses, with exit 2 and before any request, a non-local host `SMOKE_CONFIRM` does not name exactly (including `localhost@…` and `localhost.…` look-alikes, and the API URL), a non-http(s) URL, a timeout outside 1000–60000 ms, `SMOKE_EXPECT_API_PRIVATE` without `SMOKE_API_URL`, and an unknown argument; each case that can is pointed at the stand-in, which receives nothing | `apps/api/test/smoke-script.test.ts` | ☑ |
 | SM-4 | Against the real API (the harness app on an ephemeral port, the seeded test database), the default run passes every check (both probes, all 11 seeded accounts and their landing reads, the simulators, all 16 demo-feature reads, the audit chain intact) and writes nothing but the 11 sign-in audit entries (checked by audit seq; every other table's content, as a row count and an md5 over its sorted rows, is unchanged, so an UPDATE fails it too), and `--journey` on a reset database disburses one application; so a changed route, landing read or seeded account list fails this test, not the first run in the field | `apps/api/test/smoke-script.e2e-spec.ts` | ☑ |
 | DB-4 | The integration suite runs with the timeouts off (several specs hold a row lock on purpose to force races); only the timeouts' own spec switches them on, and the full suite passes with them in place | the full `pnpm test:integration` run | ☑ |
+
+## UI refresh (ADR 0024)
+
+Built on `feat/ui-refresh`, batch by batch (`docs/BUILD-STATUS.md`, UI refresh loop). The
+test named in each row is the planned file; a row turns ☑ in the batch that adds it. The U-*
+rows above stay as written until the batch that changes their look, in the same commit: U-3
+(buttons and pills) and U-14 (table framing) change in R1, and SM-1's landing-page wording in
+R3. U-1, U-5 and U-7 still pass unchanged.
+
+Dashboard cards per role (UX-5, UX-6). A card appears only for a source the role may read:
+
+| Role | Cards | Endpoint each card reads |
+|---|---|---|
+| Loan officer, Approver, Compliance | My queue · At risk · Past SLA · Approved · Disbursed amount · Straight-through rate · Funnel chart · Decision-mix chart · Needs attention · Recent cases | `GET /cases?view=queue` · `GET /sla/cases` (AT_RISK) · `GET /sla/cases` (BREACHED) · `GET /reports/funnel` (APPROVED stage) · `GET /reports/funnel` (`disbursedAmount`) · `GET /reports/decision-mix` (`straightThroughRate`) · `GET /reports/funnel` · `GET /reports/decision-mix` · `GET /sla/cases` + `GET /notifications` · `GET /cases?view=all` |
+| Loan operations, Loan operations supervisor (no reports) | My queue · At risk · Past SLA · Needs attention · Recent cases | `GET /cases?view=queue` · `GET /sla/cases` · `GET /sla/cases` · `GET /sla/cases` + `GET /notifications` · `GET /cases?view=all` |
+| Admin (no cases) | Service status · Provider usage · Decision latency · Approved · Disbursed amount · Straight-through rate · Funnel chart · Decision-mix chart · Latest alerts | `GET /simulation/services` · `GET /providers/usage` · `GET /decisions/latency` · `GET /reports/funnel` · `GET /reports/funnel` · `GET /reports/decision-mix` · `GET /reports/funnel` · `GET /reports/decision-mix` · `GET /notifications` |
+
+| ID | Criterion | Test | Status |
+|---|---|---|---|
+| UX-1 | The shared parts render from token classes only: `Card`, `StatCard` (with an icon tile), `Table`, `Input`/`Select`, `SegmentedFilter`, `Button` and the chart parts carry token classes, and a render test of each finds no raw colour in a class, a style or an SVG `fill`/`stroke`, named colours (`red`, `white`…) included. Extending `house/no-raw-colour` to named SVG colours, and fixing its stale "copies the prototype's look" header comment, are planned for R1 | `packages/ui/test/parity.test.tsx`, `packages/ui/test/charts.test.tsx` | ☐ |
+| UX-2 | Each chart part (`DonutChart`, `TrendBars`/`MiniBars`) has an accessible text equivalent that states every figure it draws, through the same formatters as the cards (`formatNumber`, `formatRatioPercent`, `formatPeso`), and the SVG itself is hidden from assistive technology. All-zero data, empty data and a single slice each render without a broken shape and say so in words | `packages/ui/test/charts.test.tsx` | ☐ |
+| UX-3 | The shell keeps its landmarks and names on the ADR 0024 layout: a light sidebar with grouped navigation, the active item marked `aria-current="page"`, badges only above zero and "Sign out" at the bottom; a top bar with the greeting as text (not a heading), the search box, a bell whose count equals the Notifications unread count and links to Notifications, and a user chip with name and role; the `Main` and `Breadcrumb` landmarks; under 860px the "Menu" button opens the drawer. NTF-2 (its sidebar unread-count clause, the `unread-badge` test in `app-shell.test.tsx`), FF-5 and U-6 still pass | `apps/backoffice/test/app-shell.test.tsx` (bell count against the `/notifications` `unread` figure) | ☐ |
+| UX-4 | GIVEN a role that can read cases (every role but Admin; Compliance included) WHEN the user searches the top bar's labelled search box for a case reference or an applicant's name THEN All applications opens with `?q=` in the URL and lists only the matching cases, filtered on the page over `GET /cases?view=all` (the API has no `q` parameter and none is added); the fixture has a case matched only by name and one matched only by reference; no match reads "No cases match '<query>'" with a way to clear the search. Admin does not see the search box. A reload and Back keep the search (browser) | `apps/backoffice/test/app-shell.test.tsx`, `apps/backoffice/test/all-applications.test.tsx` + browser: `apps/backoffice/e2e/search-and-filters.spec.ts` | ☐ |
+| UX-5 | The Dashboard shows each role exactly the cards in the table above; a card for a source the role cannot read is absent. A 403 on one source while the others succeed leaves no error text and no `role="alert"`. A source failing for any other reason shows an error with retry on its own card (`LoadState`), never a zero or a blank, and the other cards still render. Admin's service and provider cards carry the Simulated label. The browser spec covers a loan officer, an approver, Admin and loan operations (a role without reports) | `apps/backoffice/test/dashboard.test.tsx` + browser: `apps/backoffice/e2e/dashboard.spec.ts` | ☐ |
+| UX-6 | Each card's figure equals the API response it reads (the browser spec compares them): counts through `formatNumber`, rates through `formatRatioPercent`, amounts through `formatPeso`. Straight-through rate is `DecisionMixReport.straightThroughRate`; At risk and Past SLA count the `SlaView`s in state `AT_RISK` and `BREACHED`. The 7/30/90-day filter is kept in the URL and each choice changes the query sent to the report endpoints | `apps/backoffice/test/dashboard.test.tsx` + browser: `apps/backoffice/e2e/dashboard.spec.ts` | ☐ |
+| UX-7 | Every role lands on the Dashboard after signing in; it is the first navigation item; its card links are named differently from nav links; docs/TEST-ACCOUNTS.md says so | `apps/backoffice/test/navigation.test.ts`, `apps/backoffice/test/test-accounts-landing.test.ts` + browser: `apps/backoffice/e2e/dashboard.spec.ts` | ☐ |
+| UX-8 | The list screens (Work queue, All applications, Intake, Booking exceptions, AML escalations, Audit log, Notifications) share one table toolbar, its search and filters kept in the URL; each screen's own test asserts it. A reload and Back keep them on at least Work queue and All applications (browser). If a column header becomes sortable, it is a button inside a header carrying `aria-sort`. U-1, U-5 and U-7 still pass | component: `apps/backoffice/test/table-toolbar.test.tsx`; per screen: `queue-body.test.tsx`, `all-applications.test.tsx`, `intake.test.tsx`, `parity-batch5.test.tsx` (booking exceptions), `escalations-list.test.tsx`, `audit-log.test.tsx`, `notifications.test.tsx` (all under `apps/backoffice/test/`) + browser: `apps/backoffice/e2e/search-and-filters.spec.ts` | ☐ |
+| UX-9 | No screen is left on the old look: the test enumerates the routes from `apps/backoffice/src/app` (a new route joins the walk, and a route it cannot render fails it); for each role that can open a route it asserts the ADR 0024 shell landmarks render and the old-look markers are absent: the old shell's `data-surface="dark"` and `w-[252px]` (both unique to the old sidebar; `bg-ink-800` is not a marker, since the stage bar and toast use it). The 800px check is the browser walk-through in R6, not this test | `apps/backoffice/test/route-walk.test.tsx` + browser walk-through recorded in `docs/BUILD-STATUS.md` (R6) | ☐ |
+| UX-10 | The Dashboard's Needs attention panel lists the top 5 cases by SLA, most overdue first (Past SLA, then At risk, each by remaining time ascending), each saying what the case waits for (its stage) and who acts next (`SlaView.owner`), with its SLA state in words ("At risk", "Past SLA"), plus the latest alerts; with nothing to list it reads "Nothing needs attention". Recent cases is a `Table` with clickable rows (`ROW_LINK`) and a stage or outcome pill | `apps/backoffice/test/dashboard.test.tsx` | ☐ |
 
 ## Demo path (docs/DEPLOY.md, "Demo-day runbook")
 

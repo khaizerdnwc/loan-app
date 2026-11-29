@@ -1,6 +1,6 @@
 ---
 name: ui-ux-conventions
-description: What this repo's UI rules are — prototype-derived tokens in packages/ui, the screen shell, decision and state presentation, confirmation dialogs, RFC 9457 errors shown readably, Simulated labels, formatPeso and accessibility — plus the lint rules that enforce each. Load when editing backoffice .tsx/.css or packages/ui.
+description: What this repo's UI rules are — WhiteBank tokens on the ADR 0024 dashboard layout in packages/ui, the screen shell, decision and state presentation, confirmation dialogs, RFC 9457 errors shown readably, Simulated labels, formatPeso and accessibility — plus the lint rules that enforce each. Load when editing backoffice .tsx/.css or packages/ui.
 paths:
   - apps/backoffice/src/**/*.tsx
   - apps/backoffice/src/**/*.css
@@ -14,18 +14,24 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 
 ## Look
 
-- The look is copied from the team prototype (its final "Retail Back Office" theme) and will be
-  restyled later, so **every colour, radius, font and shadow is a token** in the backoffice
+- The visual reference is the dashboard layout of ADR 0024 (it replaced the team prototype;
+  docs/ui-parity.md is the prototype-era audit; its behaviour rows still apply). The WhiteBank
+  palette stays, and **every colour, radius, font and shadow is a token** in the backoffice
   `globals.css` `@theme`: ink, mist (slate), gold accent, ok/bad/info states, three border
   weights (`line-soft` dividers, `line` cards, `line-strong` buttons and fields), Manrope for
-  text, JetBrains Mono for identifiers only. No literal colours in components
-  (`house/no-raw-colour`).
-- **A new screen copies its prototype screen** where one exists, and is built only from the
-  parts below. Where we differ from the prototype on purpose, docs/ASSUMPTIONS.md says why;
-  the screen-by-screen audit is docs/ui-parity.md.
-- Shell: dark 252px sidebar with grouped navigation and count badges (shown only above zero),
-  white sticky top bar with breadcrumb and role chip; under 860px the sidebar is a drawer
-  opened by an icon button named "Menu".
+  text, JetBrains Mono for identifiers only. No literal colours in components, SVG fills
+  included (`house/no-raw-colour`).
+- **A new screen follows the ADR 0024 layout, built from the shared parts** below. Where we
+  differ on purpose, docs/ASSUMPTIONS.md says why.
+- Shell (the target of ADR 0024; `build/mvp` still has the prototype's dark sidebar): a light
+  sidebar with the brand, navigation grouped under headings, the active item as a dark pill,
+  count badges (shown only above zero) and "Sign out" at the bottom; a top bar with a greeting
+  (text, not a heading), a case search, a bell with the unread count linking to Notifications
+  and a user chip with name and role, the breadcrumb beneath. Cards are soft and rounded on
+  light surfaces. A role-aware Dashboard is the home page and shows only figures the role may
+  read. Under 860px the sidebar is a drawer opened by an icon button named "Menu". Nav link
+  names, page `h1`s, card `h2`s, "Sign out", "Menu" and the Main and Breadcrumb landmarks keep
+  their names (the browser journeys select by them).
 
 ## Parts (packages/ui) — use these, never re-style a native element
 
