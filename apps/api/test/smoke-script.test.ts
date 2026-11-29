@@ -33,6 +33,8 @@ interface Options {
   decision?: string;
   /** Applicants that already have an open application (409 DUPLICATE_APPLICATION). */
   busy?: string[];
+  /** GET /audit/verify: its status, and its body when 200. */
+  audit?: { status: number; body?: Record<string, unknown> };
 }
 interface Fake {
   server: Server;
@@ -77,7 +79,10 @@ async function fakeDeployment(o: Options = {}): Promise<Fake> {
       } else if (!user) json(401, { code: "UNAUTHENTICATED" });
       else if (route === "GET /auth/me") json(200, { id: user, role: ROLE[user] });
       else if (route === "GET /cases") json(200, { items: [] });
-      else if (route === "GET /simulation/services") {
+      else if (route === "GET /audit/verify") {
+        const a = o.audit ?? { status: 200, body: { intact: true, checked: 42 } };
+        json(a.status, a.body ?? { code: a.status === 403 ? "FORBIDDEN_ROLE" : "NOT_FOUND" });
+      } else if (route === "GET /simulation/services") {
         const modes = { CREDIT_BUREAU: "OK", KYC_AML: "OK", CORE_BANKING: "OK", ...o.modes };
         json(
           200,
@@ -108,6 +113,17 @@ async function closedPort(): Promise<string> {
   await new Promise((r) => s.close(r));
   return `http://127.0.0.1:${port}`;
 }
+
+/**
+ * The three reasons the backend's chain check gives (packages/base/src/audit/audit-chain.ts).
+ * packages/base/test/audit/chain-reasons-in-smoke.test.ts produces them with the backend's own
+ * checkLinks and holds the script's allow-list to them; here they check the script prints each.
+ */
+const BACKEND_REASONS: [string, number, string][] = [
+  ["missing", 2, "entry 2 is missing (found 3 next)"],
+  ["does not link", 2, "entry 2 does not link to the entry before it"],
+  ["changed", 2, "entry 2 was changed after it was written"],
+];
 
 const children = new Set<ChildProcess>();
 function run(
@@ -162,6 +178,7 @@ describe("the smoke script passes a healthy deployment (SM-1)", () => {
       expect(r.stdout).toContain(`✔ ${user} (${role}) signs in and reads`);
     }
     expect(r.stdout).toContain("✔ all 3 simulated services are in OK mode");
+    expect(r.stdout).toContain("✔ audit chain intact (42 entries checked)");
     expect(r.stdout).toContain("· journey: not run");
     expect(r.stdout).toContain("smoke: every check passed");
     // Default mode only reads, besides signing in.
@@ -228,6 +245,100 @@ describe("the smoke script fails a broken deployment with exit 1, saying what br
       "✖ /health/ready: HTTP 503 (Not ready: database migrations are pending.)",
     );
     expect(r.stdout).toContain("smoke: 3 check(s) failed");
+    secretFree(r);
+  });
+
+  it("a broken audit chain fails naming only the entry and the API's reason", async () => {
+    fake = await fakeDeployment({
+      audit: {
+        status: 200,
+        body: {
+          intact: false,
+          checked: 7,
+          firstBrokenSeq: 8,
+          problem: "entry 8 was changed after it was written",
+          headHash: "deadbeef",
+          actorName: "Paolo Tan",
+        },
+      },
+    });
+    const r = await run({ SMOKE_URL: `${fake.url}/api` });
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain(
+      "✖ audit chain broken at entry 8: entry 8 was changed after it was written",
+    );
+    expect(r.stdout).not.toMatch(/Paolo|deadbeef/);
+    secretFree(r);
+  });
+
+  it.each(BACKEND_REASONS)(
+    "each reason the backend gives (%s) is printed as it is",
+    async (_kind, seq, problem) => {
+      fake = await fakeDeployment({
+        audit: { status: 200, body: { intact: false, firstBrokenSeq: seq, problem } },
+      });
+      const r = await run({ SMOKE_URL: `${fake.url}/api` });
+      expect(r.code).toBe(1);
+      expect(r.stdout).toContain(`✖ audit chain broken at entry ${seq}: ${problem}`);
+      secretFree(r);
+    },
+  );
+
+  it("a reason outside the API's fixed vocabulary is withheld, never printed", async () => {
+    fake = await fakeDeployment({
+      audit: {
+        status: 200,
+        body: { intact: false, firstBrokenSeq: 3, problem: "Maria Santos edited entry 3" },
+      },
+    });
+    const r = await run({ SMOKE_URL: `${fake.url}/api` });
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain("✖ audit chain broken at entry 3: reason withheld");
+    expect(r.stdout).not.toContain("Maria");
+    secretFree(r);
+  });
+
+  it.each([
+    [
+      403,
+      "✖ audit chain: cannot verify it (HTTP 403: Compliance is not allowed to read /audit/verify)",
+    ],
+    [404, "✖ audit chain: cannot verify it (HTTP 404: the API has no /audit/verify)"],
+  ])(
+    "an audit verify answer of %i fails with a clear message, not a skip",
+    async (status, line) => {
+      fake = await fakeDeployment({ audit: { status } });
+      const r = await run({ SMOKE_URL: `${fake.url}/api` });
+      expect(r.code).toBe(1);
+      expect(r.stdout).toContain(line);
+      secretFree(r);
+    },
+  );
+
+  // Fails if the boolean-intact guard goes: `{}` would then read as a broken chain at an
+  // unknown entry, and a 500's problem body likewise, instead of saying the answer was wrong.
+  it.each([
+    [200, {}, "✖ audit chain: HTTP 200"],
+    [500, { code: "INTERNAL_ERROR" }, "✖ audit chain: HTTP 500"],
+  ])(
+    "a malformed audit verify answer (HTTP %i) fails saying so, exit 1",
+    async (status, body, line) => {
+      fake = await fakeDeployment({ audit: { status, body } });
+      const r = await run({ SMOKE_URL: `${fake.url}/api` });
+      expect(r.code).toBe(1);
+      expect(r.stdout).toContain(line);
+      expect(r.stdout).not.toContain("audit chain broken");
+      secretFree(r);
+    },
+  );
+
+  it("a refused Diane sign-in fails the audit check too, saying why", async () => {
+    fake = await fakeDeployment({ refuse: ["diane"] });
+    const r = await run({ SMOKE_URL: `${fake.url}/api` });
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain("✖ diane: sign-in failed (HTTP 401)");
+    expect(r.stdout).toContain("✖ audit chain: cannot verify it (diane did not sign in)");
+    expect(fake.hits).not.toContain("GET /audit/verify");
     secretFree(r);
   });
 
