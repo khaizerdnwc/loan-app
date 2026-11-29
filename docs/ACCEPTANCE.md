@@ -393,6 +393,12 @@ column honest once tests exist). Format: GIVEN / WHEN / THEN. Status: ☐ not bu
 | SM-4 | Against the real API (the harness app on an ephemeral port, the seeded test database), the default run passes every check (both probes, all 11 seeded accounts and their landing reads, the simulators, the audit chain intact), and `--journey` on a reset database disburses one application; so a changed route, landing read or seeded account list fails this test, not the first run in the field | `apps/api/test/smoke-script.e2e-spec.ts` | ☑ |
 | DB-4 | The integration suite runs with the timeouts off (several specs hold a row lock on purpose to force races); only the timeouts' own spec switches them on, and the full suite passes with them in place | the full `pnpm test:integration` run | ☑ |
 
+## Demo path (docs/DEPLOY.md, "Demo-day runbook")
+
+| ID | Criterion | Test | Status |
+|---|---|---|---|
+| DEMO-1 | The runbook's review-feature steps work on the seeded personas exactly as written: Imelda Quiambao referred with bureau facts from the snapshot; a credit memo saved from the pre-filled draft and shown in the history; the case clock's escalation time (after the 8-hour review SLA falls due), and the escalation alert to every loan officer at that time (the Escalated pill itself is covered by ESC-3); an information request whose queue row carries the date three days out, and Borrower overdue the day after; Teresa Navarro referred as a related party, refused to L2 and approved by the head of credit, counted by the related-party report; a draft for Liza Ramos carrying when it expires from the configured period (the Next action sentence that shows it is the panel's). The spec reads the shared audit log only after its own watermark, and finds exactly its own entries there | `apps/api/test/demo-path.e2e-spec.ts` | ☑ |
+
 ## Deferred (explicitly out of this release)
 
 After the MVP, the build continues through the PRD backlog in `docs/PRD-COVERAGE.md` §2.

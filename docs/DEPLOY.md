@@ -59,6 +59,34 @@ applies the new migrations (see "Restore into an empty database…" under
 [Backup and restore](#backup-and-restore)).
 A restore also resets the audit log and every case.
 
+**Review features to show** (seeded personas; sign in as each with `Password123!`). The
+integration spec `apps/api/test/demo-path.e2e-spec.ts` replays these steps on every gate run:
+
+1. *Paolo:* New application for **Imelda Quiambao**, ₱200,000 over 36 months, submit. It is
+   referred (thin file). Point at the **Credit bureau (simulated)** block in the decision
+   summary: the facts come from that decision's stored snapshot.
+2. *Paolo, same case:* the **Credit memo** card opens pre-filled from the case; add strengths and
+   risks, **Save version 1**. The activity history shows "Saved credit memo version 1."
+3. *Same case:* the clock under the header reads "Escalates at <time> if still here" (twice the
+   8-business-hour review SLA). The escalation itself is not visible live. To show it, submit a
+   referred case at least two business days ahead and **before** taking the step-1 backup (the
+   one exception to "before any demo data exists"), so a clean-slate restore brings it back; on
+   the day the alert list shows it marked **Escalated** and its clock pill reads Escalated.
+4. *Paolo, same case:* **Request information**, bank statements, due in 3 days. In the queue the
+   row reads "Borrower to answer by <date>". **Borrower overdue** appears from the day after the
+   due date, so it is not shown live; explain it from that line.
+5. *Paolo:* New application for **Teresa Navarro**, ₱60,000 over 12 months: referred as a related
+   party (R18). Recommend approve. *Rina* (L2) cannot approve it; *Teo* (head of credit, L3)
+   approves. *Diane:* Reports › **Related-party lending** counts it, approved at L3, none outside
+   the delegation.
+6. *Paolo:* save a new application for **Liza Ramos** as a draft (not Maria Santos, whom the
+   auto-approval demo uses): Next action reads "Expires on <date>", `DRAFT_EXPIRY_DAYS` (30 by
+   default) after its last change.
+
+These steps open applications for seeded applicants (as the optional `--journey` smoke step
+does), so a second run needs a clean slate (above), or the duplicate-application check refuses a
+new application for the same person.
+
 **During the demo:** a simulated service left in OUTAGE, TIMEOUT or MALFORMED switches itself back
 to OK after `SIMULATION_AUTO_RESET_MINUTES` (15 by default); to restore it at once, sign in as Leo
 and set it back to OK on Simulated services ([Checks after deploying](#checks-after-deploying),
