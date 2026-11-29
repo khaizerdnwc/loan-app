@@ -5,6 +5,7 @@ import {
 } from "../../src/sla/business-time";
 import type { StatusEvent } from "../../src/sla/sla.repository";
 import { slaFor, stageVisits, turnaround } from "../../src/sla/sla-clock";
+import { ESCALATE_TO, escalationRecipients, SLA_POLICY } from "../../src/sla/sla-policy";
 
 /** A Manila wall-clock time as an instant. */
 const at = (local: string) => new Date(`${local}:00.000+08:00`);
@@ -93,6 +94,67 @@ describe("stage SLAs (PRD WF-003)", () => {
       expect(slaFor("c1", status, entered, entered, NONE)).toBeNull();
     }
     expect(slaFor("c1", "REVIEW", null, entered, NONE)).toBeNull();
+  });
+});
+
+describe("SLA escalation at twice the target (ESC-1, PRD WF-003)", () => {
+  // Review: 8 business hours; twice that is 16, so Tuesday 09:00 escalates Wednesday 17:00.
+  const entered = at("2026-12-01T09:00");
+
+  it.each([
+    ["2026-12-02T16:59", false],
+    ["2026-12-02T17:00", true],
+    ["2026-12-03T09:30", true],
+  ])("review entered Tuesday 09:00, at %s escalated is %s", (now, escalated) => {
+    expect(slaFor("c1", "REVIEW", entered, at(now), NONE)).toMatchObject({
+      escalated,
+      escalateAt: at("2026-12-02T17:00").toISOString(),
+    });
+  });
+
+  it("breached is not yet escalated: past the target but under twice it", () => {
+    expect(slaFor("c1", "REVIEW", entered, at("2026-12-02T10:00"), NONE)).toMatchObject({
+      state: "BREACHED",
+      escalated: false,
+    });
+  });
+
+  it("every stage with an SLA has an escalation level, and the recipients are never nobody", () => {
+    expect(Object.keys(ESCALATE_TO).sort()).toEqual(Object.keys(SLA_POLICY).sort());
+    expect(ESCALATE_TO).toEqual({
+      REVIEW: "TEAM",
+      APPROVAL: "HEAD_OF_CREDIT",
+      BOOKING: "LOAN_OPERATIONS_SUPERVISOR",
+      PENDING_CHECKER: "LOAN_OPERATIONS_SUPERVISOR",
+      BOOKING_FAILED: "LOAN_OPERATIONS_SUPERVISOR",
+    });
+    expect(escalationRecipients("TEAM", ["STF-TEO"])).toEqual([
+      { role: "LOAN_OFFICER", staffId: null },
+    ]);
+    expect(escalationRecipients("HEAD_OF_CREDIT", ["STF-A", "STF-B"])).toEqual([
+      { role: "APPROVER", staffId: "STF-A" },
+      { role: "APPROVER", staffId: "STF-B" },
+    ]);
+    // No head of credit on record: the approvers as a role.
+    expect(escalationRecipients("HEAD_OF_CREDIT", [])).toEqual([
+      { role: "APPROVER", staffId: null },
+    ]);
+    expect(escalationRecipients("LOAN_OPERATIONS_SUPERVISOR", [])).toEqual([
+      { role: "LOAN_OPERATIONS_SUPERVISOR", staffId: null },
+    ]);
+  });
+
+  it("counts business time: nights, the weekend and a holiday do not bring it closer", () => {
+    // Approval (4 h, so 8 h to escalate) entered Friday 13:00: 4 h on Friday, Monday is
+    // Bonifacio Day, so the remaining 4 h run on Tuesday from 09:00.
+    const friday = at("2026-11-27T13:00");
+    const view = (now: string) => slaFor("c1", "APPROVAL", friday, at(now), BONIFACIO);
+    expect(view("2026-11-30T17:00")?.escalated).toBe(false);
+    expect(view("2026-12-01T12:59")?.escalated).toBe(false);
+    expect(view("2026-12-01T13:00")).toMatchObject({
+      escalated: true,
+      escalateAt: at("2026-12-01T13:00").toISOString(),
+    });
   });
 });
 

@@ -4,6 +4,13 @@
  */
 import type { Role } from "./domain";
 
+/** The time-based staff alerts the SLA sweep writes (PRD WF-003): one name on both sides. */
+export const SlaAlertKind = {
+  Breached: "SLA_BREACHED",
+  Escalated: "SLA_ESCALATED",
+} as const;
+export type SlaAlertKind = (typeof SlaAlertKind)[keyof typeof SlaAlertKind];
+
 /** An in-app alert for staff (NTF-002). */
 export interface StaffNotificationView {
   id: string;

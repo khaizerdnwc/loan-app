@@ -1,6 +1,6 @@
 "use client";
 
-import type { StaffNotificationList, StaffNotificationView } from "@loan/core";
+import { SlaAlertKind, type StaffNotificationList, type StaffNotificationView } from "@loan/core";
 import { Button, Callout, Card, EmptyState, formatDateTime, Pill } from "@loan/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -79,7 +79,8 @@ export default function NotificationsPage() {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2">
                       {!n.readAt && <Pill tone="info">New</Pill>}
-                      {n.kind === "SLA_BREACHED" && <Pill tone="bad">Past SLA</Pill>}
+                      {n.kind === SlaAlertKind.Breached && <Pill tone="bad">Past SLA</Pill>}
+                      {n.kind === SlaAlertKind.Escalated && <Pill tone="bad">Escalated</Pill>}
                       <span className="font-semibold text-ink-900">{n.title}</span>
                     </p>
                     <p className="mt-1 text-xs text-mist-500">

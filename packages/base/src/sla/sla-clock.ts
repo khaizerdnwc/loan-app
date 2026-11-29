@@ -2,7 +2,7 @@ import { type CaseStatus, SlaState, type SlaView, type TurnaroundStage } from "@
 import { share } from "../reports/period";
 import { addBusinessMinutes, businessMinutesBetween } from "./business-time";
 import type { StatusEvent } from "./sla.repository";
-import { AT_RISK_MINUTES, SLA_POLICY } from "./sla-policy";
+import { AT_RISK_MINUTES, ESCALATE_AT_TARGETS, SLA_POLICY } from "./sla-policy";
 
 /** A case's clock in its current stage at `now`, or null when the stage has no SLA. */
 export function slaFor(
@@ -16,6 +16,7 @@ export function slaFor(
   if (!policy || !enteredAt) return null;
   const elapsed = businessMinutesBetween(enteredAt, now, holidays);
   const remaining = policy.minutes - elapsed;
+  const escalateMinutes = policy.minutes * ESCALATE_AT_TARGETS;
   return {
     caseId,
     status,
@@ -31,6 +32,9 @@ export function slaFor(
           ? SlaState.AtRisk
           : SlaState.OnTrack,
     owner: policy.owner,
+    escalateAt: addBusinessMinutes(enteredAt, escalateMinutes, holidays).toISOString(),
+    // From the moment twice the target has run (at escalateAt itself, not a minute later).
+    escalated: elapsed >= escalateMinutes,
   };
 }
 

@@ -50,12 +50,18 @@ export function calendarNote(ends: string | null, onOrAfter: string): string | n
   return `The holiday calendar ends ${formatDate(ends)}: after that no holiday is skipped.`;
 }
 
-/** The SLA state of a case's stage in one pill: on track, at risk or past SLA, with time. */
+/**
+ * The SLA state of a case's stage in one pill: on track, at risk or past SLA, with time; and
+ * "Escalated" beside it once the API says the case is twice past its target (PRD WF-003).
+ */
 export function SlaPill({ sla }: { sla: SlaView }) {
   return (
-    <Pill tone={TONE[sla.state]}>
-      {SLA_STATE_LABEL[sla.state]} · {timeLeft(sla)}
-    </Pill>
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <Pill tone={TONE[sla.state]}>
+        {SLA_STATE_LABEL[sla.state]} · {timeLeft(sla)}
+      </Pill>
+      {sla.escalated && <Pill tone="bad">Escalated</Pill>}
+    </span>
   );
 }
 
@@ -89,6 +95,11 @@ export function CaseSla({ caseId, status }: { caseId: string; status: CaseStatus
       <SlaPill sla={sla} />
       <span>
         {sla.owner} · due {formatDateTime(sla.dueAt)} (business hours)
+      </span>
+      <span>
+        {sla.escalated
+          ? `Twice past its SLA since ${formatDateTime(sla.escalateAt)}: escalation goes one level up`
+          : `Escalates at ${formatDateTime(sla.escalateAt)} if still here`}
       </span>
       {note && <span>{note}</span>}
     </span>

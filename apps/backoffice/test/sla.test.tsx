@@ -17,6 +17,8 @@ const clock = (patch: Partial<SlaView> = {}): SlaView => ({
   dueAt: "2026-12-01T09:00:00.000Z",
   state: "ON_TRACK",
   owner: "Loan officer",
+  escalateAt: "2026-12-02T09:00:00.000Z",
+  escalated: false,
   ...patch,
 });
 
@@ -44,6 +46,18 @@ describe("SLA display (SLA-1, SLA-2)", () => {
     expect(businessDuration(120)).toBe("2h");
     expect(businessDuration(45)).toBe("45m");
     expect(businessDuration(-125)).toBe("2h 5m");
+  });
+
+  it("ESC-3 the pill adds Escalated only when the API says the case is escalated", () => {
+    const { rerender } = render(
+      <SlaPill sla={clock({ state: "BREACHED", remainingMinutes: -125 })} />,
+    );
+    expect(screen.queryByText("Escalated")).toBeNull();
+    rerender(
+      <SlaPill sla={clock({ state: "BREACHED", remainingMinutes: -600, escalated: true })} />,
+    );
+    expect(screen.getByText("Past SLA · 10h over")).toBeInTheDocument();
+    expect(screen.getByText("Escalated")).toBeInTheDocument();
   });
 
   it("the pill says the state and the time left, or over", () => {
@@ -105,6 +119,26 @@ describe("SLA display (SLA-1, SLA-2)", () => {
     expect(screen.queryByText("Past SLA")).not.toBeInTheDocument();
   });
 
+  it("ESC-3 the case clock, once escalated, says since when and that escalation goes one level up", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            sla: clock({ state: "BREACHED", remainingMinutes: -600, escalated: true }),
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+    render(<CaseSla caseId="case-1" status="REVIEW" />);
+    expect(await screen.findByText("Escalated")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Twice past its SLA since .*: escalation goes one level up/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/if still here/)).toBeNull();
+  });
+
   it("the case page shows who acts next and by when, and nothing for a stage without a clock", async () => {
     vi.stubGlobal(
       "fetch",
@@ -115,6 +149,7 @@ describe("SLA display (SLA-1, SLA-2)", () => {
     const { unmount } = render(<CaseSla caseId="case-1" status="REVIEW" />);
     expect(await screen.findByText("On track · 6h 20m left")).toBeInTheDocument();
     expect(screen.getByText(/Loan officer · due .* \(business hours\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Escalates at .* if still here/)).toBeInTheDocument();
     unmount();
 
     vi.stubGlobal(

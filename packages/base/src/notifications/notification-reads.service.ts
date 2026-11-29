@@ -1,6 +1,7 @@
 import {
   type BorrowerMessageView,
   CaseStatus,
+  SlaAlertKind,
   SlaState,
   STATUS_LABEL,
   type StaffNotificationList,
@@ -12,7 +13,7 @@ import { CasesService } from "../cases/cases.service";
 import { notFound } from "../cases/domain-error";
 import { TransactionRunner } from "../database/transaction-runner";
 import { SlaService } from "../sla/sla.service";
-import { SLA_POLICY } from "../sla/sla-policy";
+import { ESCALATE_TO, escalationRecipients, SLA_POLICY } from "../sla/sla-policy";
 import type { StaffNotificationEntity } from "./entities/notification.entities";
 import { NotificationRepository } from "./notification.repository";
 
@@ -109,12 +110,55 @@ export class NotificationReadsService {
           recipientRole: policy.role,
           recipientStaffId: staffId,
           caseId: clock.caseId,
-          kind: "SLA_BREACHED",
+          kind: SlaAlertKind.Breached,
           title: `${refs.get(clock.caseId) ?? "A case"} is past its SLA (${STATUS_LABEL[clock.status]})`,
           dedupKey: `sla:${clock.caseId}:${clock.status}:${clock.enteredAt}`,
         }),
       );
       if (inserted) written += 1;
+    }
+    return written;
+  }
+
+  /**
+   * Escalate every case twice past its SLA (PRD WF-003): one alert per stage visit and
+   * recipient, one level above the breach alert (ESCALATE_TO), deduplicated by the same partial
+   * unique index as breach alerts (ON CONFLICT DO NOTHING), each in its own transaction. The
+   * alert carries the case reference and stage only; nothing is reassigned and the case does
+   * not change. Returns how many new alerts were written.
+   */
+  async alertEscalations(now = new Date()): Promise<number> {
+    const open = await this.repo.casesIn(Object.keys(ESCALATE_TO));
+    const clocks = await this.sla.forCases(
+      open.map((c) => ({ id: c.id, status: c.status as CaseStatus })),
+      now,
+    );
+    const product = new Map(open.map((c) => [c.id, c.productCode]));
+    const refs = await this.repo.referencesFor(clocks.map((c) => c.caseId));
+    const heads = new Map<string, string[]>();
+    let written = 0;
+    for (const clock of clocks) {
+      const target = ESCALATE_TO[clock.status];
+      if (!clock.escalated || !target) continue;
+      let ids: string[] = [];
+      if (target === "HEAD_OF_CREDIT") {
+        const code = product.get(clock.caseId) ?? "";
+        if (!heads.has(code)) heads.set(code, await this.repo.headsOfCredit(code));
+        ids = heads.get(code) ?? [];
+      }
+      for (const r of escalationRecipients(target, ids)) {
+        const inserted = await this.tx.run((m) =>
+          this.repo.insertAlert(m, {
+            recipientRole: r.role,
+            recipientStaffId: r.staffId,
+            caseId: clock.caseId,
+            kind: SlaAlertKind.Escalated,
+            title: `${refs.get(clock.caseId) ?? "A case"} is escalated: twice its SLA (${STATUS_LABEL[clock.status]})`,
+            dedupKey: `sla-esc:${clock.caseId}:${clock.status}:${clock.enteredAt}:${r.staffId ?? r.role}`,
+          }),
+        );
+        if (inserted) written += 1;
+      }
     }
     return written;
   }

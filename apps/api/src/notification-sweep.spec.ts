@@ -7,10 +7,14 @@ const { env } = jest.requireMock("./config/env") as { env: jest.Mock };
 
 const NONE = { sent: 0, waiting: 0, failed: 0 };
 
-function sweepWith(dispatchPending: jest.Mock, alertBreaches: jest.Mock): NotificationSweep {
+function sweepWith(
+  dispatchPending: jest.Mock,
+  alertBreaches: jest.Mock,
+  alertEscalations: jest.Mock = jest.fn().mockResolvedValue(0),
+): NotificationSweep {
   return new NotificationSweep(
     { dispatchPending } as unknown as NotificationService,
-    { alertBreaches } as unknown as NotificationReadsService,
+    { alertBreaches, alertEscalations } as unknown as NotificationReadsService,
   );
 }
 
@@ -59,14 +63,14 @@ describe("NotificationSweep (NTF-1..NTF-3 scheduling)", () => {
     expect(log).not.toHaveBeenCalled();
     await sweep.sweep();
     expect(log).toHaveBeenLastCalledWith(
-      "Sent 3 message(s), 1 waiting, 1 given up; 2 SLA alert(s).",
+      "Sent 3 message(s), 1 waiting, 1 given up; 2 SLA alert(s), 0 escalation(s).",
     );
     await sweep.sweep();
     expect(error).toHaveBeenCalledWith("Notification sweep failed: dispatch (TypeError).");
     // A failed dispatch does not stop the SLA alerts.
     expect(breaches).toHaveBeenCalledTimes(3);
     expect(log).toHaveBeenLastCalledWith(
-      "Sent 0 message(s), 0 waiting, 0 given up; 2 SLA alert(s).",
+      "Sent 0 message(s), 0 waiting, 0 given up; 2 SLA alert(s), 0 escalation(s).",
     );
     expect(JSON.stringify([log.mock.calls, error.mock.calls])).not.toContain("Maria");
   });
@@ -85,6 +89,31 @@ describe("NotificationSweep (NTF-1..NTF-3 scheduling)", () => {
     await sweep.sweep();
     expect(dispatch).toHaveBeenCalledTimes(2);
     expect(breaches).toHaveBeenCalledTimes(2);
+  });
+
+  it("ESC-2 runs the SLA escalations with the same instant, logs their count, and a failure there stops nothing else", async () => {
+    const log = jest.spyOn(Logger.prototype, "log").mockImplementation(() => undefined);
+    const error = jest.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
+    const dispatch = jest.fn().mockResolvedValue(NONE);
+    const breaches = jest.fn().mockResolvedValue(0);
+    const escalations = jest
+      .fn()
+      .mockResolvedValueOnce(2)
+      .mockRejectedValueOnce(new RangeError("case APP-1007 Maria"))
+      .mockResolvedValue(0);
+    const sweep = sweepWith(dispatch, breaches, escalations);
+    const now = new Date("2026-12-02T09:00:00.000Z");
+    await sweep.sweep(now);
+    expect(escalations).toHaveBeenCalledWith(now);
+    expect(breaches).toHaveBeenCalledWith(now);
+    expect(log).toHaveBeenLastCalledWith(
+      "Sent 0 message(s), 0 waiting, 0 given up; 0 SLA alert(s), 2 escalation(s).",
+    );
+    await sweep.sweep(now);
+    expect(error).toHaveBeenCalledWith("Notification sweep failed: SLA escalations (RangeError).");
+    expect(JSON.stringify(error.mock.calls)).not.toContain("Maria");
+    await sweep.sweep(now);
+    expect([dispatch, breaches, escalations].map((f) => f.mock.calls.length)).toEqual([3, 3, 3]);
   });
 
   it("does not start a sweep while the previous one is still running", async () => {

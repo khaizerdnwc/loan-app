@@ -184,13 +184,28 @@ export class NotificationRepository {
     return new Map(rows.map((r) => [r.id, r.reference]));
   }
 
+  /**
+   * The head of credit: approvers at the top approval level (highest rank) of the product, for
+   * SLA escalations of cases awaiting approval (PRD WF-003). Small: a handful of staff.
+   */
+  async headsOfCredit(productCode: string): Promise<string[]> {
+    const rows = (await this.ds.query(
+      `SELECT s.id FROM staff s JOIN approval_level l ON l.code = s.approval_level
+        WHERE s.role = 'APPROVER' AND l.product_code = $1
+          AND l.rank = (SELECT max(rank) FROM approval_level WHERE product_code = $1)
+        ORDER BY s.id`,
+      [productCode],
+    )) as { id: string }[];
+    return rows.map((r) => r.id);
+  }
+
   /** Open cases now in these statuses, with their owner (for breach alerts). */
   async casesIn(
     statuses: string[],
-  ): Promise<{ id: string; status: string; ownerId: string | null }[]> {
+  ): Promise<{ id: string; status: string; ownerId: string | null; productCode: string }[]> {
     if (statuses.length === 0) return [];
     return this.ds.query(
-      'SELECT id, status, owner_id AS "ownerId" FROM loan_case WHERE status = ANY($1::text[]) ORDER BY id',
+      'SELECT id, status, owner_id AS "ownerId", product_code AS "productCode" FROM loan_case WHERE status = ANY($1::text[]) ORDER BY id',
       [statuses],
     );
   }
