@@ -47,6 +47,10 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   counts only; amounts are `StatCard`s through `formatPeso`. Its link names live in
   `components/dashboard/links.ts` and contain no nav label or top-bar control name
   (Playwright matches names by substring); `test/dashboard.test.tsx` holds them to that.
+- Breakpoints: one unit per class string. Tailwind v4 sorts rem (`sm:` … `2xl:`) and px
+  (`min-[1100px]:`) variants apart, so a mix can let the smaller one win; use px-only
+  (`min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4`) or named-only
+  (`test/breakpoint-units.test.ts`).
 
 ## Parts (packages/ui) — use these, never re-style a native element
 

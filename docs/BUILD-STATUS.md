@@ -99,7 +99,7 @@ Criteria UX-1..UX-10 in docs/ACCEPTANCE.md.
 | R0 | Direction: ADR 0024, ui-ux-conventions and add-page skills, ui-parity note, UX-1..UX-10 criteria, a ROADMAP line (KPI change chip), this section | done | f4d662d (merged 6ba9da9) · docs only |
 | R1 | Tokens and shared parts: light surfaces, softer cards, restyled parts, chart parts with text equivalents; `house/no-raw-colour` covers named SVG colours | done | 00b40ee (merged ec6ee5d) · UX-1, UX-2; U-3, U-14 updated |
 | R2 | Shell: light sidebar, top bar with greeting, search and bell, breadcrumb beneath, drawer kept | done (e4c93ae, merged as e8e3f10) | UX-3, UX-4 ☑; integrator's e2e at e8e3f10: `e2e/search-and-filters.spec.ts` both tests, 32/32 journeys |
-| R3 | Dashboard home: role-aware KPI and chart cards, Needs attention panel, recent cases, landing page for every role | doing | UX-5..UX-7, UX-10, `e2e/dashboard.spec.ts`; SM-1 wording updated |
+| R3 | Dashboard home: role-aware KPI and chart cards, Needs attention panel, recent cases, landing page for every role | done (c9569b0 plus the e2e fix 8405159, merged 1fe3c4a / 5e62051) | UX-5..UX-7, UX-10 ☑; integrator's e2e at 5e62051: `e2e/dashboard.spec.ts` 4/4, 36/36 journeys; SM-1 wording updated · R3b: px-only breakpoints on the KPI grids (dashboard, reports), `test/breakpoint-units.test.ts` |
 | R4 | Lists: one table toolbar, search and filters in the URL | todo | UX-8 |
 | R5 | Detail and form screens, reports and admin screens, sign-in | todo | UX-9 |
 | R6 | Close-out: browser walk-through of every route per role at desktop and 800px; full verify | todo | UX-9, `pnpm verify` |
