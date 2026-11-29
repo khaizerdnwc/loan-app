@@ -17,8 +17,9 @@ export interface CardProps {
 }
 
 /**
- * The prototype's card: a header bar (15px bold title, muted aside) over a soft divider, then
- * the body, in a `<section>`. Every title is an `<h2>`, so heading navigation reaches every
+ * The ADR 0024 card: a soft, rounded white surface lifted off the canvas by its shadow, with a
+ * header bar (15px bold title, muted aside) over a soft divider, then the body, in a
+ * `<section>`. Every title is an `<h2>`, so heading navigation reaches every
  * card. A titled Card is also a region landmark (the section labelled by its heading, so tests
  * and assistive tech find it by title) only when `region` is set: a landmark on every card
  * would bury the few worth jumping to, and a plain section is not a landmark.
@@ -35,10 +36,13 @@ export function Card({
   return (
     <section
       aria-labelledby={region && title ? headingId : undefined}
-      className={cn("min-w-0 rounded-card border border-line bg-white shadow-card", className)}
+      className={cn(
+        "min-w-0 rounded-card border border-line-soft bg-surface shadow-card",
+        className,
+      )}
     >
       {(title || aside) && (
-        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line-soft px-5 py-3.5">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line-soft px-6 py-4">
           {title && (
             <h2 id={headingId} className="text-title font-bold text-ink-900">
               {title}
@@ -47,7 +51,7 @@ export function Card({
           {aside && <div className="text-xs text-mist-500">{aside}</div>}
         </header>
       )}
-      <div className={flush ? undefined : "px-5 py-4"}>{children}</div>
+      <div className={flush ? undefined : "px-6 py-5"}>{children}</div>
     </section>
   );
 }
