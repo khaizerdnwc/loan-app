@@ -22,6 +22,15 @@ beforeAll(async () => {
     })
     .expect(200);
   await submitCase(h, { applicantId: "APL-RAMON", amount: "50000.00" });
+  // Downloads by the same staff before these tests, as another file's would be (the audit log
+  // spans every file): each EXP-1 test must count only the downloads it made itself.
+  for (const [persona, path] of [
+    ["rina", "funnel.csv"],
+    ["diane", "decision-mix.csv"],
+    ["leo", "turnaround.csv"],
+  ] as const) {
+    await h.as(persona).get(`/reports/${path}`).expect(200);
+  }
 });
 afterAll(async () => {
   await h.close();
@@ -32,12 +41,22 @@ const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
 const from = new Date(Date.now() + 8 * 3_600_000 - 29 * 86_400_000).toISOString().slice(0, 10);
 const period = `?from=${from}&to=${today}`;
 
-/** The audit log is never emptied, but nothing before this file downloads a report. */
-const exports = async (staffId: string) =>
+/**
+ * The audit log is never emptied (its hash chain spans every file), and other files download
+ * reports as the same staff (the related-party report as Diane, CMP-006). So a test reads only
+ * the entries written after the audit position it took when it began.
+ */
+const auditPosition = async (): Promise<string> =>
+  (
+    (await h.ds.query("SELECT COALESCE(max(seq), 0)::text AS seq FROM audit_event")) as {
+      seq: string;
+    }[]
+  )[0]?.seq ?? "0";
+const exports = async (staffId: string, since: string) =>
   (await h.ds.query(
     `SELECT summary, details FROM audit_event
-      WHERE action = 'REPORT_EXPORTED' AND actor_id = $1 ORDER BY seq`,
-    [staffId],
+      WHERE action = 'REPORT_EXPORTED' AND actor_id = $1 AND seq > $2::bigint ORDER BY seq`,
+    [staffId, since],
   )) as { summary: string; details: Record<string, unknown> }[];
 const exportCount = () =>
   count(h.ds, "SELECT count(*) AS n FROM audit_event WHERE action = 'REPORT_EXPORTED'");
@@ -46,6 +65,7 @@ const lines = (text: string) => text.replace(/^﻿/, "").split("\r\n");
 
 describe("report downloads as CSV (PRD RPT-006)", () => {
   it("EXP-1 the funnel downloads as a named, uncached CSV file with the report's own figures, and the download is audited", async () => {
+    const since = await auditPosition();
     const json = (await h.as("rina").get(`/reports/funnel${period}`).expect(200))
       .body as OriginationFunnelReport;
     const res = await h.as("rina").get(`/reports/funnel.csv${period}`).expect(200);
@@ -62,7 +82,7 @@ describe("report downloads as CSV (PRD RPT-006)", () => {
     // Counts only: no applicant's name in the file.
     expect(res.text).not.toMatch(/Maria|Joel|Ramon/);
 
-    expect(await exports("STF-RINA")).toEqual([
+    expect(await exports("STF-RINA", since)).toEqual([
       {
         summary: `Downloaded the origination funnel for ${from} to ${today} as CSV.`,
         details: {
@@ -76,6 +96,7 @@ describe("report downloads as CSV (PRD RPT-006)", () => {
   });
 
   it("EXP-1 the decision mix and the turnaround report download with the same figures as their screens", async () => {
+    const since = await auditPosition();
     const mix = (await h.as("diane").get(`/reports/decision-mix${period}`).expect(200))
       .body as DecisionMixReport;
     const mixRes = await h.as("diane").get(`/reports/decision-mix.csv${period}`).expect(200);
@@ -117,7 +138,7 @@ describe("report downloads as CSV (PRD RPT-006)", () => {
       ].join(","),
     );
 
-    expect(await exports("STF-DIANE")).toEqual([
+    expect(await exports("STF-DIANE", since)).toEqual([
       {
         summary: `Downloaded the decision mix for ${from} to ${today} as CSV.`,
         details: {
@@ -128,7 +149,7 @@ describe("report downloads as CSV (PRD RPT-006)", () => {
         },
       },
     ]);
-    expect(await exports("STF-LEO")).toEqual([
+    expect(await exports("STF-LEO", since)).toEqual([
       {
         summary: `Downloaded the turnaround and SLA report for ${from} to ${today} as CSV.`,
         details: {
