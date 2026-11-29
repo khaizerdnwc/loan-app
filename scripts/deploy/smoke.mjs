@@ -33,7 +33,8 @@
 //     application (one per applicant, INT-007); disbursing frees the applicant for next time.
 //
 // Default mode only reads, besides the sign-in audit entries the API records. Nothing printed
-// carries a cookie, a token or the password.
+// carries a cookie, a token or the password. Redirects are never followed: a 3xx fails the check
+// that got it, naming only the host it points to.
 // Exit codes: 0 every check passed, 1 a check failed, 2 bad settings or an unconfirmed host
 // (checked before any request is sent).
 
@@ -132,10 +133,34 @@ const fail = (text) => {
 };
 const skip = (text) => line("·", text);
 
-/** One request, bounded; never throws. `body` is the parsed JSON, or null. */
+/**
+ * One request, bounded; never throws. `body` is the parsed JSON, or null. Redirects are never
+ * followed (`redirect: "manual"`): a 3xx would otherwise carry the request, and the session
+ * cookie with it, to a host SMOKE_CONFIRM never named. A 3xx comes back with only the host it
+ * points to (no path or query, which can carry tokens), and every check reports it as a failure.
+ */
 async function call(url, init = {}) {
   try {
-    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const res = await fetch(url, {
+      ...init,
+      redirect: "manual",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (res.status >= 300 && res.status < 400) {
+      await res.body?.cancel();
+      // Only the host, never the path, query or user info. A missing, empty or unreadable
+      // Location is "an unnamed location" (resolving "" would name this request's own host).
+      let redirect = "an unnamed location";
+      const location = res.headers.get("location");
+      if (location) {
+        try {
+          redirect = new URL(location, url).host || redirect;
+        } catch {
+          // unreadable: say so without echoing it
+        }
+      }
+      return { status: res.status, body: null, headers: res.headers, redirect };
+    }
     const text = await res.text();
     let body = null;
     try {
@@ -149,7 +174,12 @@ async function call(url, init = {}) {
   }
 }
 
-const statusText = (r) => (r.status === 0 ? `no answer (${r.error})` : `HTTP ${r.status}`);
+const statusText = (r) =>
+  r.status === 0
+    ? `no answer (${r.error})`
+    : r.redirect
+      ? `HTTP ${r.status}, a redirect to ${r.redirect}, not followed`
+      : `HTTP ${r.status}`;
 
 async function signIn(username) {
   const r = await call(`${BASE}/auth/sign-in`, {

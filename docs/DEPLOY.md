@@ -133,7 +133,9 @@ SMOKE_EXPECT_API_PRIVATE=1 SMOKE_URL=https://<backoffice>/api \
 
 Each check prints one ✔, ✖ or · (skipped, with why) line; exit 0 means every check passed, 1
 that one failed (the line says which), 2 a refused setting or an unconfirmed host, before any
-request. `SMOKE_CONFIRM` must name every non-local host the run contacts, exactly. Nothing it
+request. `SMOKE_CONFIRM` must name every non-local host the run contacts, exactly, and the
+script never follows a redirect: a 3xx fails the check that got it, naming only the host it
+points to, so no request (and no session cookie) reaches a host you did not name. Nothing it
 prints carries a cookie, a token or the password. Other settings: `SMOKE_PASSWORD` (default the
 published test password), `SMOKE_TIMEOUT_MS` (1000–60000, default 15000). The steps below are
 what it checks, by hand, plus the one it cannot (step 5).
