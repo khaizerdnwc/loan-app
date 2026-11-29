@@ -78,8 +78,20 @@ const savedBy = (v: CreditMemoVersionView) =>
  * first, the save is refused and the officer's unsaved text is carried into the reloaded memo,
  * with the newer version shown beside it to compare. Read-only for approvers and Compliance,
  * and for everyone once the case has left review. Reloads after any action on the case.
+ *
+ * A saved version is a case event (CREDIT_MEMO_SAVED in the history), so a save calls
+ * `onChanged`: the page bumps its version, the history re-reads, and this card's own version
+ * effect reloads the memo (once). A stale save wrote nothing, so it reloads only the memo.
  */
-export function CreditMemoCard({ caseId, version }: { caseId: string; version: number }) {
+export function CreditMemoCard({
+  caseId,
+  version,
+  onChanged,
+}: {
+  caseId: string;
+  version: number;
+  onChanged: () => void;
+}) {
   const memo = useApi<CreditMemoView>(`/cases/${caseId}/credit-memo`);
   const { reload } = memo;
   const seen = useRef(version);
@@ -103,9 +115,11 @@ export function CreditMemoCard({ caseId, version }: { caseId: string; version: n
           carried={carried}
           onSaved={() => {
             setCarried(null);
-            void reload();
+            // The page's version bump reloads the memo through the effect above.
+            onChanged();
           }}
           onStale={(sections) => {
+            // Nothing was written, so the case and its history are unchanged: reload the memo only.
             setCarried(sections);
             void reload();
           }}

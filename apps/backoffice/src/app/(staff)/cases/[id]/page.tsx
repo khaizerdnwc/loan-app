@@ -151,7 +151,13 @@ export default function CasePage() {
           )}
           {c.withdrawal && <WithdrawalPanel withdrawal={c.withdrawal} />}
           {/* The credit memo is written on a referred case (WF-008); optional. */}
-          {referred && memoReader && <CreditMemoCard caseId={c.id} version={version} />}
+          {referred && memoReader && (
+            <CreditMemoCard
+              caseId={c.id}
+              version={version}
+              onChanged={() => setVersion((v) => v + 1)}
+            />
+          )}
           {(c.recommendation || c.approved || c.decline) && <TermsPanel detail={c} />}
           {c.bookingChecklist && <BookingChecklistPanel items={c.bookingChecklist} />}
           {c.booking && <BookingPanel detail={c} />}

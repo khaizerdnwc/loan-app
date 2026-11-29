@@ -1,6 +1,6 @@
 import type { CaseDetail, CreditMemoView, DecisionRecordView } from "@loan/core";
 import { ToastProvider } from "@loan/ui";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import CasePage from "@/app/(staff)/cases/[id]/page";
@@ -56,12 +56,15 @@ const saved = (version: number, patch: Partial<CreditMemoView> = {}): CreditMemo
   ...patch,
 });
 
-const renderCard = () =>
-  render(
+const onChanged = vi.fn();
+const renderCard = () => {
+  onChanged.mockClear();
+  return render(
     <ToastProvider>
-      <CreditMemoCard caseId="case-1" version={1} />
+      <CreditMemoCard caseId="case-1" version={1} onChanged={onChanged} />
     </ToastProvider>,
   );
+};
 
 describe("the credit memo card (WF-008)", () => {
   it("CM-UI-1 offers the pre-filled draft and saves version 1 on base 0 with the officer's sections", async () => {
@@ -83,6 +86,8 @@ describe("the credit memo card (WF-008)", () => {
       sections: { ...SECTIONS, strengths: "Long tenure at work." },
     });
     expect(await screen.findByText("Credit memo version 1 saved.")).toBeInTheDocument();
+    // A save is a case event: the page is told, so its history re-reads.
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   it("CM-UI-2 a stale save keeps the officer's text, reloads the newer version beside it, and saves on top of it", async () => {
@@ -130,6 +135,8 @@ describe("the credit memo card (WF-008)", () => {
     // The memo reloads at version 2 with the officer's text still in the boxes.
     expect(await within(card).findByText(/Not saved yet\./)).toBeInTheDocument();
     expect(card).toHaveTextContent("Joy Dela Cruz saved version 2 after you opened the memo");
+    // A refused save wrote nothing: only the memo reloads, the page is not told.
+    expect(onChanged).not.toHaveBeenCalled();
     expect(within(card).getByLabelText("Risks")).toHaveValue("Thin file.");
     expect(within(card).getByLabelText("Strengths")).toHaveValue("Long tenure at work.");
     expect(within(card).getByText("Show version 2 as saved")).toBeInTheDocument();
@@ -140,6 +147,7 @@ describe("the credit memo card (WF-008)", () => {
       sections: { ...SECTIONS, strengths: "Long tenure at work.", risks: "Thin file." },
     });
     expect(await screen.findByText("Credit memo version 3 saved.")).toBeInTheDocument();
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   it("CM-UI-3 a section over the limit is flagged in words, with its count, and cannot be saved", async () => {
@@ -339,5 +347,65 @@ describe("the credit memo on the case page", () => {
     renderPage();
     await screen.findByRole("heading", { name: "Applicant" });
     await waitFor(() => expect(screen.queryByRole("region", { name: "Credit memo" })).toBeNull());
+  });
+
+  it("a saved version refreshes the activity history once, and the memo once", async () => {
+    me.role = "LOAN_OFFICER";
+    let memo = draftView;
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/cases/case-1") return json(referredCase);
+      if (url === "/api/cases/case-1/credit-memo") {
+        if (init?.method === "POST") {
+          memo = saved(1);
+          return json(memo);
+        }
+        return json(memo);
+      }
+      if (url === "/api/cases/case-1/activity") {
+        return json(
+          memo.latest
+            ? [
+                {
+                  id: "e1",
+                  action: "CREDIT_MEMO_SAVED",
+                  summary: "Saved credit memo version 1.",
+                  actorName: "Paolo Tan",
+                  actorRole: "LOAN_OFFICER",
+                  fromStatus: null,
+                  toStatus: null,
+                  createdAt: "2026-11-28T02:00:00.000Z",
+                  details: { version: 1 },
+                },
+              ]
+            : [],
+        );
+      }
+      return json([]);
+    });
+    vi.stubGlobal("fetch", fetch);
+    render(
+      <ToastProvider>
+        <CasePage />
+      </ToastProvider>,
+    );
+    const card = await screen.findByRole("region", { name: "Credit memo" });
+    await within(card).findByLabelText("Summary");
+    const calls = (path: string) =>
+      fetch.mock.calls.filter(([u, init]) => u === path && init?.method !== "POST").length;
+    const activityBefore = calls("/api/cases/case-1/activity");
+    const memoBefore = calls("/api/cases/case-1/credit-memo");
+    await userEvent.click(within(card).getByRole("button", { name: "Save version 1" }));
+    // The history shows the save without a page reload (the gate's e2e failure).
+    expect(await screen.findByText("Saved credit memo version 1.")).toBeInTheDocument();
+    expect(calls("/api/cases/case-1/activity")).toBe(activityBefore + 1);
+    // One memo reload, not two (the card's version effect does it).
+    await waitFor(() => expect(calls("/api/cases/case-1/credit-memo")).toBe(memoBefore + 1));
+    expect(await within(card).findByText("Version 1")).toBeInTheDocument();
+    // Let any late effect run, then check again: exactly one more of each, not two.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(calls("/api/cases/case-1/activity")).toBe(activityBefore + 1);
+    expect(calls("/api/cases/case-1/credit-memo")).toBe(memoBefore + 1);
   });
 });
