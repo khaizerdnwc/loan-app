@@ -23,6 +23,8 @@
 //   - /health is ok and /health/ready is ready (or the API is private, with SMOKE_EXPECT_API_PRIVATE);
 //   - every test account signs in, /auth/me names its role, and its role's main read answers;
 //   - every simulated service is in OK mode;
+//   - the audit log's hash chain is intact (GET /audit/verify as Diane, Compliance: a read;
+//     a broken chain prints only the first broken entry's number and the API's reason);
 //   - with --journey only: one application end to end (for a seeded applicant with Maria's
 //     auto-approve profile: submitted, auto-approved, signed with its disclosure statement,
 //     booked by Marco, approved by Ella) reaches DISBURSED. It writes rows that cannot be
@@ -230,6 +232,34 @@ async function checkAccounts() {
   return cookies;
 }
 
+/** The API's chain reasons are a fixed vocabulary; anything else is withheld, never printed. */
+const CHAIN_REASON =
+  /^entry \d+ (is missing \(found \d+ next\)|does not link to the entry before it|was changed after it was written)$/;
+
+async function checkAuditChain(cookies) {
+  const cookie = cookies.get("diane");
+  if (!cookie) return fail("audit chain: cannot verify it (diane did not sign in)");
+  const r = await get("/audit/verify", cookie);
+  if (r.status === 403) {
+    return fail(
+      "audit chain: cannot verify it (HTTP 403: Compliance is not allowed to read /audit/verify)",
+    );
+  }
+  if (r.status === 404)
+    return fail("audit chain: cannot verify it (HTTP 404: the API has no /audit/verify)");
+  if (r.status !== 200 || typeof r.body?.intact !== "boolean") {
+    return fail(`audit chain: ${statusText(r)}`);
+  }
+  if (r.body.intact) {
+    return pass(`audit chain intact (${Number(r.body.checked) || 0} entries checked)`);
+  }
+  const seq = Number.isInteger(r.body.firstBrokenSeq) ? r.body.firstBrokenSeq : "unknown";
+  const reason = CHAIN_REASON.test(String(r.body.problem ?? ""))
+    ? r.body.problem
+    : "reason withheld";
+  fail(`audit chain broken at entry ${seq}: ${reason}`);
+}
+
 async function checkSimulators(cookies) {
   const cookie = cookies.get("leo");
   if (!cookie) return fail("simulated services: cannot read them (leo did not sign in)");
@@ -306,6 +336,7 @@ async function main() {
   await checkProbes();
   const cookies = await checkAccounts();
   await checkSimulators(cookies);
+  await checkAuditChain(cookies);
   if (JOURNEY) await journey(cookies);
   else skip("journey: not run (add --journey to run one application end to end; it writes rows)");
   console.log(failed === 0 ? "smoke: every check passed" : `smoke: ${failed} check(s) failed`);

@@ -49,6 +49,7 @@ describe("the smoke script against the real API (SM-4)", () => {
     expect(r.stdout).toContain("✔ /health/ready is ready");
     expect(r.stdout.match(/^✔ \w+ \([A-Z_]+\) signs in and reads/gm)).toHaveLength(11);
     expect(r.stdout).toMatch(/✔ all \d+ simulated services are in OK mode/);
+    expect(r.stdout).toMatch(/✔ audit chain intact \(\d+ entries checked\)/);
     expect(r.stdout).toContain("smoke: every check passed");
     expect(r.code).toBe(0);
   }, 60_000);

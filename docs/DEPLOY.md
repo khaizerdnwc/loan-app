@@ -91,7 +91,7 @@ SMOKE_URL=http://localhost:8100/api SMOKE_API_URL=http://localhost:8101 \
 ```
 
 Expect `✔` on every line: the backoffice sign-in page, `/health` and `/health/ready`, all eleven
-test accounts and their landing reads, the simulated services in OK mode, and
+test accounts and their landing reads, the simulated services in OK mode, the audit chain intact, and
 `✔ journey: APP-… was approved, booked and disbursed`, then `smoke: every check passed` and exit
 0. A `✖` line names what failed. The journey writes one synthetic application to the rehearsal
 database; `docker compose down -v` removes it with everything else. Not a gate stage: the gate
@@ -110,7 +110,9 @@ Run the smoke check first (plain Node 22, from a checkout; no dependency):
 
 ```bash
 # Through the backoffice: its sign-in page, every test account signs in and reads its landing
-# list, every simulated service is in OK mode. Reads only (each sign-in is an audit entry).
+# list, every simulated service is in OK mode, and the audit log's hash chain is intact
+# (GET /audit/verify as Diane). Reads only: each sign-in is an audit entry; verifying the chain
+# writes nothing. A broken chain prints only the first broken entry's number and the API's reason.
 SMOKE_URL=https://<backoffice>/api SMOKE_CONFIRM=<backoffice host> node scripts/deploy/smoke.mjs
 
 # Also the API's health probes, from somewhere that can reach the API directly:
