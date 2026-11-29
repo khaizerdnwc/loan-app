@@ -1,8 +1,40 @@
 import type { CaseStatus, CaseSummary, Role } from "@loan/core";
-import { render, screen, within } from "@testing-library/react";
+import { ToastProvider } from "@loan/ui";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
+import { afterEach, vi } from "vitest";
+import QueuePage from "@/app/(staff)/queue/page";
 import { QueueBody, type StageFilter } from "@/components/queue-body";
+
+// The URL is the queue's state: replace() rewrites it, as the browser would.
+const { url, router } = vi.hoisted(() => {
+  const url = { search: "" };
+  return {
+    url,
+    router: {
+      push: () => {},
+      replace: (href: string) => {
+        url.search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
+      },
+    },
+  };
+});
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/queue",
+  useRouter: () => router,
+  useSearchParams: () => new URLSearchParams(url.search),
+}));
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({ id: "STF-PAOLO", fullName: "Paolo Tan", role: "LOAN_OFFICER" }),
+}));
+// The page shows the queue to a role with a work queue (`hasWorkQueue`): the loan officer has one.
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  url.search = "";
+});
 
 function summary(id: string, status: CaseStatus, patch: Partial<CaseSummary> = {}): CaseSummary {
   return {
@@ -145,5 +177,150 @@ describe("queue figures and the stage filter", () => {
     for (const li of within(list).getAllByRole("listitem")) {
       expect(li.className).not.toMatch(/max-w-/);
     }
+  });
+});
+
+/** The body with its own search state, as the page holds it in the URL. */
+function Searching({ items }: { items: CaseSummary[] }) {
+  const [stage, setStage] = useState<StageFilter>("ALL");
+  const [q, setQ] = useState("");
+  return (
+    <QueueBody
+      staffRole="LOAN_OFFICER"
+      items={items}
+      stage={stage}
+      onStage={setStage}
+      empty="Queue is clear."
+      search={{ value: q, onChange: setQ }}
+    />
+  );
+}
+
+describe("the queue's table toolbar (UX-8)", () => {
+  const box = () => screen.getByRole("searchbox", { name: "Search this list" });
+
+  it("narrows the table by reference or applicant name; the figures still count the queue", async () => {
+    render(<Searching items={officerQueue} />);
+    await userEvent.type(box(), "applicant 3");
+    expect(rows()).toEqual(["Applicant 3"]);
+    // Counts only, after a pause in typing; the query is never read back.
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("1 of 4 match"));
+    expect(screen.getByRole("status").textContent).not.toContain("applicant 3");
+    expect(figures()).toEqual(["In my queue4", "Draft1", "In review3"]);
+    await userEvent.clear(box());
+    await userEvent.type(box(), "app-2");
+    expect(rows()).toEqual(["Applicant 2"]);
+  });
+
+  it("a search matching nothing names it and offers Clear search, which brings the rows back", async () => {
+    render(<Searching items={officerQueue} />);
+    await userEvent.type(box(), "zzz");
+    expect(screen.getByText("No cases match 'zzz'")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(rows()).toHaveLength(4);
+    expect(box()).toHaveValue("");
+    // The Clear search button is gone with the message: focus goes back to the box.
+    expect(box()).toHaveFocus();
+  });
+
+  it("adds 'in this view' while the stage filter narrows the queue", async () => {
+    render(<Searching items={officerQueue} />);
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Filter by stage" })).getByRole("button", {
+        name: /^Draft/,
+      }),
+    );
+    await userEvent.type(box(), "zzz");
+    expect(screen.getByText("No cases match 'zzz' in this view")).toBeInTheDocument();
+  });
+
+  it("says it filters this queue, unlike the top bar's case search", () => {
+    render(<Searching items={officerQueue} />);
+    expect(box()).toHaveAttribute("placeholder", "Filter this queue by reference or name");
+    // The top bar's box (app-shell.tsx) reads "Reference or applicant name".
+    expect(box()).not.toHaveAttribute("placeholder", "Reference or applicant name");
+  });
+});
+
+describe("Work queue page: search and filters in the URL (UX-8)", () => {
+  const queue = [
+    summary("1", "REVIEW", { applicantName: "Nina Cruz", ownerId: "STF-PAOLO" }),
+    summary("2", "DRAFT", { applicantName: "Ramon Cruz", ownerId: "STF-PAOLO" }),
+    summary("3", "REVIEW", { applicantName: "Liza Ramos" }),
+  ];
+
+  function stubQueue() {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string) =>
+        u.includes("/sla/")
+          ? new Response("[]", { status: 200 })
+          : new Response(JSON.stringify({ items: queue }), { status: 200 }),
+      ),
+    );
+  }
+
+  const ui = () => (
+    <ToastProvider>
+      <QueuePage />
+    </ToastProvider>
+  );
+  const owner = (name: RegExp) =>
+    within(screen.getByRole("group", { name: "Filter by owner" })).getByRole("button", { name });
+
+  it("opens on the search and filters the URL names (a reload, or Back from a case)", async () => {
+    url.search = "?owner=mine&stage=REVIEW&q=nina";
+    stubQueue();
+    render(ui());
+    await screen.findByRole("table");
+    expect(rows()).toEqual(["Nina Cruz"]);
+    expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveValue("nina");
+    expect(owner(/^Mine/)).toHaveAttribute("aria-pressed", "true");
+    // The search filters on the page: no request carries it.
+    expect(vi.mocked(fetch).mock.calls.every((c) => !String(c[0]).includes("q="))).toBe(true);
+  });
+
+  it("offers no search box while the queue is empty", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (u: string) =>
+        u.includes("/sla/")
+          ? new Response("[]", { status: 200 })
+          : new Response(JSON.stringify({ items: [] }), { status: 200 }),
+      ),
+    );
+    render(ui());
+    expect(
+      await screen.findByText("Queue is clear: no referred cases or drafts."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox", { name: "Search this list" })).toBeNull();
+  });
+
+  it("writes the search beside the filters, and a filter change keeps the search", async () => {
+    url.search = "?stage=REVIEW";
+    stubQueue();
+    const replace = vi.spyOn(router, "replace");
+    const { rerender } = render(ui());
+    await screen.findByRole("table");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search this list" }), "cruz");
+    expect(replace).toHaveBeenLastCalledWith("/queue?stage=REVIEW&q=cruz", { scroll: false });
+    rerender(ui());
+    expect(rows()).toEqual(["Nina Cruz"]);
+    await userEvent.click(owner(/^Unassigned/));
+    expect(replace).toHaveBeenLastCalledWith("/queue?stage=REVIEW&q=cruz&owner=unassigned", {
+      scroll: false,
+    });
+  });
+
+  it("an unmatched search says so; Clear search drops only q from the URL", async () => {
+    url.search = "?owner=mine&q=zzz";
+    stubQueue();
+    const replace = vi.spyOn(router, "replace");
+    render(ui());
+    // The owner filter narrows the queue, so the message says "in this view".
+    expect(await screen.findByText("No cases match 'zzz' in this view")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(replace).toHaveBeenLastCalledWith("/queue?owner=mine", { scroll: false });
+    expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveFocus();
   });
 });

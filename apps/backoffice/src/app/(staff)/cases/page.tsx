@@ -16,6 +16,7 @@ import {
 import { CaseTable } from "@/components/case-table";
 import { LoadState } from "@/components/load-state";
 import { SlaUnavailable } from "@/components/sla";
+import { TableToolbar } from "@/components/table-toolbar";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 
@@ -110,13 +111,14 @@ function AllCases() {
                   </Button>
                 </div>
               )}
-              <div className="mb-4">
+              {/* The list's toolbar (UX-8); the search is the top bar's (UX-4). */}
+              <TableToolbar>
                 <CaseScopeFilter
                   items={matched}
                   value={scope}
                   onChange={(next) => go({ scope: next })}
                 />
-              </div>
+              </TableToolbar>
               <CaseTable
                 cases={matched.filter((c) => inScope(c.status, scope))}
                 empty={q ? `No cases match '${q}' in this view.` : EMPTY[scope]}

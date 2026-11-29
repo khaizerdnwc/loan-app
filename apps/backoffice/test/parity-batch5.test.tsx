@@ -235,6 +235,83 @@ describe("booking exceptions and reconciliation (rows 53–55)", () => {
     );
     expect(without).not.toHaveAttribute("data-clickable");
   });
+
+  describe("table toolbar (UX-8)", () => {
+    const other = {
+      ...exception,
+      caseId: "case-2",
+      caseReference: "APP-1002",
+      applicantName: "Joel Reyes",
+      idempotencyKey: "bk-2",
+    } as BookingExceptionView;
+
+    function stub() {
+      const fetchMock = vi.fn(async (u: string) =>
+        u.includes("/reconciliation/latest")
+          ? json({ run: null } satisfies LatestReconciliationView)
+          : json([exception, other]),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      return fetchMock;
+    }
+    const applicants = () =>
+      within(screen.getByRole("table", { name: "Booking exceptions" }))
+        .getAllByRole("row")
+        .slice(1)
+        .map((r) => within(r).getAllByRole("link")[0]?.textContent);
+
+    it("opens on the URL's search and filters on the page by applicant, case or booking key", async () => {
+      location.pathname = "/operations/exceptions";
+      url.search = "?q=bk-2";
+      const fetchMock = stub();
+      render(<BookingExceptionsPage />);
+      await screen.findByRole("table", { name: "Booking exceptions" });
+      expect(applicants()).toEqual(["Joel Reyes"]);
+      expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveValue("bk-2");
+      expect(fetchMock.mock.calls.every((c) => !String(c[0]).includes("q="))).toBe(true);
+    });
+
+    it("writes the search to the URL as it is typed", async () => {
+      location.pathname = "/operations/exceptions";
+      stub();
+      const replace = vi.spyOn(router, "replace");
+      const { rerender } = render(<BookingExceptionsPage />);
+      await screen.findByRole("table", { name: "Booking exceptions" });
+      await userEvent.type(screen.getByRole("searchbox", { name: "Search this list" }), "maria");
+      expect(replace).toHaveBeenLastCalledWith("/operations/exceptions?q=maria", {
+        scroll: false,
+      });
+      rerender(<BookingExceptionsPage />);
+      expect(applicants()).toEqual(["Maria Santos"]);
+    });
+
+    it("a search matching nothing names it and clears it", async () => {
+      location.pathname = "/operations/exceptions";
+      url.search = "?q=zzz";
+      stub();
+      const replace = vi.spyOn(router, "replace");
+      render(<BookingExceptionsPage />);
+      expect(await screen.findByText("No exceptions match 'zzz'")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+      expect(replace).toHaveBeenLastCalledWith("/operations/exceptions", { scroll: false });
+      expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveFocus();
+    });
+
+    it("offers no search box when there are no exceptions", async () => {
+      location.pathname = "/operations/exceptions";
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (u: string) =>
+          u.includes("/reconciliation/latest")
+            ? json({ run: null } satisfies LatestReconciliationView)
+            : json([]),
+        ),
+      );
+      render(<BookingExceptionsPage />);
+      expect(await screen.findByText("No exceptions")).toBeInTheDocument();
+      expect(screen.queryByRole("searchbox")).toBeNull();
+    });
+  });
 });
 
 describe("decision estimates as the shared facts block (row 60)", () => {
