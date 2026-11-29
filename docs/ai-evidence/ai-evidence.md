@@ -66,4 +66,5 @@ the stamp check is now run on its own with its exit status checked [run history,
 - `docs/ASSUMPTIONS.md` marks every answer the materials left open as "ours". Two calls are
   left to the bank: withholding AML records from the access file awaits the DPO and legal
   team, and data retention is only a proposal (ADR 0023).
-- A user correction becomes a lesson. [CHECK] Add one concrete correction of your own.
+- User corrections become tests or lessons: returning a case now clears its escalation, at
+  the author's direction (criterion R-8, `08d1beb`).
