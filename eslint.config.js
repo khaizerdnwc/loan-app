@@ -77,6 +77,7 @@ export default tseslint.config(
       "house/no-reason-code-literal": "error",
       "house/no-engine-version-literal": "error",
       "house/percent-through-formatter": "error",
+      "house/no-mixed-breakpoint-units": "error",
       // eslint-plugin-security: the generic Node security checks.
       "security/detect-eval-with-expression": "error",
       "security/detect-child-process": "error",

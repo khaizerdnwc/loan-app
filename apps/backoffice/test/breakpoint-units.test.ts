@@ -46,7 +46,12 @@ describe("no class string mixes rem and px breakpoints", () => {
   });
 
   it("holds in apps/backoffice/src and packages/ui/src", () => {
-    const offenders = DIRS.flatMap(files).flatMap((path) =>
+    const sources = DIRS.flatMap(files);
+    // A wrong path would find nothing and pass vacuously.
+    expect(sources.length).toBeGreaterThan(50);
+    // The Dashboard grid that bit us is among them.
+    expect(sources).toContain(join(ROOT, "apps/backoffice/src/components/dashboard/dashboard.tsx"));
+    const offenders = sources.flatMap((path) =>
       mixedBreakpoints(readFileSync(path, "utf8")).map((s) => `${relative(ROOT, path)}: "${s}"`),
     );
     expect(offenders).toEqual([]);

@@ -187,7 +187,8 @@ export function RelatedPartyView({ report: r }: { report: RelatedPartyReport }) 
   const outside = r.approvedOutsideDelegation;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
+      {/* Peso figures: four across only from 1440px (R6 walk), px-only breakpoints. */}
+      <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-3 min-[1440px]:grid-cols-4">
         <StatCard
           label="Related-party applications"
           value={formatNumber(r.applications)}

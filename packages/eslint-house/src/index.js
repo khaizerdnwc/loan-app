@@ -43,6 +43,7 @@
  *   - no-engine-version-literal          : screens never key on rule-set/scorecard versions; use the decision view
  *   - no-reason-code-literal             : screens never branch on reason codes ("R10"); use the API's view
  *   - percent-through-formatter          : percentages through formatRatioPercent/formatPercent, never `${n}%`
+ *   - no-mixed-breakpoint-units          : one breakpoint unit per element, never sm:… beside min-[…px]:
  */
 import { sourceHash } from "./_source-hash.js";
 import moneyColumnNumeric from "./rules/money-column-numeric.js";
@@ -58,6 +59,7 @@ import noEngineVersionLiteral from "./rules/no-engine-version-literal.js";
 import noErrorNameBranching from "./rules/no-error-name-branching.js";
 import noFloatMoney from "./rules/no-float-money.js";
 import noMathRandomInServer from "./rules/no-math-random-in-server.js";
+import noMixedBreakpointUnits from "./rules/no-mixed-breakpoint-units.js";
 import noMoneyParseInController from "./rules/no-money-parse-in-controller.js";
 import noProcessEnvOutsideConfig from "./rules/no-process-env-outside-config.js";
 import noProviderCallInTransaction from "./rules/no-provider-call-in-transaction.js";
@@ -116,5 +118,6 @@ export default {
     "no-reason-code-literal": noReasonCodeLiteral,
     "no-engine-version-literal": noEngineVersionLiteral,
     "percent-through-formatter": percentThroughFormatter,
+    "no-mixed-breakpoint-units": noMixedBreakpointUnits,
   },
 };

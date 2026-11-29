@@ -14,6 +14,7 @@ import noDatasourceOutsideRepository from "../src/rules/no-datasource-outside-re
 import noEngineVersionLiteral from "../src/rules/no-engine-version-literal.js";
 import noFloatMoney from "../src/rules/no-float-money.js";
 import noMathRandomInServer from "../src/rules/no-math-random-in-server.js";
+import noMixedBreakpointUnits from "../src/rules/no-mixed-breakpoint-units.js";
 import noMoneyParseInController from "../src/rules/no-money-parse-in-controller.js";
 import noProcessEnvOutsideConfig from "../src/rules/no-process-env-outside-config.js";
 import noProviderCallInTransaction from "../src/rules/no-provider-call-in-transaction.js";
@@ -1242,6 +1243,124 @@ ruleTester.run("percent-through-formatter", asRule(percentThroughFormatter), {
       filename: WEB,
       code: "const C = ({ n }) => <StatCard value={`${n}%`} />;",
       errors: [{ messageId: "handMade" }],
+    },
+    // Spaces between the figure and the sign.
+    { filename: WEB, code: "const v = `${n} %`;", errors: [{ messageId: "handMade" }] },
+    {
+      filename: WEB,
+      code: "const v = `${n} % of all`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    // A "%" string expression straight after another expression.
+    {
+      filename: WEB,
+      code: 'const C = ({ n }) => <p>{n}{"%"}</p>;',
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const C = ({ n }) => <p>{n}{`% approved`}</p>;",
+      errors: [{ messageId: "handMade" }],
+    },
+    // A property that is not style-shaped is a figure, even in an object.
+    { filename: WEB, code: "const row = { label: `${n}%` };", errors: [{ messageId: "handMade" }] },
+  ],
+});
+
+ruleTester.run("percent-through-formatter (CSS branches)", asRule(percentThroughFormatter), {
+  valid: [
+    // The `class` attribute, like className.
+    { filename: WEB, code: "const B = ({ w }) => <span class={`w-[${w}%]`} />;" },
+    // Concatenation inside CSS (a BinaryExpression in a style or className).
+    { filename: WEB, code: "const B = ({ w }) => <span style={{ width: w + '%' }} />;" },
+    { filename: WEB, code: "const B = ({ w }) => <span className={'w-[' + w + '%]'} />;" },
+    // A style object built outside JSX: style-shaped keys are CSS.
+    {
+      filename: WEB,
+      code:
+        "const s = { width: `${w}%`, height: `${h}%`, left: `${l}%`, right: w + '%', " +
+        "top: `${t}%`, bottom: `${b}%`, insetInlineStart: `${i}%`, flexBasis: `${f}%`, " +
+        "maxWidth: `${a}%`, minWidth: `${a}%`, maxHeight: `${a}%`, minHeight: `${a}%` };",
+    },
+    { filename: WEB, code: "const s = { 'width': `${w} %` };" },
+    // Something other than a "%" after an expression in JSX, or a "%" after no expression.
+    { filename: WEB, code: "const C = ({ n }) => <p>{n}{' cases'}</p>;" },
+    { filename: WEB, code: "const C = ({ n }) => <p>{'%'} of {n}</p>;" },
+  ],
+  invalid: [
+    // A computed key is not known to be a style key.
+    { filename: WEB, code: "const s = { [k]: `${w}%` };", errors: [{ messageId: "handMade" }] },
+    // A percent outside the class attribute on the same element is still a figure.
+    {
+      filename: WEB,
+      code: "const B = ({ w }) => <span class=\"x\" title={w + '%'} />;",
+      errors: [{ messageId: "handMade" }],
+    },
+  ],
+});
+
+const MIXED = 'const C = () => <div className="sm:grid-cols-2 min-[1100px]:grid-cols-4" />;';
+
+ruleTester.run("no-mixed-breakpoint-units", asRule(noMixedBreakpointUnits), {
+  valid: [
+    // px-only and named-only.
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="grid min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4" />;',
+    },
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="grid sm:grid-cols-2 lg:grid-cols-4" />;',
+    },
+    {
+      filename: WEB,
+      code: 'const C = ({ x }) => <div className={cn("max-sm:hidden", x && "lg:flex")} />;',
+    },
+    // A px width utility is not a breakpoint variant.
+    { filename: WEB, code: 'const C = () => <div className="max-w-[1100px] sm:p-2" />;' },
+    // An arbitrary variant that is not a breakpoint.
+    { filename: WEB, code: 'const C = () => <div className="data-[open]:flex md:p-2" />;' },
+    // Outside the gate (apps/api/src), and in a test file.
+    { filename: at("apps/api/src/reports/report-card.tsx"), code: MIXED },
+    { filename: at("apps/backoffice/test/x.test.tsx"), code: MIXED },
+  ],
+  invalid: [
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="grid sm:grid-cols-2 min-[1100px]:grid-cols-4" />;',
+      errors: [
+        {
+          messageId: "mixed",
+          data: { named: "sm:grid-cols-2", arbitrary: "min-[1100px]:grid-cols-4" },
+        },
+      ],
+    },
+    {
+      filename: WEB,
+      code: 'const C = () => <div className={cn("grid sm:grid-cols-2", "min-[1100px]:grid-cols-4")} />;',
+      errors: [{ messageId: "mixed" }],
+    },
+    {
+      filename: WEB,
+      code: 'const C = ({ x }) => <div className={x ? "max-sm:hidden" : "min-[860px]:flex"} />;',
+      errors: [{ messageId: "mixed" }],
+    },
+    {
+      filename: WEB,
+      code: 'const c = cn("md:p-2", "max-[700px]:p-1");',
+      errors: [{ messageId: "mixed" }],
+    },
+    // A template part with a nested cn(): reported once, on the attribute.
+    {
+      filename: WEB,
+      code: 'const C = ({ x }) => <div className={`lg:flex ${cn("min-[900px]:grid", x)}`} />;',
+      errors: [{ messageId: "mixed" }],
+    },
+    // Stacked variants, the `class` attribute, and packages/ui.
+    {
+      filename: at("packages/ui/src/components/card.tsx"),
+      code: 'const C = () => <div class="hover:md:p-2 max-[700px]:hover:p-1" />;',
+      errors: [{ messageId: "mixed" }],
     },
   ],
 });

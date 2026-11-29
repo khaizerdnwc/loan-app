@@ -126,6 +126,54 @@ describe("UX-1: shared parts render from tokens only", () => {
     expect(screen.getByText("Past SLA")).toBeInTheDocument();
   });
 
+  it("a long StatCard figure shrinks one type step so it stays inside the card (R6)", () => {
+    // jsdom cannot measure overflow: assert the class choice.
+    const { rerender } = render(<StatCard label="Approved" value="4" />);
+    const figure = () => screen.getByText(/^(4|60\.0%|₱.*|Not computed)$/);
+    expect(figure()).toHaveClass("text-stat");
+    expect(figure()).not.toHaveClass("text-lg");
+    rerender(<StatCard label="Rate" value="60.0%" />);
+    expect(figure()).toHaveClass("text-stat");
+    // A peso amount (six and seven digits) and words are set at text-lg.
+    for (const value of ["₱390,000.00", "₱1,234,567.00", "Not computed"]) {
+      rerender(<StatCard label="Disbursed amount" value={value} icon="book" />);
+      expect(figure()).toHaveClass("text-lg");
+      expect(figure()).not.toHaveClass("text-stat");
+      // The text column may shrink inside the flex row (min-w-0), and takes the rest of it.
+      expect(figure().parentElement).toHaveClass("min-w-0", "flex-1");
+    }
+  });
+
+  it("chart labels wrap at word boundaries only, and the donut legend never gets a zero-width column (R6)", () => {
+    const { container } = render(
+      <>
+        <DonutChart
+          label="Decisions by outcome"
+          data={[
+            { label: "Auto-approve", value: 3, tone: "ok" },
+            { label: "Refer", value: 2, tone: "gold" },
+          ]}
+        />
+        <MiniBars
+          label="Applications by stage reached"
+          data={[
+            { label: "Submitted", value: 5 },
+            { label: "Approved", value: 4 },
+          ]}
+        />
+      </>,
+    );
+    // The legend keeps a 12rem minimum beside the ring; the wrapping figure puts it below.
+    const legend = container.querySelector('[data-chart="donut"] figcaption');
+    expect(legend).toHaveClass("min-w-48");
+    expect(legend).not.toHaveClass("min-w-0");
+    expect(container.querySelector('[data-chart="donut"]')).toHaveClass("flex-wrap");
+    for (const name of ["Auto-approve", "Refer", "Submitted", "Approved"]) {
+      const label = screen.getByText(name);
+      expect(label.className).not.toMatch(/break-all|break-words|wrap-anywhere|wrap-break-word/);
+    }
+  });
+
   it("charts paint with token classes, never raw or named colours", () => {
     const { container } = render(
       <>
