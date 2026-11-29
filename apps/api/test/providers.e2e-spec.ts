@@ -263,7 +263,13 @@ describe("PR-3 circuit breaker: after five failed calls the bureau is not called
       expect(c.status).toBe("REVIEW");
     }
     const open = (await usage()).services.find((s) => s.service === "CREDIT_BUREAU");
-    expect(open?.circuit).toMatchObject({ state: "OPEN", consecutiveFailures: 5 });
+    // The window is measured on the breakers' clock: it ends 300 ms (support/env.ts) after the
+    // fifth failure, at the frozen time.
+    expect(open?.circuit).toEqual({
+      state: "OPEN",
+      consecutiveFailures: 5,
+      openUntil: new Date(now + 300).toISOString(),
+    });
 
     const refused = await submitCase(h, { applicantId: "APL-MARIA" });
     expect(refused.status).toBe("REVIEW");
