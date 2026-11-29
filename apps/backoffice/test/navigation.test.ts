@@ -1,16 +1,31 @@
 import type { Role } from "@loan/core";
-import { breadcrumbFor, landingFor, navFor, pageIconFor } from "@/lib/navigation";
+import { breadcrumbFor, hasWorkQueue, landingFor, navFor, pageIconFor } from "@/lib/navigation";
 
 describe("where each role lands and what its sidebar offers", () => {
-  it.each([
-    ["LOAN_OFFICER", "/queue"],
-    ["APPROVER", "/queue"],
-    ["LOAN_OPERATIONS", "/queue"],
-    ["LOAN_OPERATIONS_SUPERVISOR", "/queue"],
-    ["COMPLIANCE", "/cases"],
-    ["ADMIN", "/simulation"],
-  ] as [Role, string][])("%s lands on %s", (role, path) => {
-    expect(landingFor(role)).toBe(path);
+  const ROLES: Role[] = [
+    "LOAN_OFFICER",
+    "APPROVER",
+    "LOAN_OPERATIONS",
+    "LOAN_OPERATIONS_SUPERVISOR",
+    "COMPLIANCE",
+    "ADMIN",
+  ];
+
+  it.each(ROLES)("%s lands on the Dashboard, its first nav item (UX-7)", (role) => {
+    expect(landingFor(role)).toBe("/dashboard");
+    const first = navFor(role)[0];
+    expect(first?.heading).toBe("My work");
+    expect(first?.items[0]).toEqual({ href: "/dashboard", label: "Dashboard", icon: "grid" });
+    expect(breadcrumbFor(role, "/dashboard")).toEqual({ section: "My work", page: "Dashboard" });
+  });
+
+  it("only the four queue roles have a work queue (compliance and admin do not)", () => {
+    expect(ROLES.filter(hasWorkQueue)).toEqual([
+      "LOAN_OFFICER",
+      "APPROVER",
+      "LOAN_OPERATIONS",
+      "LOAN_OPERATIONS_SUPERVISOR",
+    ]);
   });
 
   const hrefs = (role: Role) => navFor(role).flatMap((g) => g.items.map((i) => i.href));
@@ -26,6 +41,7 @@ describe("where each role lands and what its sidebar offers", () => {
 
   it("admin has no case screens and compliance has no queue", () => {
     expect(hrefs("ADMIN")).toEqual([
+      "/dashboard",
       "/notifications",
       "/audit",
       "/compliance/segregation",
@@ -41,6 +57,7 @@ describe("where each role lands and what its sidebar offers", () => {
       "/calendar",
     ]);
     expect(hrefs("COMPLIANCE")).toEqual([
+      "/dashboard",
       "/cases",
       "/intake",
       "/notifications",
@@ -128,6 +145,8 @@ describe("where each role lands and what its sidebar offers", () => {
 
 describe("breadcrumb and page icons", () => {
   it.each([
+    ["LOAN_OFFICER", "/dashboard", "My work", "Dashboard", "grid"],
+    ["ADMIN", "/dashboard", "My work", "Dashboard", "grid"],
     ["LOAN_OFFICER", "/queue", "My work", "Work queue", "inbox"],
     ["LOAN_OFFICER", "/cases/new", "My work", "New application", "plus"],
     ["LOAN_OFFICER", "/eligibility", "My work", "Eligibility pre-check", "check"],

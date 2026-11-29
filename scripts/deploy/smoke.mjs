@@ -111,7 +111,10 @@ const JOURNEY_APPLICANTS = [
   "APL-ROSA",
 ];
 
-/** The test accounts (docs/TEST-ACCOUNTS.md), their role, and the read their role lands on. */
+/**
+ * The test accounts (docs/TEST-ACCOUNTS.md), their role, and one read the page their role
+ * lands on sends (the Dashboard, for every role since the UI refresh: ADR 0024, UX-7).
+ */
 const ACCOUNTS = [
   { username: "paolo", role: "LOAN_OFFICER", read: "/cases?view=queue" },
   { username: "joy", role: "LOAN_OFFICER", read: "/cases?view=queue" },

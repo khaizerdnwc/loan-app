@@ -45,6 +45,20 @@ const ROLE: Record<Persona, Role> = {
 };
 
 /**
+ * Where a role does its work: its queue, or All applications (compliance) and Simulated
+ * services (the administrator), which have none. Every role lands on the Dashboard (ADR 0024,
+ * UX-7); `signIn` then opens this screen, so the journeys start where they always have.
+ */
+const WORK_HOME: Record<Role, string> = {
+  LOAN_OFFICER: "/queue",
+  APPROVER: "/queue",
+  LOAN_OPERATIONS: "/queue",
+  LOAN_OPERATIONS_SUPERVISOR: "/queue",
+  COMPLIANCE: "/cases",
+  ADMIN: "/simulation",
+};
+
+/**
  * Each persona's session cookie after its first sign-in in this worker. The API allows 60
  * sign-ins a minute per address (SIGN_IN_LIMITS.perSource), and the whole suite runs from one
  * address, so journeys reuse a persona's session instead of signing in again each time.
@@ -57,7 +71,10 @@ export function forgetSession(persona: Persona): void {
   sessions.delete(persona);
 }
 
-/** Sign in through the sign-in form, every time; waits for the landing screen. */
+/**
+ * Sign in through the sign-in form, every time; waits for the landing screen (the Dashboard,
+ * for every role: UX-7) and stays there.
+ */
 export async function signInWithForm(page: Page, persona: Persona): Promise<void> {
   await page.context().clearCookies();
   await page.goto("/sign-in");
@@ -65,12 +82,14 @@ export async function signInWithForm(page: Page, persona: Persona): Promise<void
   await page.getByLabel("Password", { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/sign-in/);
+  await expect(page).toHaveURL(new RegExp(`${landingFor(ROLE[persona])}$`));
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
   sessions.set(persona, await page.context().cookies());
 }
 
 /**
- * Be signed in as a persona on its landing screen: the first time through the form, then by
+ * Be signed in as a persona on its work screen (WORK_HOME: the queue, All applications or
+ * Simulated services), not the Dashboard it lands on: the first time through the form, then by
  * putting that session's cookie back in the browser (no new sign-in). A session the API no
  * longer accepts falls back to the form.
  */
@@ -78,11 +97,13 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
   const cached = sessions.get(persona);
   if (!cached) {
     await signInWithForm(page, persona);
+    await page.goto(WORK_HOME[ROLE[persona]]);
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
     return;
   }
   await page.context().clearCookies();
   await page.context().addCookies(cached);
-  await page.goto(landingFor(ROLE[persona]));
+  await page.goto(WORK_HOME[ROLE[persona]]);
   const signOut = page.getByRole("button", { name: "Sign out" });
   const ok = await signOut
     .waitFor({ state: "visible", timeout: 10_000 })
@@ -91,6 +112,8 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
   if (!ok) {
     sessions.delete(persona);
     await signInWithForm(page, persona);
+    await page.goto(WORK_HOME[ROLE[persona]]);
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
     return;
   }
   await expect(page.getByText(PERSONA[persona]).first()).toBeVisible();
