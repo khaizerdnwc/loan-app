@@ -7,12 +7,14 @@ import {
   type SimulationServiceView,
   type StaffNotificationList,
 } from "@loan/core";
-import { Avatar, buttonClass, cn, Icon, type IconName, useToast } from "@loan/ui";
+import { Avatar, Button, buttonClass, cn, Icon, type IconName, Input, useToast } from "@loan/ui";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   createContext,
+  type FormEvent,
   type ReactNode,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -52,11 +54,14 @@ export function useShellCrumb(label: string | null): void {
 }
 
 /**
- * The prototype's shell: a dark 252px sidebar with grouped, iconed navigation and the
- * signed-in persona with sign-out at its foot (a drawer under 860px); a white sticky top bar
- * with the "Section / Page" breadcrumb (on a case, "Section / All applications / reference") and a role chip; and a warning banner while any
- * simulated service is not answering normally. The queue count and the banner refresh
- * on every navigation, so a mode switch or a completed action shows without a reload.
+ * The ADR 0024 shell: a light sidebar with the brand, grouped, iconed navigation (the active
+ * item a dark pill, count badges above zero) and the signed-in persona with a visible
+ * "Sign out" at its foot (a drawer under 860px); a sticky top bar with a greeting (text, not a
+ * heading), the case search, a bell with the unread count and a user chip with name and role;
+ * the "Section / Page" breadcrumb beneath it (on a case, "Section / All applications /
+ * reference"); and a warning banner while any simulated service is not answering normally.
+ * The queue count, the bell and the banner refresh on every navigation, so a mode switch or a
+ * completed action shows without a reload.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const me = useSession();
@@ -113,7 +118,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     if (!drawerOpen) return;
-    drawerRef.current?.querySelector<HTMLElement>("a, button")?.focus();
+    // The first navigation link (the brand above it is not focusable).
+    drawerRef.current?.querySelector<HTMLElement>("nav a")?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeDrawer();
     };
@@ -152,42 +158,48 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   const detailParent = parentOf();
 
+  // The badges sit on the light sidebar, or on the dark active pill: ink-900 on gold-500 is
+  // 5.8:1 either way (the figure is text; the unread one's sr-only " unread" names it).
+  const BADGE =
+    "grid h-5.5 min-w-5.5 place-items-center rounded-full bg-gold-500 px-1.5 text-2xs font-extrabold text-ink-900 tabular-nums";
   const nav = (
-    <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
+    <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
       {groups.map((group) => (
         <div key={group.heading}>
-          <p className="px-2 text-2xs font-bold tracking-widest text-mist-400 uppercase">
+          <p className="px-3 text-2xs font-bold tracking-widest text-mist-500 uppercase">
             {group.heading}
           </p>
-          <ul className="mt-1.5 flex flex-col gap-0.5">
+          <ul className="mt-1.5 flex flex-col gap-1.5">
             {group.items.map((item) => {
               const active = isActive(item, pathname);
               return (
                 <li key={item.href}>
+                  {/* The active item is a dark pill; the gold-700 focus ring keeps its 2px
+                      offset, so it shows on the white sidebar around the pill. The items sit
+                      gap-1.5 (5.25px) apart, more than the ring's 4px (offset plus width), so a
+                      focused item's ring never draws over a neighbouring pill. */}
                   <Link
                     href={item.href}
                     onClick={() => setDrawerOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-nav px-2.5 py-2 text-sm",
+                      "flex items-center gap-3 rounded-full px-3 py-2 text-sm",
                       active
-                        ? "bg-ink-700 font-semibold text-white"
-                        : "font-medium text-mist-200 hover:bg-ink-700/60 hover:text-white",
+                        ? "bg-ink-800 font-semibold text-white"
+                        : "font-medium text-mist-600 hover:bg-mist-100 hover:text-ink-900",
                     )}
                   >
-                    <Icon name={item.icon} className="size-5 text-mist-300" />
+                    <Icon
+                      name={item.icon}
+                      className={cn("size-5", active ? "text-white" : "text-mist-500")}
+                    />
                     <span className="min-w-0 flex-1">{item.label}</span>
-                    {/* The prototype shows a count only when there is something to do. */}
+                    {/* A count only when there is something to do. */}
                     {item.count && queue.data && queue.data.items.length > 0 && (
-                      <span className="grid h-5.5 min-w-5.5 place-items-center rounded-full bg-gold-500 px-1.5 text-2xs font-extrabold text-ink-900 tabular-nums">
-                        {queue.data.items.length}
-                      </span>
+                      <span className={BADGE}>{queue.data.items.length}</span>
                     )}
                     {item.unread && unread > 0 && (
-                      <span
-                        data-testid="unread-badge"
-                        className="grid h-5.5 min-w-5.5 place-items-center rounded-full bg-gold-500 px-1.5 text-2xs font-extrabold text-ink-900 tabular-nums"
-                      >
+                      <span data-testid="unread-badge" className={BADGE}>
                         {unread}
                         <span className="sr-only"> unread</span>
                       </span>
@@ -202,41 +214,50 @@ export function AppShell({ children }: { children: ReactNode }) {
     </nav>
   );
 
+  const canSearch = me.role !== "ADMIN";
+  const firstName = me.fullName.trim().split(" ")[0] || me.fullName;
+  // The bell's name carries the count, and never equals the nav link's "Notifications"
+  // (the browser journeys find that link by its name, unscoped).
+  const bellName = alerts.data ? `Alerts, ${unread} unread` : "Alerts";
+
   return (
-    <div className="min-h-screen min-[860px]:pl-[252px]">
+    <div className="min-h-screen min-[860px]:pl-sidebar">
       <aside
         ref={drawerRef}
         inert={narrow && !drawerOpen}
-        data-surface="dark"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[252px] flex-col bg-ink-800 transition-transform",
+          "fixed inset-y-0 left-0 z-40 flex w-sidebar flex-col border-r border-line bg-surface transition-transform",
           drawerOpen ? "translate-x-0" : "-translate-x-full min-[860px]:translate-x-0",
         )}
       >
-        <div className="border-b border-ink-700 px-6 py-5">
-          <p className="text-base font-extrabold text-white">Lending Ops</p>
-          <p className="text-xs text-mist-400">WhiteBank Lending</p>
+        <div className="flex items-center gap-3 px-5 pt-5 pb-2">
+          <span
+            aria-hidden="true"
+            className="grid size-9 place-items-center rounded-btn bg-ink-800 text-white"
+          >
+            <Icon name="book" className="size-4" />
+          </span>
+          <div>
+            <p className="text-base font-extrabold text-ink-900">Lending Ops</p>
+            <p className="text-xs text-mist-500">WhiteBank Lending</p>
+          </div>
         </div>
         {nav}
-        <div className="mx-3 flex items-center gap-2.5 border-t border-ink-700 px-1.5 py-3">
-          <Avatar name={me.fullName} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-white">{me.fullName}</p>
-            <p className="truncate text-xs text-mist-400">{ROLE_LABEL[me.role]}</p>
+        <div className="mx-3 border-t border-line-soft px-1 pt-3 pb-4">
+          <div className="flex items-center gap-2.5">
+            <Avatar name={me.fullName} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-ink-900">{me.fullName}</p>
+              <p className="truncate text-xs text-mist-500">{ROLE_LABEL[me.role]}</p>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={signOut}
-            aria-label="Sign out"
-            title="Sign out"
-            className="rounded-tile p-1.5 text-mist-300 hover:bg-ink-700 hover:text-white"
-          >
-            <Icon name="signOut" />
-          </button>
+          {/* Visible, never in a closed menu: every browser journey waits for it. */}
+          <Button size="sm" onClick={signOut} className="mt-3 w-full">
+            <Icon name="signOut" className="size-4" />
+            Sign out
+          </Button>
+          <p className="mt-3 text-2xs text-mist-500">MVP · synthetic data · simulated services</p>
         </div>
-        <p className="px-5 pt-1 pb-4 text-2xs text-mist-400">
-          MVP · synthetic data · simulated services
-        </p>
       </aside>
       {drawerOpen && (
         <button
@@ -247,59 +268,56 @@ export function AppShell({ children }: { children: ReactNode }) {
         />
       )}
 
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-white px-4 py-3 min-[860px]:px-6">
+      {/* The top bar (the banner landmark). It must never hold an h1: the browser journeys
+          find a page's own header as "the <header> holding an h1", so the greeting is text. */}
+      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-3 min-[860px]:px-8">
         <button
           ref={menuRef}
           type="button"
-          className="grid size-10 place-items-center rounded-nav border border-line bg-white text-ink-700 hover:bg-mist-050 min-[860px]:hidden"
+          className="grid size-10 shrink-0 place-items-center rounded-nav border border-line bg-surface text-ink-700 hover:bg-mist-050 min-[860px]:hidden"
           onClick={() => setDrawerOpen(true)}
           aria-expanded={drawerOpen}
           aria-label="Menu"
         >
           <Icon name="menu" />
         </button>
-        <nav
-          aria-label="Breadcrumb"
-          className="hidden items-center gap-2 text-sm whitespace-nowrap text-mist-500 min-[860px]:flex"
-        >
-          {detailParent ? (
-            <>
-              <span>{detailParent.heading}</span>
-              <span aria-hidden="true" className="text-mist-300">
-                /
-              </span>
-              <Link href={detailParent.href} className="hover:text-ink-900">
-                {detailParent.label}
-              </Link>
-              <span aria-hidden="true" className="text-mist-300">
-                /
-              </span>
-              <span aria-current="page" className="font-bold text-ink-900">
-                {detailCrumb ?? (detailParent.href === "/cases" ? crumb.page : "Details")}
-              </span>
-            </>
-          ) : (
-            <>
-              <span>{crumb.section}</span>
-              <span aria-hidden="true" className="text-mist-300">
-                /
-              </span>
-              <span aria-current="page" className="font-bold text-ink-900">
-                {crumb.page}
-              </span>
-            </>
-          )}
-        </nav>
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="hidden min-w-0 shrink-0 min-[1100px]:block">
+          <p className="text-lg font-extrabold text-ink-900">Hello, {firstName}</p>
+          <p className="text-xs text-mist-500">Welcome back to WhiteBank Lending.</p>
+        </div>
+        {canSearch && <CaseSearch />}
+        <div className="ml-auto flex shrink-0 items-center gap-2.5">
           {me.role === "ADMIN" && !pathname.startsWith("/simulation") && (
             <Link href="/simulation" className={buttonClass("primary")}>
               <Icon name="sliders" className="size-4" />
               Run simulation
             </Link>
           )}
-          <div className="flex items-center gap-2 rounded-full border border-line bg-white py-1 pr-3 pl-1">
-            <Avatar name={me.fullName} className="rounded-full" />
-            <span className="text-sm font-semibold text-ink-900">{ROLE_LABEL[me.role]}</span>
+          <Link
+            href="/notifications"
+            aria-label={bellName}
+            className="relative grid size-10 place-items-center rounded-full border border-line bg-surface text-ink-700 hover:bg-mist-050"
+          >
+            <Icon name="bell" className="size-5" />
+            {unread > 0 && (
+              <span
+                aria-hidden="true"
+                data-testid="bell-count"
+                className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-gold-500 px-1 text-2xs font-extrabold text-ink-900 tabular-nums"
+              >
+                {unread}
+              </span>
+            )}
+          </Link>
+          <div
+            data-testid="user-chip"
+            className="flex items-center gap-2.5 rounded-full border border-line bg-surface p-1 min-[860px]:pr-4"
+          >
+            <Avatar name={me.fullName} className="size-8 rounded-full" />
+            <div className="hidden min-[860px]:block">
+              <p className="text-sm font-bold text-ink-900">{me.fullName}</p>
+              <p className="text-xs text-mist-500">{ROLE_LABEL[me.role]}</p>
+            </div>
           </div>
         </div>
       </header>
@@ -315,14 +333,124 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
 
-      <main className="px-4 py-7 min-[860px]:px-8">
-        <ShellRefresh.Provider value={refresh}>
-          <ShellCrumb.Provider value={setDetailCrumb}>
-            <FeaturesContext.Provider value={features.data}>{children}</FeaturesContext.Provider>
-          </ShellCrumb.Provider>
-        </ShellRefresh.Provider>
+      <main className="px-4 py-6 min-[860px]:px-8">
+        <div className="mx-auto max-w-page">
+          {/* Beneath the top bar; under 860px the case header carries the reference instead. */}
+          <nav
+            aria-label="Breadcrumb"
+            className="mb-5 hidden items-center gap-2 text-sm whitespace-nowrap text-mist-500 min-[860px]:flex"
+          >
+            {detailParent ? (
+              <>
+                <span>{detailParent.heading}</span>
+                <span aria-hidden="true" className="text-mist-400">
+                  /
+                </span>
+                <Link href={detailParent.href} className="hover:text-ink-900">
+                  {detailParent.label}
+                </Link>
+                <span aria-hidden="true" className="text-mist-400">
+                  /
+                </span>
+                <span aria-current="page" className="font-bold text-ink-900">
+                  {detailCrumb ?? (detailParent.href === "/cases" ? crumb.page : "Details")}
+                </span>
+              </>
+            ) : (
+              <>
+                <span>{crumb.section}</span>
+                <span aria-hidden="true" className="text-mist-400">
+                  /
+                </span>
+                <span aria-current="page" className="font-bold text-ink-900">
+                  {crumb.page}
+                </span>
+              </>
+            )}
+          </nav>
+          <ShellRefresh.Provider value={refresh}>
+            <ShellCrumb.Provider value={setDetailCrumb}>
+              <FeaturesContext.Provider value={features.data}>{children}</FeaturesContext.Provider>
+            </ShellCrumb.Provider>
+          </ShellRefresh.Provider>
+        </div>
       </main>
     </div>
+  );
+}
+
+/**
+ * The top bar's case search (UX-4): a labelled search box that opens All applications with
+ * `?q=`, where the list is filtered on the page (the API takes no `q`). On All applications
+ * it keeps the filters already in the URL (U-5). Not offered to the administrator, the one
+ * role that cannot read cases.
+ */
+function CaseSearch() {
+  // useSearchParams needs a Suspense boundary in a statically rendered page; until the URL is
+  // read, the box shows empty.
+  return (
+    <Suspense fallback={<CaseSearchForm search="" />}>
+      <CaseSearchFromUrl />
+    </Suspense>
+  );
+}
+
+function CaseSearchFromUrl() {
+  return <CaseSearchForm search={useSearchParams().toString()} />;
+}
+
+/**
+ * The box follows the URL: on All applications it shows `?q=` (after a reload, Back or Clear
+ * search too); on any other route it is empty.
+ */
+function CaseSearchForm({ search }: { search: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const onCases = pathname === "/cases";
+  const urlQ = onCases ? (new URLSearchParams(search).get("q") ?? "") : "";
+  const [text, setText] = useState(urlQ);
+  // Re-sync when the route or its q changes (state adjusted during render, not in an effect).
+  const key = `${pathname}?${urlQ}`;
+  const [synced, setSynced] = useState(key);
+  if (synced !== key) {
+    setSynced(key);
+    setText(urlQ);
+  }
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const params = new URLSearchParams(onCases ? search : "");
+    const q = text.trim();
+    if (q) params.set("q", q);
+    else params.delete("q");
+    const query = params.toString();
+    router.push(query ? `/cases?${query}` : "/cases");
+  }
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: the <search> element has no role mapping in aria-query (testing-library) yet; a form with role="search" is the same landmark
+    <form
+      role="search"
+      aria-label="Case search"
+      onSubmit={submit}
+      className="flex max-w-md min-w-0 flex-1 items-center gap-2"
+    >
+      <label htmlFor="case-search" className="sr-only">
+        Search applications
+      </label>
+      <div className="min-w-0 flex-1">
+        <Input
+          id="case-search"
+          type="search"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Reference or applicant name"
+          autoComplete="off"
+        />
+      </div>
+      {/* Not named "Search": the audit log's own button has that exact name. */}
+      <Button type="submit" aria-label="Find applications" className="shrink-0">
+        <Icon name="search" className="size-4" />
+      </Button>
+    </form>
   );
 }
 

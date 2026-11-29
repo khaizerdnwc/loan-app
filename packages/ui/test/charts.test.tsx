@@ -211,21 +211,32 @@ describe("UX-2: charts have a text equivalent", () => {
     ]);
   });
 
-  it("DonutChart: an amount series prints the API's share, never one derived in the browser", () => {
-    render(
+  it("DonutChart: an amount series is sized and labelled by the API's share, never by the counts", () => {
+    const { container } = render(
       <DonutChart
         label="Disbursed by channel"
         data={[
-          // The count drives the ring; the figure is the API's amount; the share is the API's.
-          { label: "Branch", value: 2, display: "₱300,000.00", share: "0.6667" },
-          { label: "File intake", value: 1, display: "₱150,000.00", share: "0.3333" },
+          // Counts 1 : 3, amounts 3 : 1. The ring follows the API's share (the amounts); the
+          // figure is the API's amount; the share printed is the API's string.
+          { label: "Branch", value: 1, display: "₱300,000.00", share: "0.7500" },
+          { label: "File intake", value: 3, display: "₱100,000.00", share: "0.2500" },
         ]}
       />,
     );
     expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-      "Branch: ₱300,000.00, 66.7%",
-      "File intake: ₱150,000.00, 33.3%",
+      "Branch: ₱300,000.00, 75.0%",
+      "File intake: ₱100,000.00, 25.0%",
     ]);
+    const lengths = Array.from(container.querySelectorAll("circle[data-slice]")).map((c) =>
+      Number((c.getAttribute("stroke-dasharray") ?? "").split(" ")[0]),
+    );
+    const circumference = 2 * Math.PI * 40;
+    // Each slice's drawn length is its share of the ring less the 1.6 gap between slices.
+    expect(lengths).toHaveLength(2);
+    expect(lengths[0]).toBeCloseTo(0.75 * circumference - 1.6, 5);
+    expect(lengths[1]).toBeCloseTo(0.25 * circumference - 1.6, 5);
+    // Sized by the counts, Branch would be the smaller slice.
+    expect(lengths[0] ?? 0).toBeGreaterThan(lengths[1] ?? 0);
   });
 
   it("DonutChart with showShare={false} prints figures only", () => {
