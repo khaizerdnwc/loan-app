@@ -150,6 +150,106 @@ describe("the credit memo card (WF-008)", () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
+  it("CM-UI-8 when the reload after a stale save fails: the error with Try again, the text kept and held, then compare once it loads", async () => {
+    const joys: CreditMemoView = {
+      ...saved(2),
+      latest: {
+        version: 2,
+        sections: { ...SECTIONS, strengths: "Joy's strengths." },
+        authorName: "Joy Dela Cruz",
+        createdAt: "2026-11-28T03:00:00.000Z",
+      },
+    };
+    let phase: "first" | "down" | "up" = "first";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          phase = "down";
+          return json(
+            {
+              title: "Conflict",
+              status: 409,
+              code: "CONFLICT",
+              detail: "The credit memo was saved again since you opened it (now version 2).",
+            },
+            409,
+          );
+        }
+        if (phase === "down") {
+          return json(
+            {
+              title: "Service unavailable",
+              status: 503,
+              code: "DATABASE_BUSY",
+              detail: "The system is busy. Try again shortly.",
+            },
+            503,
+          );
+        }
+        return json(phase === "first" ? saved(1) : joys);
+      }),
+    );
+    renderCard();
+    const card = await screen.findByRole("region", { name: "Credit memo" });
+    await userEvent.type(await within(card).findByLabelText("Risks"), "Thin file.");
+    await userEvent.click(within(card).getByRole("button", { name: "Save version 2" }));
+    // The reload failed: its error shows with Try again, and the officer's text is kept.
+    const alert = await within(card).findByRole("alert");
+    expect(alert).toHaveTextContent("The system is busy. Try again shortly.");
+    expect(card).toHaveTextContent("Someone saved a newer version after you opened the memo");
+    const risks = within(card).getByLabelText("Risks");
+    expect(risks).toHaveValue("Thin file.");
+    expect(risks).toHaveAttribute("readonly");
+    const held = within(card).getByRole("button", { name: "Save version 2" });
+    expect(held).toBeDisabled();
+    expect(held).toHaveAccessibleDescription("Load the newer version before saving.");
+    expect(onChanged).not.toHaveBeenCalled();
+    // Try again loads version 2: the text comes back editable, with version 2 to compare.
+    phase = "up";
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(
+      await within(card).findByText(/Joy Dela Cruz saved version 2 after you opened the memo/),
+    ).toBeInTheDocument();
+    const after = within(card).getByLabelText("Risks");
+    expect(after).toHaveValue("Thin file.");
+    expect(after).not.toHaveAttribute("readonly");
+    expect(within(card).getByRole("button", { name: "Save version 3" })).toBeEnabled();
+  });
+
+  it("CM-UI-9 while the newer version is still loading after a stale save: says it is loading, claims no failure, and holds the text", async () => {
+    let posted = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === "POST") {
+          posted = true;
+          return json(
+            {
+              title: "Conflict",
+              status: 409,
+              code: "CONFLICT",
+              detail: "The credit memo was saved again since you opened it (now version 2).",
+            },
+            409,
+          );
+        }
+        // The reload after the refusal never answers during this test.
+        return posted ? new Promise<Response>(() => {}) : json(saved(1));
+      }),
+    );
+    renderCard();
+    const card = await screen.findByRole("region", { name: "Credit memo" });
+    await userEvent.type(await within(card).findByLabelText("Risks"), "Thin file.");
+    await userEvent.click(within(card).getByRole("button", { name: "Save version 2" }));
+    expect(await within(card).findByText(/Loading it…/)).toBeInTheDocument();
+    expect(card).not.toHaveTextContent("could not be loaded");
+    expect(within(card).queryByRole("alert")).toBeNull();
+    expect(within(card).getByLabelText("Risks")).toHaveValue("Thin file.");
+    expect(within(card).getByLabelText("Risks")).toHaveAttribute("readonly");
+    expect(within(card).getByRole("button", { name: "Save version 2" })).toBeDisabled();
+  });
+
   it("CM-UI-3 a section over the limit is flagged in words, with its count, and cannot be saved", async () => {
     vi.stubGlobal(
       "fetch",

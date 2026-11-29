@@ -15,6 +15,14 @@ test("CM-1..CM-4 write the credit memo in review, then the approver reads it rea
   const path = await submitApplication(page, "APL-IMELDA", "200000", "36");
   await expect(page.getByText("Referred to human review.")).toBeVisible();
 
+  // BU-1: the bureau facts this decision used, in the decision summary, named by decision.
+  const bureau = page
+    .getByRole("region", { name: "Decision summary" })
+    .getByRole("region", { name: "Credit bureau" });
+  await expect(bureau).toContainText("Credit bureau (simulated)");
+  await expect(bureau).toContainText("Credit lines on file");
+  await expect(bureau).toContainText(/as stored with it/);
+
   // The draft: the summary pre-filled from the case, the judgement sections for the officer.
   await expect(memo(page)).toContainText("Optional");
   await expect(memo(page).getByLabel("Summary")).toHaveValue(/Personal loan: PHP 200000.00/);

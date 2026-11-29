@@ -51,6 +51,7 @@ const decision = (patch: Partial<DecisionRecordView>): DecisionRecordView => ({
     reference: "EXT-3F8B2C6D1A09",
     agreed: null,
   },
+  bureau: null,
   ...patch,
 });
 
