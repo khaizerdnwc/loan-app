@@ -4,6 +4,67 @@ Host-neutral: one `Dockerfile` with two targets, plus a managed or containerised
 No provider-specific files. The challenge's dev environment is not yet named
 (`docs/BUILD-STATUS.md`, M10).
 
+## Demo-day runbook
+
+One page, in order. Every command is the one documented in the section it links to; read that
+section before running it against the deployed environment. The backup and restore scripts need
+the Postgres 16 client tools (`pg_dump`, `pg_restore`), or `PG_CONTAINER` set to a running
+`postgres:16` container ([Backup and restore](#backup-and-restore)); the smoke check needs only
+Node 22 and a checkout. Backups land in `backups/`, which git ignores: a dump is the whole
+database, so keep it off the repository.
+
+**Before the demo** (right after the first deploy, before anyone uses it):
+
+1. Back up the freshly migrated and seeded database, and keep the file
+   ([Backup and restore](#backup-and-restore)):
+
+   ```bash
+   DATABASE_URL=postgres://… scripts/db/backup.sh backups/loan-$(date +%Y%m%d-%H%M).dump
+   ```
+
+   Keep this file as the clean slate. A later backup holds whatever demo data exists by then,
+   so take a new one only before any demo data exists (for example on a fresh environment).
+
+2. Run the smoke check ([Checks after deploying](#checks-after-deploying)). Through the
+   backoffice's `/api` it skips `/health` and `/health/ready` (the proxy does not forward them);
+   add `SMOKE_API_URL` from somewhere that can reach the API to run them too:
+
+   ```bash
+   SMOKE_URL=https://<backoffice>/api SMOKE_CONFIRM=<backoffice host> node scripts/deploy/smoke.mjs
+   SMOKE_URL=https://<backoffice>/api SMOKE_API_URL=http://<api>:3101 \
+     SMOKE_CONFIRM=<backoffice host>,<api host:port> node scripts/deploy/smoke.mjs
+   ```
+
+   Exit 0 means every check passed; a `✖` line names what failed.
+
+3. Optionally, one application end to end with `--journey` (same settings, plus the flag). It
+   writes a synthetic application that cannot be deleted: run it on a rehearsal copy, or restore
+   the step-1 backup afterwards, before the audience sees the demo.
+
+**A clean slate** (between demos, or after a reviewer changed things): stop the API, restore the
+step-1 backup, start the API ([Backup and restore](#backup-and-restore), "A clean demo"):
+
+```bash
+RESTORE_CONFIRM=<db host:port>/<name> DATABASE_URL=postgres://…@<db host:port>/<name> \
+  scripts/db/restore.sh backups/<the step-1 file>.dump
+```
+
+`RESTORE_CONFIRM` must be the target's `<host:port>/<name>`, exactly as the refusal message
+prints it. After a redeploy that added migrations, the database has migrations the step-1
+backup lacks, and a restore into it refuses (exit 3). Then restore the step-1 backup into an
+empty database instead, and start the API on it so its start command applies the new
+migrations (see "Restore into an empty database…" under [Backup and restore](#backup-and-restore)).
+A restore also resets the audit log and every case.
+
+**During the demo:** a simulated service left in OUTAGE, TIMEOUT or MALFORMED switches itself back
+to OK after `SIMULATION_AUTO_RESET_MINUTES` (15 by default); to restore it at once, sign in as Leo
+and set it back to OK on Simulated services ([Checks after deploying](#checks-after-deploying),
+step 3).
+
+**If something breaks:** redeploy the previous image tags ([Rollback](#rollback)). If that image is
+older than `/health/ready`, point the platform's traffic check back at `/health` first. Then run
+the smoke check again.
+
 ## Images
 
 ```bash
