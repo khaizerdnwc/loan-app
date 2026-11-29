@@ -342,6 +342,72 @@ describe("the smoke script fails a broken deployment with exit 1, saying what br
     secretFree(r);
   });
 
+  /**
+   * Run against a stand-in that answers every request with a 302 whose Location is built by
+   * `location` from the off-host target's URL (or no Location at all, for null). The target is a
+   * second stand-in that must never receive a request.
+   */
+  async function redirectRun(location: (target: string) => string | null) {
+    const target = await fakeDeployment();
+    const redirector = createServer((req, res) => {
+      req.resume();
+      const to = location(target.url);
+      res.writeHead(302, to === null ? {} : { location: to });
+      res.end();
+    });
+    await new Promise<void>((r) => redirector.listen(0, "127.0.0.1", r));
+    const { port } = redirector.address() as AddressInfo;
+    try {
+      const r = await run({ SMOKE_URL: `http://127.0.0.1:${port}/api` });
+      return { r, targetHits: [...target.hits], targetHost: new URL(target.url).host, port };
+    } finally {
+      await new Promise((r) => redirector.close(r));
+      await new Promise((r) => target.server.close(r));
+    }
+  }
+
+  /** What every redirect case must hold: exit 1, target unhit, no token, nothing secret. */
+  const redirectRefused = (out: Awaited<ReturnType<typeof redirectRun>>) => {
+    expect(out.r.code).toBe(1);
+    expect(out.targetHits).toEqual([]);
+    expect(out.r.stdout + out.r.stderr).not.toMatch(/SMOKESECRETTOKEN|stolen|login\?/);
+    secretFree(out.r);
+  };
+
+  it("a redirect is not followed: the check fails naming only the target's host, and the target receives no request", async () => {
+    const out = await redirectRun((t) => `${t}/stolen?token=SMOKESECRETTOKEN`);
+    redirectRefused(out);
+    expect(out.r.stdout).toContain(
+      `✖ paolo: sign-in failed (HTTP 302, a redirect to ${out.targetHost}, not followed)`,
+    );
+    expect(out.r.stdout).toContain(
+      `✖ backoffice sign-in page: HTTP 302, a redirect to ${out.targetHost}`,
+    );
+  });
+
+  it("a redirect with user info in its Location prints the host only", async () => {
+    const out = await redirectRun((t) => `${t.replace("http://", "http://u:SMOKESECRETTOKEN@")}/x`);
+    redirectRefused(out);
+    expect(out.r.stdout).toContain(`a redirect to ${out.targetHost}, not followed`);
+  });
+
+  it("a relative Location names the deployment's own host, without its path or query", async () => {
+    const out = await redirectRun(() => "/login?token=SMOKESECRETTOKEN");
+    redirectRefused(out);
+    expect(out.r.stdout).toContain(`a redirect to 127.0.0.1:${out.port}, not followed`);
+  });
+
+  it.each([
+    ["no Location header", () => null],
+    ["an empty Location", () => ""],
+    ["an unparseable Location (http://)", () => "http://"],
+  ])('%s prints "an unnamed location", never the request\'s own host', async (_label, location) => {
+    const out = await redirectRun(location as (t: string) => string | null);
+    redirectRefused(out);
+    expect(out.r.stdout).toContain("a redirect to an unnamed location, not followed");
+    expect(out.r.stdout).not.toContain(`a redirect to 127.0.0.1:${out.port}`);
+  });
+
   it("--journey fails, naming them, when every journey applicant has an open application", async () => {
     fake = await fakeDeployment({
       busy: ["APL-HERNAN", "APL-TERESA", "APL-ANA", "APL-LIZA", "APL-GRACE", "APL-ROSA"],
