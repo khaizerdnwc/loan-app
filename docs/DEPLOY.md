@@ -52,6 +52,7 @@ Docker (API `node_modules` 123 MB; backoffice `node_modules` 385 MB, `.next` 12 
 | api | `BUREAU_CACHE_DAYS` | `30` (default): days a bureau report is reused for the same applicant and provider mode (PRD IH-005); `0` = never reuse (every decision pulls) |
 | api | `SIMULATION_AUTO_RESET_MINUTES`, `SIMULATION_TIMEOUT_MS` | `15`, `3000` (defaults): how long a simulated failure mode stays on before it switches itself back to OK (1–240 minutes), and how long a simulated TIMEOUT waits before failing (10–25000 ms). The API refuses to start outside those bounds, so a demo can never be left in an outage for more than four hours, and a TIMEOUT-mode call never hangs for more than 25 s. A non-zero `DB_IDLE_TX_TIMEOUT_MS` must be at least `SIMULATION_TIMEOUT_MS` + 5000 (the 25 s cap fits the 30 s default) |
 | api | `DB_STATEMENT_TIMEOUT_MS`, `DB_LOCK_TIMEOUT_MS`, `DB_IDLE_TX_TIMEOUT_MS` | `15000`, `5000`, `30000` (defaults; `0` = off): Postgres session timeouts on every API connection. A slower statement is cancelled, a request waiting longer for a row another request holds gives up, a session idle inside an open transaction is ended; each answers 503 `DATABASE_BUSY` (the request was not recorded; retry). The longest wait inside a transaction is a booking's: it calls the simulated screening, core banking and disbursement one after another while holding the case, and each call waits at most `SIMULATION_TIMEOUT_MS` (3000 by default) before failing, so each idle stretch is at most 3 s against a 30 s limit; the API refuses to start unless `DB_IDLE_TX_TIMEOUT_MS` is 0 or at least `SIMULATION_TIMEOUT_MS` + 5000. The 15 s statement timeout matches the backoffice proxy's upstream timeout; raise it if a long report period on a large database needs more. `pnpm db:migrate`, `db:seed` and `MIGRATE_ON_BOOT` run without these timeouts (the API migrates on its own short-lived connection, then opens its pool with them) |
+| api | `MIGRATE_ON_BOOT`, `MIGRATION_LOCK_TIMEOUT_MS` | `false`, `300000` (defaults). The image's start command already runs `db.js migrate`, so leave `MIGRATE_ON_BOOT` off with it; set it `true` only for a start command that runs `node dist/main.js` alone. Either way migrations run under the advisory lock, and a waiter gives up after `MIGRATION_LOCK_TIMEOUT_MS` |
 | api | `SWAGGER_ENABLED` | leave unset (off). `true` serves Swagger at `/docs`; only local development's `.env.example` sets it |
 | api | `METRICS_ENABLED` | leave unset (off: `/metrics` answers 404). `true` only if the API has no public route: it serves unauthenticated Prometheus text at `/metrics` for a scraper on the API's private network, and the backoffice never forwards it |
 | web | `API_URL` | the API's internal URL, e.g. `http://api:3101` (required in production) |
@@ -147,8 +148,9 @@ what it checks, by hand, plus the one it cannot (step 5).
    images' own `HEALTHCHECK` stays on `/health`.
 2. Sign in with each test account (docs/TEST-ACCOUNTS.md: the usernames and the shared test
    password) and run F1 (Maria) and F2 (Joel) as in `docs/ACCEPTANCE.md`.
-3. As Leo, switch a simulator to OUTAGE and back. A non-OK mode resets itself after 15
-   minutes, so a reviewer cannot leave the demo broken.
+3. As Leo, switch a simulator to OUTAGE and back. A non-OK mode resets itself after
+   `SIMULATION_AUTO_RESET_MINUTES` (15 by default, at most 240), so a reviewer cannot leave the
+   demo broken.
 4. With `TRUST_PROXY_HOPS=1` on the API: verify the API's public URL does not answer (any
    public hostname the host assigned to the API service times out or refuses). If it answers,
    set `TRUST_PROXY_HOPS=0` until the route is removed.
@@ -242,8 +244,8 @@ on, then off apart from the audit log's own, then on). With an orphan planted at
 ## Logs, metrics and the load test
 
 **Logs.** The API writes one bare JSON object per line to stdout for each request (no Nest
-prefix or colours, so a platform's collector can parse it; the `/health` probe is counted in the
-metrics but not logged):
+prefix or colours, so a platform's collector can parse it; the `/health` and `/health/ready`
+probes are counted in the metrics but not logged):
 `{"msg":"request","requestId":"…","method":"GET","route":"/cases/:id","status":200,"durationMs":12,"staffId":"STF-PAOLO"}`.
 `route` is the matched pattern (`unmatched` for a 404), never the path, so no id or query
 string appears; there is no body, header, token or applicant field, and `staffId` is the
@@ -255,7 +257,7 @@ host's log store; nothing here aggregates logs.
 
 **On a database error** the API logs one line through the problem filter, for an unexpected
 error only: the error class, the SQLSTATE and the database's message with every quoted value
-removed and the names Postgres reports (e.g. `QueryFailedError (23505): duplicate key value violates unique constraint <redacted> [schema public, table applicant, constraint PK_applicant_id]`); never the error's detail, which can quote the failing row. A failed migration also leaves `pending migrations: …` (logged before running) and `migration failed: <name>`.
+removed and the names Postgres reports (e.g. `QueryFailedError (23505): duplicate key value violates unique constraint <redacted> [schema public, table loan_case, constraint UQ_loan_case_open_per_applicant_product]`); never the error's detail, which can quote the failing row. A failed migration also leaves `pending migrations: …` (logged before running) and `migration failed: <name>`.
 A request the database gave up on under a session timeout logs `Database gave up on a request
 (55P03)` and nothing else. TypeORM's own query logging is off (`logging: false`, held by
 `house/no-typeorm-query-logging`): it printed the failed SQL with its parameters, which can be
@@ -329,8 +331,9 @@ with exit 2 when `RESTORE_CONFIRM` is not the target's `<host:port>/<name>` or t
 no database (no database is contacted), and with exit 3 when the target already has
 migrations and their set differs from the backup's, naming what is only on each side (a restore drops only the backup's own
 objects, so a newer table would survive while the migrations table is rewound). Restore into
-an empty database, or one with exactly the same migrations; then start the API, and
-`MIGRATE_ON_BOOT` applies any newer migrations. The refusals are tested in
+an empty database, or one with exactly the same migrations; then start the API: the image's
+start command runs `db.js migrate` (then the seed) before serving, so any newer migrations apply
+then (`MIGRATE_ON_BOOT=true` does the same for a start command that skips `db.js migrate`). The refusals are tested in
 `apps/api/test/db-scripts.test.ts` with stand-in client tools.
 
 **A clean demo.** Take a backup right after the first deploy (migrated and seeded, before
