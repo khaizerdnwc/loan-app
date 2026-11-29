@@ -4,8 +4,28 @@ Full narratives, newest first. **Not loaded** by any skill or agent: the loaded,
 one-liners are in `lessons.md`. Read one entry with `pnpm lessons show <id>`, or every entry a
 rule enforces with `pnpm lessons show house/<rule>`. A `Gate:` line means a machine enforces it.
 
+## devops-20261129-lint-cache-misses-rule-changes
+
+Gate: test: packages/eslint-house/test/plugin-version.test.ts
+
+Turbo was only the first cache. Every package lints with `eslint --cache`, and ESLint keys its
+cache on the config, where a plugin counts as `name@version`. The house plugin's version was a
+fixed `0.1.0`, so after a rule's code changed (turbo now re-running the task), ESLint still
+replayed each file's old result: a rule made to report on every file reported nothing with
+`--cache` and 21 times without it. The plugin's `meta.version` is now `0.1.0+<hash of src/>`,
+so any rule change is a new config and ESLint re-lints; probed by hand (21 reports with
+`--cache` after the change).
+
 ## devops-20261127-shared-config-in-turbo-global-deps
 
+Gate: check:turbo-global-deps-cover-shared-config
+
+- 2026-11-29 — REPEAT, found by the ui-ux reviewer: `pnpm lint` stayed cached and green after a
+  house-rule change, because neither `eslint.config.js` nor `packages/eslint-house/src/**` was in
+  globalDependencies (a rule source change happened to invalidate through the root package's
+  internal dependency hash; an `eslint.config.js` severity change did not). Both added, and the
+  check now compares every package config's `../../` reads, the root ESLint config and the
+  workspace packages it imports with globalDependencies.
 - 2026-11-27 — First reviewed commit (packages/core). The shared Jest transform
   tools/jest/swc-jest.cjs lives outside every workspace package, and turbo.json had no
   globalDependencies. A change to only that file would have replayed cached test results and

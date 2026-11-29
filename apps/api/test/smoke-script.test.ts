@@ -272,7 +272,7 @@ describe("the smoke script refuses before sending anything (SM-3)", () => {
     [{ SMOKE_URL: "https://lending.example.invalid/api" }, "SMOKE_CONFIRM=lending.example.invalid"],
     [
       {
-        SMOKE_URL: "http://127.0.0.1:1/api",
+        SMOKE_URL: "@fake/api",
         SMOKE_API_URL: "https://api.example.invalid",
         SMOKE_EXPECT_API_PRIVATE: "1",
       },
@@ -295,19 +295,32 @@ describe("the smoke script refuses before sending anything (SM-3)", () => {
       "SMOKE_CONFIRM=localhost.lending.example.invalid",
     ],
     [{ SMOKE_URL: "ftp://127.0.0.1/api" }, "SMOKE_URL must be an http(s) URL"],
-    [{ SMOKE_TIMEOUT_MS: "500" }, "SMOKE_TIMEOUT_MS must be a whole number from 1000 to 60000"],
-    [{ SMOKE_EXPECT_API_PRIVATE: "1" }, "SMOKE_EXPECT_API_PRIVATE=1 needs SMOKE_API_URL"],
+    // Pointed at the stand-in ("@fake"), so "nothing sent" is a real observation.
+    [
+      { SMOKE_URL: "@fake/api", SMOKE_TIMEOUT_MS: "500" },
+      "SMOKE_TIMEOUT_MS must be a whole number from 1000 to 60000",
+    ],
+    [
+      { SMOKE_URL: "@fake/api", SMOKE_EXPECT_API_PRIVATE: "1" },
+      "SMOKE_EXPECT_API_PRIVATE=1 needs SMOKE_API_URL",
+    ],
   ])("refuses %j with exit 2", async (env, message) => {
     fake = await fakeDeployment();
-    const r = await run(env as Record<string, string>);
+    const url = fake.url;
+    const resolved = Object.fromEntries(
+      Object.entries(env as Record<string, string>).map(([k, v]) => [k, v.replace("@fake", url)]),
+    );
+    const r = await run(resolved);
     expect(r.code).toBe(2);
     expect(r.stderr).toContain(message);
     expect(fake.hits).toEqual([]);
   });
 
   it("refuses an unknown argument", async () => {
-    const r = await run({ SMOKE_URL: "http://127.0.0.1:1" }, ["--jouney"]);
+    fake = await fakeDeployment();
+    const r = await run({ SMOKE_URL: `${fake.url}/api` }, ["--jouney"]);
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('unknown argument "--jouney"');
+    expect(fake.hits).toEqual([]);
   });
 });
