@@ -57,7 +57,17 @@ restore's `DATABASE_URL` and then the API's `DATABASE_URL` all naming it; or the
 and recreated empty, which loses everything in it), and start the API on it so its start command
 applies the new migrations (see "Restore into an empty database…" under
 [Backup and restore](#backup-and-restore)).
-A restore also resets the audit log and every case.
+A restore also resets the audit log and every case, and case references restart from the
+backup's position: after restoring a fresh-deploy backup the next application is `APP-1001` again.
+
+Dry run, 29 Nov 2026, against a rehearsal database (Node 22, client tools from a `postgres:16`
+container): the backup and restore commands above ran as printed: backup; a clean-slate restore
+(cases and audit log back to empty); the exit-3 refusal for a target with a newer migration (it
+refuses before restoring anything); and both empty-database remedies (a new database, and drop and
+recreate). After the new-database remedy, `db.js migrate` and `seed` were run by hand (the image
+and its start command were not run). The built API was started from the checkout after each
+restore, and smoke passed, with and without `--journey`, against the API itself (`SMOKE_URL` = the
+API root). Not rehearsed: the image, the backoffice-proxy form of smoke, and Rollback.
 
 **Review features to show** (seeded personas; sign in as each with `Password123!`). The
 integration spec `apps/api/test/demo-path.e2e-spec.ts` replays these steps on every gate run:
@@ -413,7 +423,10 @@ completed with no errors (submit p95 540 ms, simulated providers included).
 
 Two scripts wrap the Postgres 16 client tools (`pg_dump`, `pg_restore`). Run them where those
 tools are installed, or set `PG_CONTAINER` to a running `postgres:16` container to use its
-tools (`DATABASE_URL` is then as seen from inside that container). Neither prints the URL.
+tools (`DATABASE_URL` is then as seen from inside that container: the database's own container
+reaches it at `127.0.0.1:5432`, while a separate `postgres:16` container on Docker Desktop reaches a
+database published on your machine at `host.docker.internal:<port>`, and `RESTORE_CONFIRM` then
+names that host too, as the refusal prints it). Neither prints the URL.
 
 ```bash
 # Back up: one custom-format file (both schemas, the migrations table, data, triggers),
@@ -434,7 +447,9 @@ migrations and their set differs from the backup's, naming what is only on each 
 objects, so a newer table would survive while the migrations table is rewound). Restore into
 an empty database, or one with exactly the same migrations; then start the API: the image's
 start command runs `db.js migrate` (then the seed) before serving, so any newer migrations apply
-then (`MIGRATE_ON_BOOT=true` does the same for a start command that skips `db.js migrate`). The refusals are tested in
+then (`MIGRATE_ON_BOOT=true` does the same for a start command that skips `db.js migrate`). Run
+by hand outside the image, `db.js migrate` and `seed` need the API's own settings, `JWT_SECRET`
+included: they check the whole API configuration and refuse without it. The refusals are tested in
 `apps/api/test/db-scripts.test.ts` with stand-in client tools.
 
 **A clean demo.** Take a backup right after the first deploy (migrated and seeded, before
