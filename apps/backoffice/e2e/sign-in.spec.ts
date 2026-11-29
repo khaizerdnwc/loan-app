@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { TEST_PASSWORD } from "./support";
+import { TEST_PASSWORD, userMenu } from "./support";
 
 /**
  * Test sign-in through the real proxy, API and seed (Program Mechanics 1a): a wrong password
@@ -21,5 +21,6 @@ test("a wrong password is refused; the right one signs in", async ({ page }) => 
   await page.getByLabel("Password", { exact: true }).fill(TEST_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/sign-in/);
-  await expect(page.getByText("Rina Aquino").first()).toBeVisible();
+  // Signed in: the top bar's user menu is named after her (R7).
+  await expect(userMenu(page, "rina")).toBeVisible();
 });

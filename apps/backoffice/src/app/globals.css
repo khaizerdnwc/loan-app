@@ -181,6 +181,15 @@ h3 {
     appearance: base-select;
   }
 
+  /* base-select makes the closed select an inline-flex box whose text sits at the top: centre
+     it like an Input's. The height stays the Input's (h-11 on the element); the block padding
+     is dropped so the box never grows past it. */
+  select[data-select] {
+    align-items: center;
+    padding-block: 0;
+    line-height: var(--text-base--line-height);
+  }
+
   select[data-select]::picker-icon {
     display: none;
   }
