@@ -9,6 +9,7 @@ import {
 } from "@loan/base";
 import type { DataSource } from "typeorm";
 import { openApiDataSource } from "../src/open-api-data-source";
+import { waitFor } from "./support/locks";
 
 /**
  * H-4: migrations run under a Postgres advisory lock. Each test uses its own scratch database
@@ -63,10 +64,17 @@ describe("migrations under an advisory lock (H-4)", () => {
 
     const replica = await track(createDataSource(scratchUrl).initialize());
     let done = false;
-    const run = runMigrationsLocked(replica).finally(() => {
+    // The lock is taken with pg_try_advisory_lock in a poll, so Postgres never shows the
+    // replica as blocked; its own log line, written after a refused try, says it is waiting.
+    const lines: string[] = [];
+    const logger = { log: (m: string) => lines.push(m), warn: () => {}, error: () => {} };
+    const run = runMigrationsLocked(replica, { logger }).finally(() => {
       done = true;
     });
-    await new Promise((r) => setTimeout(r, 500));
+    await waitFor(
+      () => lines.some((m) => m.startsWith("Another process holds the migration lock")),
+      "the replica never reported waiting for the migration lock",
+    );
     expect(done).toBe(false);
     const [table] = (await holder.query("SELECT to_regclass('public.migrations') AS t")) as {
       t: string | null;

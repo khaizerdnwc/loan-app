@@ -1,5 +1,6 @@
 import { identityKey } from "@loan/base";
 import { count, type Harness, resetData, startHarness, submitCase } from "./support/harness";
+import { backendPid, waitUntilBlockedBy } from "./support/locks";
 
 /**
  * WI-2 (PRD INT-005, INT-007): one person is on record once. A walk-in captured by hand, or from
@@ -89,7 +90,7 @@ describe("one person on record once (WI-2)", () => {
           settled = true;
           return res;
         });
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await waitUntilBlockedBy(h.ds, await backendPid(qr), "the walk-in capture");
       expect(settled).toBe(false);
       await qr.commitTransaction();
       const res = await capture;

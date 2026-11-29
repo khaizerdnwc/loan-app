@@ -16,6 +16,7 @@ import {
   startHarness,
   submitCase,
 } from "./support/harness";
+import { backendPid, waitUntilBlockedBy } from "./support/locks";
 
 /**
  * The external decision engine option (PRD DEC-008; ACCEPTANCE EX-2, EX-3) through the real
@@ -214,8 +215,8 @@ describe("EX-2 the external engine's role is maker-checker between two administr
           settled = true;
           return res;
         });
-      // Give the request ample time to reach the lock; it must still be waiting.
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      // Postgres reports the request blocked behind this transaction; it must still be waiting.
+      await waitUntilBlockedBy(h.ds, await backendPid(qr), "the approval request");
       expect(settled).toBe(false);
       expect((await automation.forDecision(qr.manager, "PL")).externalEngine).toBe("NONE");
       await qr.commitTransaction();
