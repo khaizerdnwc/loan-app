@@ -130,7 +130,7 @@ const ACCOUNTS = [
  * One read per feature shown in the demo, as the account that uses it on screen, so a missing
  * migration or a broken module fails here rather than mid-demo. Every handler below only reads,
  * checked down to its repository calls: none records an audit entry or changes a row (SM-4
- * counts every table's rows around a run). Left out because their handlers write:
+ * fingerprints every table's content around a run). Left out because their handlers write:
  *   - the CSV downloads (/reports/*.csv): each records a REPORT_EXPORTED audit entry;
  *   - the data access file (/compliance/applicants/:id/data-access): records DATA_ACCESS_EXPORTED.
  * packages/base/test/seed/smoke-reads-parity.test.ts holds every path here to a GET handler that
