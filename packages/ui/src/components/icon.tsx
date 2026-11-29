@@ -35,11 +35,13 @@ const PATHS = {
   shieldAlert: ["M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M12 8v4M12 16h.01"],
   signOut: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"],
   menu: ["M4 6h16M4 12h16M4 18h16"],
-  // ADR 0024 shell and dashboard: the Dashboard nav item, the top-bar search, a donut chart.
+  // ADR 0024 shell and dashboard: the Dashboard nav item, search, a donut chart.
   home: ["M3 10.5 12 3l9 7.5", "M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"],
   grid: ["M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"],
   search: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z", "m21 21-4.35-4.35"],
   pie: ["M21.21 15.89A10 10 0 1 1 8 2.83", "M22 12A10 10 0 0 0 12 2v10z"],
+  // R7: the Select's arrow and the top bar's user menu.
+  chevronDown: ["m6 9 6 6 6-6"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -234,11 +234,9 @@ describe("the queue's table toolbar (UX-8)", () => {
     expect(screen.getByText("No cases match 'zzz' in this view")).toBeInTheDocument();
   });
 
-  it("says it filters this queue, unlike the top bar's case search", () => {
+  it("says it filters this queue", () => {
     render(<Searching items={officerQueue} />);
     expect(box()).toHaveAttribute("placeholder", "Filter this queue by reference or name");
-    // The top bar's box (app-shell.tsx) reads "Reference or applicant name".
-    expect(box()).not.toHaveAttribute("placeholder", "Reference or applicant name");
   });
 });
 

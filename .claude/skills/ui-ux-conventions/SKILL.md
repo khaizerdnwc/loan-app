@@ -25,20 +25,24 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   keeps the focus ring's 2px offset, so the gold-700 ring shows on the light surface around it.
 - **A new screen follows the ADR 0024 layout, built from the shared parts** below. Where we
   differ on purpose, docs/ASSUMPTIONS.md says why.
-- Shell (ADR 0024, built in R2 on `feat/ui-refresh`; `build/mvp` still has the prototype's
-  dark sidebar): a light sidebar (`w-sidebar`, a token) with the brand, navigation grouped
-  under headings, the active item as a dark pill with `aria-current="page"`, count badges
-  (shown only above zero) and the persona with a visible "Sign out" button at the bottom; a
-  sticky top bar (the banner `<header>`, which never holds an h1: the journeys find a page's
-  own header as "the `<header>` holding an h1") with a greeting (text, not a heading), the case
-  search (a labelled search box opening All applications with `?q=`, filtered on the page; the
-  box shows `?q=` there and is empty elsewhere; hidden for Admin), a bell linking to
-  Notifications and named with the count ("Alerts, 2 unread", never plain "Notifications", the
-  nav link's name) and a user chip with name and role; the breadcrumb beneath, at the top of the `max-w-page` content. Cards are soft and
+- Shell (ADR 0024, built in R2 and changed in R7 on `feat/ui-refresh`; `build/mvp` still has
+  the prototype's dark sidebar): a light sidebar (`w-sidebar`, a token) with the brand,
+  navigation grouped under headings, the active item as a dark pill with
+  `aria-current="page"` and count badges (shown only above zero), and no foot; a sticky top
+  bar (the banner `<header>`, which never holds an h1: the journeys find a page's own header
+  as "the `<header>` holding an h1") with no greeting and no search box, holding a bell
+  linking to Notifications and named with the count ("Alerts, 2 unread", never plain
+  "Notifications", the nav link's name) and the user menu: a `<button>` with a circular
+  `Avatar`, name and role, named "<name>, <role>" at every width (only the avatar shows under
+  860px), `aria-expanded` and `aria-controls` (no `aria-haspopup`: it announces a menu), whose
+  disclosure panel (not `role="menu"`)
+  holds "Sign out"; Escape or a click outside closes it with focus back on the button. The
+  journeys wait for that button by the persona's name and open it before Sign out. Case search
+  is All applications' toolbar box (UX-4). The breadcrumb sits beneath, at the top of the `max-w-page` content. Cards are soft and
   rounded on light surfaces. A role-aware Dashboard is the home page and shows only figures
   the role may read. Under 860px the sidebar is a drawer opened by an icon button named
-  "Menu". Nav link names, page `h1`s, card `h2`s, "Sign out", "Menu" and the Main and
-  Breadcrumb landmarks keep their names (the browser journeys select by them); no new control
+  "Menu". Nav link names, page `h1`s, card `h2`s, "Sign out" (in the user menu), the user
+  menu's "<name>, <role>", "Menu" and the Main and Breadcrumb landmarks keep their names (the browser journeys select by them); no new control
   is named exactly "Search" (the audit log's button is).
 - Dashboard (`/dashboard`, `components/dashboard/`): every role's landing page and first nav
   item. Its cards come from the role-to-card table in docs/ACCEPTANCE.md; each source is read
@@ -63,7 +67,7 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `Table` (`clickableRows`) + `ROW_LINK` | Every list of records. A list of records the user opens sets `clickableRows` and puts `{...ROW_LINK}` on the row's one real `<Link>`: the whole row opens it, hover and focus tint the row, Tab and Enter use the link. When only some rows have a record to open, `rowClickable(row)` keeps the others plain |
 | `EmptyState` | Nothing to show: a bold line and an optional hint (a string `empty` on Table becomes one) |
 | `Button` / `buttonClass` | `primary` (dark ink; at most one per card or dialog), `secondary` (every other action), `danger` (decline, refuse, failure modes), `ghost` (low emphasis); `size="sm"` for row actions and card headers. `accent` is the same look as primary — use `primary`. Links that look like buttons use `buttonClass` |
-| `Field` + `Input` / `Select` / `Textarea`, `Checkbox`, `FormGrid`, `FormStack` | Every form control |
+| `Field` + `Input` / `Select` / `Textarea`, `Checkbox`, `FormGrid`, `FormStack` | Every form control. `Select`'s closed trigger is the `Input` box exactly (its own chevron in place of the native arrow); it stays a native `<select>`, and where the browser has the customizable select (`appearance: base-select`, Chromium) globals.css draws its open list as a panel (surface, card radius and shadow, roomy options, a tinted gold check on the chosen one). Safari and Firefox fall back to their native menu. Never build a custom listbox |
 | `Pill`, `StagePill`, `OutcomePill` | Every status, stage, outcome or flag — one shape, five tones |
 | `Callout` (`tone`, `lead`, `alert`) | Outcome banners, referral reasons, waiting states and errors: a bordered tinted box with a bold lead-in; `alert` for a failure the user just caused. Tones follow the Pill's: `ok` approved, `warn` referred or waiting, `bad` declined or failed, `info` automation and system notes, `neutral` closed (withdrawn, expired) and plain notes |
 | `KeyValues` | A record's facts: label over value in auto-fill columns; `mono` only for identifiers. Also the figures on a card (latency, reconciliation summary, decision estimates) — never a hand-made two-column `<dl>` |
@@ -74,7 +78,7 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `StageBar`, `ScoreBand`, `GradeTile`, `Avatar`, `Icon`, `SimulatedLabel` | As named |
 | `Modal`, `ConfirmDialog` | Every dialog; footer buttons secondary first, the confirming one last. `confirmDisabled` (a sentence) disables the confirm button and shows why under the form, linked to the button: for a dialog whose confirm must wait for a valid choice (never a tooltip) |
 | `useToast` | The result of an action, top right |
-| `TableToolbar` (backoffice, `components/table-toolbar.tsx`; `search`, `matched`, filters as children) | The one toolbar over every list (UX-8): a search box named "Search this list" (never "Search", never a nav label) beside the screen's own filters. The search filters on the page over the rows already fetched (`matchesText`; no endpoint takes a search) and lives in `?q=`; `useListUrl().set({...})` changes one parameter and keeps the rest, so a reload and Back restore search and filters together. Its placeholder says it filters this list ("Filter this queue by reference or name"), never the top bar's "Reference or applicant name". Filter counts are of the list; the search narrows the rows. The exception is All applications: its scope counts follow the search, because its search is the top bar's global case search, not a toolbar box. The live line announces counts only ("1 of 4 match", after a pause in typing), never the query. A search matching nothing shows `NoMatches` ("No cases match '…'", plus "in this view" while a filter narrows the list) with Clear search, which hands focus back to the box. A list with no rows at all gets no search box. A list filtered on the server (the audit log, UX-8's stated exception) puts its filter form, applied by its Search button, in the toolbar with no search box; those filters are not in the URL (a ROADMAP line) |
+| `TableToolbar` (backoffice, `components/table-toolbar.tsx`; `search`, `matched`, filters as children) | The one toolbar over every list (UX-8): a search box named "Search this list" (never "Search", never a nav label) beside the screen's own filters. The search filters on the page over the rows already fetched (`matchesText`; no endpoint takes a search) and lives in `?q=`; `useListUrl().set({...})` changes one parameter and keeps the rest, so a reload and Back restore search and filters together. Its placeholder says it filters ("Filter this queue by reference or name", "Filter by reference or applicant name"). Filter counts are of the list; the search narrows the rows. The exception is All applications: its scope counts follow its search (the case search, R7: the top bar has none). The live line announces counts only ("1 of 4 match", after a pause in typing), never the query. A search matching nothing shows `NoMatches` ("No cases match '…'", plus "in this view" while a filter narrows the list) with Clear search, which hands focus back to the box. A list with no rows at all gets no search box. A list filtered on the server (the audit log, UX-8's stated exception) puts its filter form, applied by its Search button, in the toolbar with no search box; those filters are not in the URL (a ROADMAP line) |
 | `LoadState` (backoffice) | Loading and error-with-retry for every fetching screen |
 
 Formatters (`packages/ui/src/lib/format.ts`): `formatPeso` (amounts), `formatAmountsInText`
@@ -151,8 +155,11 @@ some role's navigation (or the list it sits under) to pass.
 - A statistic computed on fewer cases than its minimum is not shown as a figure beside its
   thresholds: under an "insufficient data" status it reads "not computed" with the counts
   (lesson `ui-ux-20261128-no-figure-below-minimum`).
-- Every interactive part has its states from the shared parts: hover, keyboard focus (the
-  solid gold-700 ring, never the prototype's faint glow), active, disabled (one sunken look;
+- Every interactive part has its states from the shared parts: hover, keyboard focus (never
+  the prototype's faint glow: fields — `Input`, `Select`, `Textarea` — show one solid
+  gold-700 border, their 1px border plus a 1px inset ring of the same colour, with no offset
+  outline, which read as a double border (R7); buttons and every other control keep the
+  solid gold-700 ring at a 2px offset, which a dark fill needs), active, disabled (one sunken look;
   a blocked action shows its reason under it), empty, loading and error.
 
 ## Lessons

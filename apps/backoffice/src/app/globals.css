@@ -81,7 +81,8 @@
   --radius-modal: 20px;
   --radius-card: 18px;
   --radius-btn: 12px;
-  /* Sidebar links (10px), segmented filter buttons (9px), avatar and grade tiles (8px). */
+  /* Sidebar links (10px), segmented filter buttons and select options (9px), grade tiles (8px);
+     the avatar is a circle (R7). */
   --radius-nav: 10px;
   --radius-tab: 9px;
   --radius-tile: 8px;
@@ -155,4 +156,79 @@ h3 {
 :focus-visible {
   outline: 2px solid var(--color-gold-700);
   outline-offset: 2px;
+}
+
+/* Fields (Input, Select, Textarea in packages/ui, marked data-field) show focus as one solid
+   gold-700 border instead (field.tsx: the border plus a 1px inset ring of the same colour);
+   the offset ring above drew a second line outside their border. This rule is unlayered like
+   the one above, since a utility class cannot override unlayered CSS. Buttons and the other
+   controls keep the offset ring. */
+[data-field]:focus-visible {
+  outline: none;
+}
+
+/*
+ * The Select's open list as a panel, through the browser's customizable select
+ * (`appearance: base-select`): the element stays a native <select> (keyboard, screen readers
+ * and Playwright's selectOption are unchanged), only its picker is styled. Browsers without
+ * it (Safari and Firefox today) skip this block and open their native menu; the closed
+ * trigger looks the same everywhere (field.tsx). The trigger draws its own chevron, so the
+ * browser's picker icon is hidden.
+ */
+@supports (appearance: base-select) {
+  select[data-select],
+  select[data-select]::picker(select) {
+    appearance: base-select;
+  }
+
+  select[data-select]::picker-icon {
+    display: none;
+  }
+
+  select[data-select]::picker(select) {
+    margin-block: calc(var(--spacing) * 1.5);
+    padding: calc(var(--spacing) * 1.5);
+    border: 1px solid var(--color-line-soft);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  select[data-select] option {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--spacing) * 3);
+    padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3);
+    border-radius: var(--radius-tab);
+    color: var(--color-ink-900);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  select[data-select] option:hover,
+  select[data-select] option:focus-visible {
+    background: var(--color-mist-100);
+  }
+
+  /* The keyboard's option keeps a visible gold edge, drawn inside the row. */
+  select[data-select] option:focus-visible {
+    outline: 2px solid var(--color-gold-700);
+    outline-offset: -2px;
+  }
+
+  select[data-select] option:checked {
+    background: var(--color-gold-050);
+    font-weight: 700;
+  }
+
+  select[data-select] option:disabled {
+    color: var(--color-mist-500);
+  }
+
+  /* The selected option's tick, at the end of the row in the accent colour. */
+  select[data-select] option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--color-gold-700);
+  }
 }

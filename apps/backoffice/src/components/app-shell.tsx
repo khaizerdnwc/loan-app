@@ -7,17 +7,16 @@ import {
   type SimulationServiceView,
   type StaffNotificationList,
 } from "@loan/core";
-import { Avatar, Button, buttonClass, cn, Icon, type IconName, Input, useToast } from "@loan/ui";
+import { Avatar, Button, buttonClass, cn, Icon, type IconName, useToast } from "@loan/ui";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
-  type FormEvent,
   type ReactNode,
-  Suspense,
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -54,12 +53,12 @@ export function useShellCrumb(label: string | null): void {
 }
 
 /**
- * The ADR 0024 shell: a light sidebar with the brand, grouped, iconed navigation (the active
- * item a dark pill, count badges above zero) and the signed-in persona with a visible
- * "Sign out" at its foot (a drawer under 860px); a sticky top bar with a greeting (text, not a
- * heading), the case search, a bell with the unread count and a user chip with name and role;
- * the "Section / Page" breadcrumb beneath it (on a case, "Section / All applications /
- * reference"); and a warning banner while any simulated service is not answering normally.
+ * The ADR 0024 shell: a light sidebar with the brand and grouped, iconed navigation (the
+ * active item a dark pill, count badges above zero; a drawer under 860px); a sticky top bar
+ * with a bell carrying the unread count and the user menu (avatar, name and role on a button
+ * whose panel holds "Sign out", R7); the "Section / Page" breadcrumb beneath it (on a case,
+ * "Section / All applications / reference"); and a warning banner while any simulated service
+ * is not answering normally. Case search lives on All applications' own toolbar (UX-4).
  * The queue count, the bell and the banner refresh on every navigation, so a mode switch or a
  * completed action shows without a reload.
  */
@@ -214,8 +213,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     </nav>
   );
 
-  const canSearch = me.role !== "ADMIN";
-  const firstName = me.fullName.trim().split(" ")[0] || me.fullName;
   // The bell's name carries the count, and never equals the nav link's "Notifications"
   // (the browser journeys find that link by its name, unscoped).
   const bellName = alerts.data ? `Alerts, ${unread} unread` : "Alerts";
@@ -243,21 +240,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         {nav}
-        <div className="mx-3 border-t border-line-soft px-1 pt-3 pb-4">
-          <div className="flex items-center gap-2.5">
-            <Avatar name={me.fullName} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-bold text-ink-900">{me.fullName}</p>
-              <p className="truncate text-xs text-mist-500">{ROLE_LABEL[me.role]}</p>
-            </div>
-          </div>
-          {/* Visible, never in a closed menu: every browser journey waits for it. */}
-          <Button size="sm" onClick={signOut} className="mt-3 w-full">
-            <Icon name="signOut" className="size-4" />
-            Sign out
-          </Button>
-          <p className="mt-3 text-2xs text-mist-500">MVP · synthetic data · simulated services</p>
-        </div>
       </aside>
       {drawerOpen && (
         <button
@@ -269,7 +251,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* The top bar (the banner landmark). It must never hold an h1: the browser journeys
-          find a page's own header as "the <header> holding an h1", so the greeting is text. */}
+          find a page's own header as "the <header> holding an h1". */}
       <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-3 min-[860px]:px-8">
         <button
           ref={menuRef}
@@ -281,11 +263,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <Icon name="menu" />
         </button>
-        <div className="hidden min-w-0 shrink-0 min-[1100px]:block">
-          <p className="text-lg font-extrabold text-ink-900">Hello, {firstName}</p>
-          <p className="text-xs text-mist-500">Welcome back to WhiteBank Lending.</p>
-        </div>
-        {canSearch && <CaseSearch />}
         <div className="ml-auto flex shrink-0 items-center gap-2.5">
           {me.role === "ADMIN" && !pathname.startsWith("/simulation") && (
             <Link href="/simulation" className={buttonClass("primary")}>
@@ -309,16 +286,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             )}
           </Link>
-          <div
-            data-testid="user-chip"
-            className="flex items-center gap-2.5 rounded-full border border-line bg-surface p-1 min-[860px]:pr-4"
-          >
-            <Avatar name={me.fullName} className="size-8 rounded-full" />
-            <div className="hidden min-[860px]:block">
-              <p className="text-sm font-bold text-ink-900">{me.fullName}</p>
-              <p className="text-xs text-mist-500">{ROLE_LABEL[me.role]}</p>
-            </div>
-          </div>
+          <UserMenu name={me.fullName} role={ROLE_LABEL[me.role]} onSignOut={signOut} />
         </div>
       </header>
 
@@ -380,77 +348,108 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * The top bar's case search (UX-4): a labelled search box that opens All applications with
- * `?q=`, where the list is filtered on the page (the API takes no `q`). On All applications
- * it keeps the filters already in the URL (U-5). Not offered to the administrator, the one
- * role that cannot read cases.
+ * The top bar's user menu (R7): a button showing the avatar (a circle), the name and the role,
+ * whose panel holds "Sign out". A disclosure, not an ARIA menu: the button carries
+ * `aria-expanded` and `aria-controls` (no `aria-haspopup`, which would announce a menu), and
+ * the panel follows it in the DOM, so
+ * Tab moves from the button into the panel and on. Escape or a click outside closes it and puts
+ * focus back on the button; tabbing out of it closes it and leaves focus where it went. The
+ * button's name is "<name>, <role>" at every width (under 860px it shows only the avatar);
+ * the browser journeys find it by the person's name.
  */
-function CaseSearch() {
-  // useSearchParams needs a Suspense boundary in a statically rendered page; until the URL is
-  // read, the box shows empty.
-  return (
-    <Suspense fallback={<CaseSearchForm search="" />}>
-      <CaseSearchFromUrl />
-    </Suspense>
-  );
-}
+function UserMenu({
+  name,
+  role,
+  onSignOut,
+}: {
+  name: string;
+  role: string;
+  onSignOut: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
-function CaseSearchFromUrl() {
-  return <CaseSearchForm search={useSearchParams().toString()} />;
-}
+  useEffect(() => {
+    if (!open) return;
+    const close = () => {
+      setOpen(false);
+      buttonRef.current?.focus();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    // A click outside closes it. Focus goes back to the button once the click has settled,
+    // unless the click put it on something else focusable (a link, a field): the browser
+    // blurs to the body on a click on plain content, which would drop the keyboard user's
+    // place.
+    const onPointer = (e: PointerEvent) => {
+      if (wrapRef.current?.contains(e.target as Node)) return;
+      setOpen(false);
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body) buttonRef.current?.focus();
+      }, 0);
+    };
+    // Focus moved out of the button and its panel (Tab past Sign out): close, focus stays put.
+    const onFocus = (e: FocusEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [open]);
 
-/**
- * The box follows the URL: on All applications it shows `?q=` (after a reload, Back or Clear
- * search too); on any other route it is empty.
- */
-function CaseSearchForm({ search }: { search: string }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const onCases = pathname === "/cases";
-  const urlQ = onCases ? (new URLSearchParams(search).get("q") ?? "") : "";
-  const [text, setText] = useState(urlQ);
-  // Re-sync when the route or its q changes (state adjusted during render, not in an effect).
-  const key = `${pathname}?${urlQ}`;
-  const [synced, setSynced] = useState(key);
-  if (synced !== key) {
-    setSynced(key);
-    setText(urlQ);
-  }
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const params = new URLSearchParams(onCases ? search : "");
-    const q = text.trim();
-    if (q) params.set("q", q);
-    else params.delete("q");
-    const query = params.toString();
-    router.push(query ? `/cases?${query}` : "/cases");
-  }
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the <search> element has no role mapping in aria-query (testing-library) yet; a form with role="search" is the same landmark
-    <form
-      role="search"
-      aria-label="Case search"
-      onSubmit={submit}
-      className="flex max-w-md min-w-0 flex-1 items-center gap-2"
-    >
-      <label htmlFor="case-search" className="sr-only">
-        Search applications
-      </label>
-      <div className="min-w-0 flex-1">
-        <Input
-          id="case-search"
-          type="search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Reference or applicant name"
-          autoComplete="off"
+    <div ref={wrapRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-label={`${name}, ${role}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center gap-2.5 rounded-full border border-line bg-surface p-1 text-left hover:bg-mist-050 min-[860px]:pr-3"
+      >
+        <Avatar name={name} className="size-8" />
+        <span className="hidden min-[860px]:block">
+          <span className="block text-sm font-bold text-ink-900">{name}</span>
+          <span className="block text-xs text-mist-500">{role}</span>
+        </span>
+        <Icon
+          name="chevronDown"
+          className={cn(
+            "hidden size-4 text-mist-500 transition-transform min-[860px]:block",
+            open && "rotate-180",
+          )}
         />
+      </button>
+      {/* Always in the DOM (aria-controls names it), hidden while closed. */}
+      <div
+        id={panelId}
+        hidden={!open}
+        data-testid="user-menu-panel"
+        className="absolute top-full right-0 z-30 mt-2 w-60 rounded-card border border-line-soft bg-surface p-3 shadow-card"
+      >
+        <div className="flex items-center gap-2.5 px-1 pb-3">
+          <Avatar name={name} className="size-8" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold text-ink-900">{name}</p>
+            <p className="truncate text-xs text-mist-500">{role}</p>
+          </div>
+        </div>
+        <Button size="sm" onClick={onSignOut} className="w-full">
+          <Icon name="signOut" className="size-4" />
+          Sign out
+        </Button>
       </div>
-      {/* Not named "Search": the audit log's own button has that exact name. */}
-      <Button type="submit" aria-label="Find applications" className="shrink-0">
-        <Icon name="search" className="size-4" />
-      </Button>
-    </form>
+    </div>
   );
 }
 

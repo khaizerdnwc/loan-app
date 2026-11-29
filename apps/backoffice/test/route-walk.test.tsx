@@ -196,14 +196,18 @@ describe("UX-9 the route walk", () => {
       </ToastProvider>,
     );
 
-    // The shell: the Main nav in the sidebar, the breadcrumb and Sign out.
+    // The shell: the Main nav in the sidebar, the breadcrumb and the user menu (which holds
+    // Sign out, R7).
     const nav = await screen.findByRole("navigation", { name: "Main", hidden: true });
     // The light sidebar (ADR 0024): on the card surface, at the sidebar token's width.
     expect(nav.closest("aside")).toHaveClass("bg-surface", "w-sidebar");
     expect(
       screen.getByRole("navigation", { name: "Breadcrumb", hidden: true }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Sign out", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Walk Tester, / })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
 
     // The screen itself rendered: its own h1, or its error state (the walk serves no data).
     const main = screen.getByRole("main");

@@ -112,10 +112,10 @@ describe("AppShell", () => {
     expect(link).toHaveAccessibleName("Notifications");
   });
 
-  it("shows the persona and sign-out at the sidebar foot, and a Section / Page breadcrumb", async () => {
+  it("shows the persona on the user menu button, and a Section / Page breadcrumb", async () => {
     renderShell();
     await screen.findAllByText("Paolo Tan");
-    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Paolo Tan, Loan officer" })).toBeInTheDocument();
     const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(crumb).toHaveTextContent("My work/Work queue");
     expect(screen.getAllByText("Loan officer").length).toBeGreaterThan(0);
@@ -247,6 +247,13 @@ function topBar(): HTMLElement {
   return bar;
 }
 
+/** The top bar's user menu button, once the session has loaded. */
+async function userMenuButton(): Promise<HTMLElement> {
+  const chip = await screen.findByRole("button", { name: "Paolo Tan, Loan officer" });
+  expect(topBar()).toContainElement(chip);
+  return chip;
+}
+
 /** Answer /notifications with an unread figure, and /cases?view=queue with `queued` cases. */
 function stubAlertsAndQueue(state: { unread: number; queued?: number }) {
   const base = fetchMock.getMockImplementation() as (url: string) => Promise<Response>;
@@ -304,17 +311,19 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
     await vi.waitFor(() => expect(queueLink).toHaveTextContent(/^Work queue3$/));
   });
 
-  it("keeps a visible Sign out button with the persona at the sidebar foot", async () => {
+  it("has no sidebar foot: no persona, no Sign out and no MVP line in the sidebar (R7)", async () => {
     renderShell();
     await screen.findAllByText("Paolo Tan");
-    const signOut = screen.getByRole("button", { name: "Sign out", hidden: true });
-    expect(signOut).toHaveTextContent("Sign out");
-    const aside = signOut.closest("aside") as HTMLElement;
-    expect(aside).not.toBeNull();
-    expect(within(aside).getByText("Paolo Tan")).toBeInTheDocument();
+    const aside = screen
+      .getByRole("navigation", { name: "Main", hidden: true })
+      .closest("aside") as HTMLElement;
+    expect(within(aside).queryByText("Paolo Tan")).toBeNull();
+    expect(within(aside).queryByRole("button", { name: "Sign out", hidden: true })).toBeNull();
+    expect(aside).not.toHaveTextContent(/MVP/);
+    expect(document.body).not.toHaveTextContent(/synthetic data · simulated services/);
   });
 
-  it("greets the user in text, not a heading, in a top bar that holds no h1", async () => {
+  it("has no greeting and no h1 in the top bar (R7)", async () => {
     render(
       <ToastProvider>
         <SessionProvider fallback={<p>Checking…</p>}>
@@ -328,7 +337,8 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
     );
     await screen.findAllByText("Paolo Tan");
     const bar = topBar();
-    expect(within(bar).getByText("Hello, Paolo")).toBeInTheDocument();
+    expect(bar).not.toHaveTextContent(/Hello/);
+    expect(bar).not.toHaveTextContent(/Welcome back/);
     expect(within(bar).queryByRole("heading")).toBeNull();
     // The browser journeys find a page's header as "a <header> holding an h1" (caseHeader in
     // e2e/support.ts, compliance.spec.ts): that must still be the page's header alone.
@@ -340,12 +350,90 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
     expect(withH1[0]).not.toBe(bar);
   });
 
-  it("shows a user chip with the name and the role", async () => {
+  it("shows the user menu as a button with a circular avatar, the name and the role", async () => {
     renderShell();
     await screen.findAllByText("Paolo Tan");
-    const chip = within(topBar()).getByTestId("user-chip");
+    const chip = within(topBar()).getByRole("button", { name: "Paolo Tan, Loan officer" });
+    expect(chip.tagName).toBe("BUTTON");
     expect(chip).toHaveTextContent("Paolo Tan");
     expect(chip).toHaveTextContent("Loan officer");
+    // A disclosure: aria-expanded and aria-controls, no aria-haspopup (it announces a menu).
+    expect(chip).not.toHaveAttribute("aria-haspopup");
+    expect(chip).toHaveAttribute("aria-controls");
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    const avatar = chip.querySelector('[aria-hidden="true"]') as HTMLElement;
+    expect(avatar).toHaveTextContent("PT");
+    expect(avatar).toHaveClass("rounded-full");
+    expect(avatar).not.toHaveClass("rounded-tile");
+  });
+
+  it("opens the user menu to a Sign out button, and closes it by clicking the button again", async () => {
+    renderShell();
+    const chip = await userMenuButton();
+    // Closed: no Sign out to be seen.
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+    await userEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-expanded", "true");
+    const panel = document.getElementById(chip.getAttribute("aria-controls") ?? "");
+    expect(panel).not.toBeNull();
+    expect(panel).toBeVisible();
+    // A disclosure, not an ARIA menu.
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(within(panel as HTMLElement).getByRole("button", { name: "Sign out" })).toBeVisible();
+    await userEvent.click(chip);
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+
+  it("Tab moves from the user menu button into its panel, to Sign out", async () => {
+    renderShell();
+    const chip = await userMenuButton();
+    await userEvent.click(chip);
+    expect(chip).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Sign out" })).toHaveFocus();
+  });
+
+  it("closes the user menu on Escape, with focus back on the button", async () => {
+    renderShell();
+    const chip = await userMenuButton();
+    await userEvent.click(chip);
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Sign out" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    expect(chip).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+
+  it("closes the user menu on a click outside, with focus back on the button", async () => {
+    renderShell();
+    const chip = await userMenuButton();
+    await userEvent.click(chip);
+    await userEvent.click(screen.getByRole("navigation", { name: "Breadcrumb" }));
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    await vi.waitFor(() => expect(chip).toHaveFocus());
+  });
+
+  it("a click outside on something focusable closes the menu and leaves focus there", async () => {
+    renderShell();
+    const chip = await userMenuButton();
+    await userEvent.click(chip);
+    const bell = within(topBar()).getByRole("link", { name: /^Alerts/ });
+    // A pointer press only (the link would navigate): the browser focuses the link on press.
+    await userEvent.pointer({ keys: "[MouseLeft>]", target: bell });
+    expect(chip).toHaveAttribute("aria-expanded", "false");
+    await new Promise((r) => setTimeout(r, 5));
+    expect(bell).toHaveFocus();
+  });
+
+  it("signs out from the user menu", async () => {
+    renderShell();
+    const chip = await userMenuButton();
+    await userEvent.click(chip);
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/auth/logout"))).toBe(true);
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
   });
 
   it("puts a bell linking to Notifications whose count equals the /notifications unread figure, never named like the nav link", async () => {
@@ -384,93 +472,24 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
   });
 });
 
-describe("Top bar case search (UX-4)", () => {
-  it("is a labelled search box; submitting opens All applications with ?q=", async () => {
-    renderShell();
-    await screen.findAllByText("Paolo Tan");
-    const box = within(screen.getByRole("search", { name: "Case search" })).getByRole("searchbox", {
-      name: "Search applications",
-    });
-    await userEvent.type(box, "  Maria Santos {Enter}");
-    expect(router.push).toHaveBeenLastCalledWith("/cases?q=Maria+Santos");
-  });
+describe("No top-bar case search (R7; UX-4 lives on All applications' toolbar)", () => {
+  it.each(["LOAN_OFFICER", "APPROVER", "LOAN_OPERATIONS", "COMPLIANCE", "ADMIN"])(
+    "gives %s no search box in the shell",
+    async (role) => {
+      me = { id: "STF-X", fullName: "Xavier Cruz", role };
+      location.pathname = "/cases";
+      location.search = "?q=Maria";
+      renderShell();
+      await screen.findAllByText("Xavier Cruz");
+      expect(screen.queryByRole("search")).toBeNull();
+      expect(screen.queryByRole("searchbox")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Find applications" })).toBeNull();
+    },
+  );
 
-  it("on All applications keeps the filters already in the URL (U-5)", async () => {
-    location.pathname = "/cases";
-    location.search = "?scope=closed&q=old";
-    renderShell();
-    await screen.findAllByText("Paolo Tan");
-    const box = screen.getByRole("searchbox", { name: "Search applications" });
-    await userEvent.clear(box);
-    await userEvent.type(box, "APP-1002");
-    await userEvent.click(screen.getByRole("button", { name: "Find applications" }));
-    expect(router.push).toHaveBeenLastCalledWith("/cases?scope=closed&q=APP-1002");
-  });
-
-  it("follows the URL: a reload, Back and Clear search each leave the box showing ?q=, and another route clears it", async () => {
-    // Reload: the page opens on /cases?q=… and the box shows it.
-    location.pathname = "/cases";
-    location.search = "?q=Maria";
-    // A fresh element each time, so a rerender re-reads the URL as a navigation would.
-    const shell = () => (
-      <ToastProvider>
-        <SessionProvider fallback={<p>Checking…</p>}>
-          <AppShell>
-            <RefreshButton />
-          </AppShell>
-        </SessionProvider>
-      </ToastProvider>
-    );
-    const { rerender } = render(shell());
-    await screen.findAllByText("Paolo Tan");
-    const box = () => screen.getByRole("searchbox", { name: "Search applications" });
-    expect(box()).toHaveValue("Maria");
-
-    // A new search, then Back to the earlier one: the box follows.
-    await userEvent.clear(box());
-    await userEvent.type(box(), "APP-1002{Enter}");
-    expect(router.push).toHaveBeenLastCalledWith("/cases?q=APP-1002");
-    location.search = "?q=APP-1002";
-    rerender(shell());
-    expect(box()).toHaveValue("APP-1002");
-    location.search = "?q=Maria";
-    rerender(shell());
-    expect(box()).toHaveValue("Maria");
-
-    // Clear search on the page drops q (the scope stays): the box empties.
-    location.search = "?scope=closed";
-    rerender(shell());
-    expect(box()).toHaveValue("");
-
-    // Typed but not submitted, then off to another route: cleared there.
-    await userEvent.type(box(), "half typed");
-    location.search = "?scope=closed&q=Rosa";
-    rerender(shell());
-    expect(box()).toHaveValue("Rosa");
-    location.pathname = "/queue";
-    location.search = "";
-    rerender(shell());
-    expect(box()).toHaveValue("");
-  });
-
-  it("is never named plain Search (the audit log's own button is)", async () => {
+  it("names no control plain Search (the audit log's own button is)", async () => {
     renderShell();
     await screen.findAllByText("Paolo Tan");
     expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
-  });
-
-  it.each(["APPROVER", "LOAN_OPERATIONS", "COMPLIANCE"])("is offered to %s", async (role) => {
-    me = { id: "STF-X", fullName: "Xavier Cruz", role };
-    renderShell();
-    await screen.findAllByText("Xavier Cruz");
-    expect(screen.getByRole("searchbox", { name: "Search applications" })).toBeInTheDocument();
-  });
-
-  it("is not offered to the administrator, who cannot read cases", async () => {
-    me = { id: "STF-LEO", fullName: "Leo Santiago", role: "ADMIN" };
-    renderShell();
-    await screen.findAllByText("Leo Santiago");
-    expect(screen.queryByRole("search")).toBeNull();
-    expect(screen.queryByRole("searchbox")).toBeNull();
   });
 });

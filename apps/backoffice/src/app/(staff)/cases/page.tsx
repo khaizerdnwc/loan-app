@@ -1,7 +1,7 @@
 "use client";
 
 import type { CaseList, SlaView } from "@loan/core";
-import { Button, buttonClass, EmptyState, Icon } from "@loan/ui";
+import { buttonClass, Icon } from "@loan/ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -16,7 +16,7 @@ import {
 import { CaseTable } from "@/components/case-table";
 import { LoadState } from "@/components/load-state";
 import { SlaUnavailable } from "@/components/sla";
-import { TableToolbar } from "@/components/table-toolbar";
+import { NoMatches, TableToolbar } from "@/components/table-toolbar";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 
@@ -30,9 +30,12 @@ const EMPTY: Record<CaseScope, string> = {
  * The All applications screen: In progress / Closed / All with counts over the same table,
  * and the officer's "New application" action. Closed means declined, disbursed, withdrawn or
  * expired (core's CLOSED_CASE_STATUSES). The choice lives in the URL (`?scope=closed|all`;
- * none means in progress), so Back from a case restores it. The top bar's search arrives as
- * `?q=` (UX-4): the list is narrowed on the page by reference or applicant name, the scope
- * counts follow it, and the scope and the search keep each other in the URL.
+ * none means in progress), so Back from a case restores it. The toolbar's search (UX-4, R7;
+ * the top bar no longer has one) lives in `?q=`: the list is narrowed on the page by reference
+ * or applicant name, the scope counts follow it (unlike the other lists, whose filter counts
+ * are of the whole list), and the scope and the search keep each other in the URL. A search
+ * that matches nothing says so, adding "in this view" when another scope holds matches, with
+ * Clear search, which hands focus back to the box.
  */
 export default function AllCasesPage() {
   // useSearchParams needs a Suspense boundary in a statically rendered page.
@@ -63,7 +66,10 @@ function AllCases() {
     const query = next.toString();
     router.replace(query ? `/cases?${query}` : "/cases", { scroll: false });
   };
-  const matched = cases.data?.items.filter((c) => matchesSearch(c, q)) ?? [];
+  const all = cases.data?.items ?? [];
+  const matched = all.filter((c) => matchesSearch(c, q));
+  const shown = matched.filter((c) => inScope(c.status, scope));
+  const inScopeCount = all.filter((c) => inScope(c.status, scope)).length;
   return (
     <>
       <PageHeader
@@ -86,46 +92,43 @@ function AllCases() {
       {cases.data && (
         <>
           {clocks.error && <SlaUnavailable what="list" />}
-          {q && matched.length === 0 ? (
-            <EmptyState
-              title={`No cases match '${q}'`}
-              hint={
-                <>
-                  Search by a case reference or part of the applicant&rsquo;s name.{" "}
-                  <Button size="sm" variant="ghost" onClick={() => go({ q: "" })}>
-                    Clear search
-                  </Button>
-                </>
-              }
+          {/* The list's toolbar (UX-8) with its own search (UX-4); no search box while the
+              list holds no case at all. */}
+          <TableToolbar
+            search={
+              all.length > 0
+                ? {
+                    value: q,
+                    onChange: (text) => go({ q: text }),
+                    placeholder: "Filter by reference or applicant name",
+                  }
+                : undefined
+            }
+            matched={{ shown: shown.length, total: inScopeCount }}
+          >
+            <CaseScopeFilter
+              items={matched}
+              value={scope}
+              onChange={(next) => go({ scope: next })}
             />
-          ) : (
-            <>
-              {q && (
-                <div className="mb-3 flex flex-wrap items-center gap-3">
-                  <p className="text-sm text-mist-600">
-                    Showing cases matching{" "}
-                    <strong className="text-ink-900">&lsquo;{q}&rsquo;</strong>
-                  </p>
-                  <Button size="sm" onClick={() => go({ q: "" })}>
-                    Clear search
-                  </Button>
-                </div>
-              )}
-              {/* The list's toolbar (UX-8); the search is the top bar's (UX-4). */}
-              <TableToolbar>
-                <CaseScopeFilter
-                  items={matched}
-                  value={scope}
-                  onChange={(next) => go({ scope: next })}
+          </TableToolbar>
+          <CaseTable
+            cases={shown}
+            empty={
+              q ? (
+                <NoMatches
+                  query={q}
+                  what="cases"
+                  hint="Search by a case reference or part of the applicant's name."
+                  onClear={() => go({ q: "" })}
+                  inView={matched.length > 0}
                 />
-              </TableToolbar>
-              <CaseTable
-                cases={matched.filter((c) => inScope(c.status, scope))}
-                empty={q ? `No cases match '${q}' in this view.` : EMPTY[scope]}
-                sla={sla}
-              />
-            </>
-          )}
+              ) : (
+                EMPTY[scope]
+              )
+            }
+            sla={sla}
+          />
         </>
       )}
     </>
