@@ -43,6 +43,7 @@
  *   - no-engine-version-literal          : screens never key on rule-set/scorecard versions; use the decision view
  *   - no-reason-code-literal             : screens never branch on reason codes ("R10"); use the API's view
  */
+import { sourceHash } from "./_source-hash.js";
 import moneyColumnNumeric from "./rules/money-column-numeric.js";
 import moneyThroughFormatter from "./rules/money-through-formatter.js";
 import noApplicantDataInAuditAppend from "./rules/no-applicant-data-in-audit-append.js";
@@ -77,7 +78,8 @@ import requireShapeWithValidateNested from "./rules/require-shape-with-validate-
 import textSizeBeforeLeading from "./rules/text-size-before-leading.js";
 
 export default {
-  meta: { name: "@loan/eslint-house", version: "0.1.0" },
+  // The version carries a hash of the sources, so ESLint's --cache re-lints after a rule change.
+  meta: { name: "@loan/eslint-house", version: `0.1.0+${sourceHash()}` },
   rules: {
     "no-commented-out-code": noCommentedOutCode,
     "no-todo-comment": noTodoComment,

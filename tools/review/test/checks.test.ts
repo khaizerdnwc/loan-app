@@ -18,6 +18,7 @@ import rootManifestNoCatalog from "../src/checks/root-manifest-no-catalog";
 import shellNoBareArrayExpansion, {
   bareExpansions,
 } from "../src/checks/shell-no-bare-array-expansion";
+import turboGlobalDeps from "../src/checks/turbo-global-deps-cover-shared-config";
 
 /** The repo root, from this file's own path (tools/review/test), whatever the working directory. */
 const REPO_ROOT = fileURLToPath(new URL("../../..", import.meta.url));
@@ -42,6 +43,7 @@ const EXPECTED_CHECKS = [
   "house-rule-parity",
   "root-manifest-no-catalog",
   "shell-no-bare-array-expansion",
+  "turbo-global-deps-cover-shared-config",
 ];
 
 beforeEach(() => {
@@ -296,5 +298,65 @@ describe("depcruise-paths-cover-packages", () => {
   it("passes the repo's own config", async () => {
     const real = { ...ctx(), repoRoot: REPO_ROOT };
     expect(await depcruisePathsCoverPackages.run(real)).toEqual([]);
+  });
+});
+
+describe("turbo-global-deps-cover-shared-config", () => {
+  /** A repo whose core package reads the shared Jest transform and lints with the root config. */
+  function repo(globalDependencies: string[]) {
+    write("turbo.json", JSON.stringify({ globalDependencies, tasks: {} }, null, 2));
+    write("tools/jest/swc-jest.cjs", "module.exports = {};");
+    write("tsconfig.base.json", "{}");
+    write("eslint.config.js", 'import house from "@loan/eslint-house";\nexport default [];');
+    write("packages/eslint-house/package.json", '{ "name": "@loan/eslint-house" }');
+    write("packages/eslint-house/src/index.js", "export default {};");
+    write(
+      "packages/core/package.json",
+      '{ "name": "@loan/core", "scripts": { "lint": "eslint --cache src" } }',
+    );
+    write(
+      "packages/core/jest.config.js",
+      'const { jestConfig } = require("../../tools/jest/swc-jest.cjs");',
+    );
+    write("packages/core/tsconfig.json", '{ "extends": "../../tsconfig.base.json" }');
+  }
+
+  it("reports the root ESLint config and the house rules when only the Jest and tsconfig files are listed", async () => {
+    repo(["tools/jest/**", "tsconfig.base.json"]);
+    const findings = await turboGlobalDeps.run(ctx());
+    expect(findings.map((f) => f.message.split(" ")[0])).toEqual([
+      "eslint.config.js",
+      "packages/eslint-house/src/index.js",
+    ]);
+    expect(findings[0]).toMatchObject({ file: "turbo.json", line: 2 });
+  });
+
+  it("reports a shared file a package config reads that no glob covers", async () => {
+    repo(["tsconfig.base.json", "eslint.config.js", "packages/eslint-house/src/**"]);
+    const [f] = await turboGlobalDeps.run(ctx());
+    expect(f?.message).toMatch(
+      /^tools\/jest\/swc-jest\.cjs is read by packages\/core\/jest\.config\.js/,
+    );
+  });
+
+  it("passes when every shared config is covered", async () => {
+    repo([
+      "tools/jest/**",
+      "tsconfig.base.json",
+      "eslint.config.js",
+      "packages/eslint-house/src/**",
+    ]);
+    expect(await turboGlobalDeps.run(ctx())).toEqual([]);
+  });
+
+  it("does not require the root ESLint config of a package that has its own", async () => {
+    repo(["tools/jest/**", "tsconfig.base.json", "packages/eslint-house/src/**"]);
+    write("packages/core/eslint.config.js", "export default [];");
+    expect(await turboGlobalDeps.run(ctx())).toEqual([]);
+  });
+
+  it("passes the repo's own config", async () => {
+    const real = { ...ctx(), repoRoot: REPO_ROOT };
+    expect(await turboGlobalDeps.run(real)).toEqual([]);
   });
 });
