@@ -58,15 +58,33 @@ const download = (persona: Persona = "diane") =>
       r.on("end", () => done(null, text));
     });
 /** Rewrite the approved case's APPROVED event details (insert-only: the trigger is off for it). */
-async function setApprovedEvent(expression: string): Promise<void> {
+async function writeApprovedEvent(set: string, params: unknown[] = []): Promise<void> {
   await h.ds.query("ALTER TABLE activity_event DISABLE TRIGGER activity_event_insert_only");
   try {
     await h.ds.query(
-      `UPDATE activity_event SET details = ${expression} WHERE case_id = $1 AND action = 'APPROVED'`,
-      [approvedId],
+      `UPDATE activity_event SET details = ${set} WHERE case_id = $1 AND action = 'APPROVED'`,
+      [approvedId, ...params],
     );
   } finally {
     await h.ds.query("ALTER TABLE activity_event ENABLE TRIGGER activity_event_insert_only");
+  }
+}
+
+/**
+ * Run `check` with the APPROVED event's details edited by `set`, then put back exactly what the
+ * event held before (read first, so the restore follows whatever the API wrote).
+ */
+async function withApprovedEvent(set: string, check: () => Promise<void>): Promise<void> {
+  const [before] = (await h.ds.query(
+    "SELECT details FROM activity_event WHERE case_id = $1 AND action = 'APPROVED'",
+    [approvedId],
+  )) as { details: Record<string, unknown> }[];
+  if (!before) throw new Error("the approved case has its APPROVED event");
+  await writeApprovedEvent(set);
+  try {
+    await check();
+  } finally {
+    await writeApprovedEvent("$2::jsonb", [JSON.stringify(before.details)]);
   }
 }
 
@@ -114,31 +132,29 @@ describe("RP-1 the related-party lending report (PRD CMP-006)", () => {
 
   it("an approval recorded at a level not delegated related-party loans is counted as outside the delegation", async () => {
     // As if an L2 approver had approved it (the API refuses that; the report must still see it).
-    await setApprovedEvent(`details || '{"approvalLevel": "L2", "exceptionsDelegated": []}'`);
-    try {
-      const r = await report();
-      expect(r.approvedOutsideDelegation).toBe(1);
-      expect(r.approvals.map((a) => a.key)).toEqual(["L2"]);
-    } finally {
-      await setApprovedEvent(
-        `details || '{"approvalLevel": "L3", "exceptionsDelegated": ["OVERRIDE", "POLICY_EXCEPTION", "RELATED_PARTY"]}'`,
-      );
-    }
+    await withApprovedEvent(
+      `details || '{"approvalLevel": "L2", "exceptionsDelegated": []}'`,
+      async () => {
+        const r = await report();
+        expect(r.approvedOutsideDelegation).toBe(1);
+        expect(r.approvals.map((a) => a.key)).toEqual(["L2"]);
+      },
+    );
   });
 
   it("an older approval with no level on its event falls back to the approver's level today", async () => {
-    await setApprovedEvent(`details - 'approvalLevel' - 'exceptionsDelegated'`);
-    await h.ds.query("UPDATE loan_case SET approved_by = 'STF-RINA' WHERE id = $1", [approvedId]);
-    try {
-      const r = await report();
-      expect(r.approvedOutsideDelegation).toBe(1);
-      expect(r.approvals.map((a) => a.key)).toEqual(["L2"]);
-    } finally {
-      await h.ds.query("UPDATE loan_case SET approved_by = 'STF-TEO' WHERE id = $1", [approvedId]);
-      await setApprovedEvent(
-        `details || '{"approvalLevel": "L3", "exceptionsDelegated": ["OVERRIDE", "POLICY_EXCEPTION", "RELATED_PARTY"]}'`,
-      );
-    }
+    await withApprovedEvent(`details - 'approvalLevel' - 'exceptionsDelegated'`, async () => {
+      await h.ds.query("UPDATE loan_case SET approved_by = 'STF-RINA' WHERE id = $1", [approvedId]);
+      try {
+        const r = await report();
+        expect(r.approvedOutsideDelegation).toBe(1);
+        expect(r.approvals.map((a) => a.key)).toEqual(["L2"]);
+      } finally {
+        await h.ds.query("UPDATE loan_case SET approved_by = 'STF-TEO' WHERE id = $1", [
+          approvedId,
+        ]);
+      }
+    });
   });
 
   it("an automatic approval of a related party is outside the delegation, under AUTOMATIC", async () => {

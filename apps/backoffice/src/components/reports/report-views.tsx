@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AUTOMATIC_APPROVAL,
   type CaseStatus,
   type DecisionMixReport,
   type OriginationFunnelReport,
@@ -228,7 +229,7 @@ export function RelatedPartyView({ report: r }: { report: RelatedPartyReport }) 
               bars={r.approvals.map((a) =>
                 // No person approved it: words only (no machine key), and in the bad tone, since
                 // a related party approved automatically is outside the delegation.
-                a.key === "AUTOMATIC"
+                a.key === AUTOMATIC_APPROVAL
                   ? {
                       label: "Approved automatically",
                       value: a.count,

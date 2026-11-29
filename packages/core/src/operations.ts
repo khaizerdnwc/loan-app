@@ -142,6 +142,9 @@ export interface OriginationFunnelReport {
   byStatus: ReportCount[];
 }
 
+/** The `approvals` key of an approval no person made (no approval level). */
+export const AUTOMATIC_APPROVAL = "AUTOMATIC";
+
 /**
  * CMP-006: related-party lending in the period. Counts and peso totals only, never an applicant
  * or a case reference (the same rule as the other reports). An application counts when its
@@ -159,7 +162,7 @@ export interface RelatedPartyReport {
   outcomes: ReportCount[];
   /** Where those applications are now. */
   statuses: ReportCount[];
-  /** Approved ones, by the approval level of who approved (AUTOMATIC when no person did). */
+  /** Approved ones, by the approval level of who approved (AUTOMATIC_APPROVAL when no person did). */
   approvals: ReportCount[];
   /** Approved by a level not delegated related-party loans, or automatically: should be 0. */
   approvedOutsideDelegation: number;
