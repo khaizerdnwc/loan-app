@@ -1,6 +1,7 @@
 import {
   type DecisionMixReport,
   type OriginationFunnelReport,
+  type RelatedPartyReport,
   Role,
   type SegregationReport,
 } from "@loan/core";
@@ -9,7 +10,7 @@ import { ApiPropertyOptional, ApiTags } from "@nestjs/swagger";
 import { IsOptional, Matches } from "class-validator";
 import { CurrentUser, Roles } from "../auth/auth.decorators";
 import type { SessionUser } from "../auth/session";
-import { decisionMixRows, funnelRows } from "./csv";
+import { decisionMixRows, funnelRows, relatedPartyRows } from "./csv";
 import { ReportExportService } from "./report-export.service";
 import { ReportsService } from "./reports.service";
 import { SegregationService } from "./segregation.service";
@@ -72,6 +73,25 @@ export class ReportsController {
   @Roles(...REPORT_READERS)
   funnel(@Query() q: ReportPeriodQueryDto): Promise<OriginationFunnelReport> {
     return this.reports.funnel(q.from, q.to);
+  }
+
+  /** Related-party lending (CMP-006): counts and peso totals, no case or applicant. */
+  @Get("related-party")
+  @Roles(...REPORT_READERS)
+  relatedParty(@Query() q: ReportPeriodQueryDto): Promise<RelatedPartyReport> {
+    return this.reports.relatedParty(q.from, q.to);
+  }
+
+  /** The related-party lending report as a CSV file; the download is audited. */
+  @Get("related-party.csv")
+  @Roles(...REPORT_READERS)
+  @Header("Cache-Control", "no-store")
+  async relatedPartyCsv(
+    @CurrentUser() user: SessionUser,
+    @Query() q: ReportPeriodQueryDto,
+  ): Promise<StreamableFile> {
+    const r = await this.reports.relatedParty(q.from, q.to);
+    return this.exports.download(user, "RELATED_PARTY", r.period, relatedPartyRows(r));
   }
 
   /** The decision-mix report as a CSV file (RPT-006); the download is audited. */

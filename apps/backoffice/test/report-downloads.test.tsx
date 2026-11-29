@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, vi } from "vitest";
 import DecisionsPage from "@/app/(staff)/reports/decisions/page";
 import FunnelPage from "@/app/(staff)/reports/funnel/page";
+import RelatedPartyPage from "@/app/(staff)/reports/related-party/page";
 import TurnaroundPage from "@/app/(staff)/reports/turnaround/page";
 import { periodQuery } from "@/lib/reports";
 
@@ -180,5 +181,31 @@ describe("report downloads (RPT-006)", () => {
       expect.anything(),
     );
     expect(saved.map((s) => s.download)).toEqual(["decision-mix.csv", "turnaround-sla.csv"]);
+  });
+
+  it("RP-3 the related-party lending page downloads its own file for the period on screen", async () => {
+    const fetchMock = stub(
+      {
+        period: funnel.period,
+        applications: 0,
+        unflaggedDecisions: 0,
+        outcomes: [],
+        statuses: [],
+        approvals: [],
+        approvedOutsideDelegation: 0,
+        requestedAmount: "0.00",
+        approvedAmount: "0.00",
+      },
+      () => csvResponse("related-party-lending-2026-11-01-to-2026-11-30.csv"),
+    );
+    render(<RelatedPartyPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Download CSV · 30 days" }));
+    expect(fetchMock).toHaveBeenCalledWith(
+      `/api/reports/related-party.csv${periodQuery(30)}`,
+      expect.anything(),
+    );
+    expect(saved.map((s) => s.download)).toEqual([
+      "related-party-lending-2026-11-01-to-2026-11-30.csv",
+    ]);
   });
 });

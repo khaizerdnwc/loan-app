@@ -1,6 +1,7 @@
 import {
   type DecisionMixReport,
   type OriginationFunnelReport,
+  type RelatedPartyReport,
   type ReportCount,
   STATUS_LABEL,
   type TurnaroundReport,
@@ -81,6 +82,25 @@ export function decisionMixRows(r: DecisionMixReport): CsvRow[] {
     ...counts("Reason code", r.reasonCodes),
     ...counts("Referral trigger", r.referralTriggers),
     ...counts("Override reason", r.overrideReasons),
+  ];
+}
+
+/** CMP-006 as rows: the counts, the approvals by level, and the peso totals. No case or applicant. */
+export function relatedPartyRows(r: RelatedPartyReport): CsvRow[] {
+  return [
+    ...header("Related-party lending", r.period),
+    [],
+    ["Related-party applications", r.applications],
+    [
+      "Decisions without the related-party flag (before RS-PL-2, not counted)",
+      r.unflaggedDecisions,
+    ],
+    ["Approved outside the delegation", r.approvedOutsideDelegation],
+    ["Requested amount (PHP)", r.requestedAmount],
+    ["Approved amount (PHP)", r.approvedAmount],
+    ...counts("Outcome", r.outcomes),
+    ...counts("Status now", r.statuses),
+    ...counts("Approved by level", r.approvals),
   ];
 }
 

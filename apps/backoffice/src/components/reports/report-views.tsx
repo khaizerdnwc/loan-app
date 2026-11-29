@@ -6,6 +6,7 @@ import {
   type OriginationFunnelReport,
   OVERRIDE_REASON_LABEL,
   type OverrideReason,
+  type RelatedPartyReport,
   STATUS_LABEL,
   type TurnaroundReport,
   type TurnaroundStage,
@@ -147,6 +148,116 @@ export function DecisionMixView({ report: r }: { report: DecisionMixReport }) {
             />
           ) : (
             <Empty period={r.period}>No overrides in this period.</Empty>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * CMP-006: related-party lending, from the decisions' stored snapshots. Counts and peso totals
+ * only (no case or applicant), like the other reports.
+ */
+export function RelatedPartyView({ report: r }: { report: RelatedPartyReport }) {
+  const outside = r.approvedOutsideDelegation;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+        <StatCard
+          label="Related-party applications"
+          value={formatNumber(r.applications)}
+          note={periodLine(r.period)}
+        />
+        <StatCard
+          label="Requested"
+          value={formatPeso(r.requestedAmount)}
+          note="Sum of the amounts asked for"
+        />
+        <StatCard
+          label="Approved"
+          value={formatPeso(r.approvedAmount)}
+          note="Sum of the amounts approved"
+        />
+        <StatCard
+          label="Approved outside the delegation"
+          value={formatNumber(outside)}
+          note={
+            outside === 0
+              ? "None: every approval was by a level delegated related-party loans"
+              : "Approved by a level not delegated related-party loans, or automatically"
+          }
+        />
+      </div>
+      {outside > 0 && (
+        <Callout tone="bad" lead="Check these approvals.">
+          {formatNumber(outside)} related-party{" "}
+          {outside === 1 ? "application was" : "applications were"} approved outside the approval
+          matrix's delegation in this period. Compliance can find them in the audit log (Approved
+          entries in this period) and follow them up.
+        </Callout>
+      )}
+      {r.unflaggedDecisions > 0 && (
+        <p className="text-xs text-mist-500">
+          {formatNumber(r.unflaggedDecisions)} decision
+          {r.unflaggedDecisions === 1 ? "" : "s"} in this period were made under a rule set that
+          does not record the related-party flag, so{" "}
+          {r.unflaggedDecisions === 1 ? "it is" : "they are"} not counted here.
+        </p>
+      )}
+      <div className="grid gap-4 min-[1100px]:grid-cols-2">
+        <Card region title="How they were decided">
+          {r.applications ? (
+            <BarList
+              label="How they were decided"
+              bars={r.outcomes.map((o) => ({
+                label: OUTCOME[o.key]?.label ?? o.key,
+                value: o.count,
+                display: `${percent(o.share)} · ${formatNumber(o.count)}`,
+                tone: OUTCOME[o.key]?.tone,
+              }))}
+            />
+          ) : (
+            <Empty period={r.period}>No related-party applications in this period.</Empty>
+          )}
+        </Card>
+        <Card title="Approved by level">
+          {r.approvals.length ? (
+            <BarList
+              label="Approved by level"
+              bars={r.approvals.map((a) =>
+                // No person approved it: words only (no machine key), and in the bad tone, since
+                // a related party approved automatically is outside the delegation.
+                a.key === "AUTOMATIC"
+                  ? {
+                      label: "Approved automatically",
+                      value: a.count,
+                      display: formatNumber(a.count),
+                      tone: "bad" as const,
+                    }
+                  : {
+                      label: a.label ? `${a.key} · ${a.label}` : a.key,
+                      value: a.count,
+                      display: formatNumber(a.count),
+                    },
+              )}
+            />
+          ) : (
+            <Empty period={r.period}>No related-party approvals in this period.</Empty>
+          )}
+        </Card>
+        <Card title="Where they are now">
+          {r.statuses.length ? (
+            <BarList
+              label="Where they are now"
+              bars={r.statuses.map((s) => ({
+                label: STATUS_LABEL[s.key as CaseStatus] ?? s.key,
+                value: s.count,
+                display: formatNumber(s.count),
+              }))}
+            />
+          ) : (
+            <Empty period={r.period}>No related-party applications in this period.</Empty>
           )}
         </Card>
       </div>

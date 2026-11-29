@@ -2,7 +2,9 @@ import {
   type DecisionMixReport,
   Money,
   type OriginationFunnelReport,
+  type RelatedPartyReport,
   type ReportCount,
+  STATUS_LABEL,
 } from "@loan/core";
 import { Injectable } from "@nestjs/common";
 import { reportPeriod, share } from "./period";
@@ -55,6 +57,65 @@ export class ReportsService {
       overrides,
       overrideRate: share(overrides, recs.total),
       overrideReasons: withShares(recs.overrideReasons, overrides),
+    };
+  }
+
+  /**
+   * Related-party lending (PRD CMP-006), from the decisions' stored snapshots: how many, how
+   * they were decided and where they are, who approved them at which level, and how many were
+   * approved outside the delegation (should be none). Peso totals are summed with Money.
+   */
+  async relatedParty(from?: string, to?: string): Promise<RelatedPartyReport> {
+    const { period, window } = reportPeriod(from, to);
+    const [rows, unflagged] = await Promise.all([
+      this.repo.relatedParty(window),
+      this.repo.unflaggedDecisions(window),
+    ]);
+    const tally = (keys: { key: string; label?: string }[]): KeyCount[] => {
+      const byKey = new Map<string, KeyCount>();
+      for (const k of keys) {
+        const hit = byKey.get(k.key);
+        if (hit) hit.count += 1;
+        else byKey.set(k.key, { key: k.key, ...(k.label ? { label: k.label } : {}), count: 1 });
+      }
+      return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+    };
+    const approved = rows.filter((r) => r.approvedAmount !== null);
+    const outcomes = tally(rows.map((r) => ({ key: r.outcome })));
+    const byOutcome = new Map(outcomes.map((o) => [o.key, o.count]));
+    return {
+      period,
+      applications: rows.length,
+      unflaggedDecisions: unflagged,
+      outcomes: OUTCOMES.map((key) => ({
+        key,
+        count: byOutcome.get(key) ?? 0,
+        share: share(byOutcome.get(key) ?? 0, rows.length),
+      })),
+      statuses: withShares(
+        tally(
+          rows.map((r) => ({
+            key: r.status,
+            label: (STATUS_LABEL as Record<string, string>)[r.status],
+          })),
+        ),
+        rows.length,
+      ),
+      approvals: withShares(
+        tally(
+          approved.map((r) =>
+            r.levelCode
+              ? { key: r.levelCode, label: r.levelName ?? undefined }
+              : { key: "AUTOMATIC", label: "Approved automatically" },
+          ),
+        ),
+        approved.length,
+      ),
+      approvedOutsideDelegation: approved.filter((r) => r.outsideDelegation).length,
+      requestedAmount: Money.sum(rows.map((r) => Money.of(r.requestedAmount))).toString(),
+      approvedAmount: Money.sum(
+        approved.map((r) => Money.of(r.approvedAmount as string)),
+      ).toString(),
     };
   }
 
