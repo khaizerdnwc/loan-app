@@ -129,6 +129,11 @@ commit passed the review loop. Blocked items carry the evidence.
   was out with all five reviewers and lane H was writing the smoke check (build/mvp 1a26537,
   gate 29/29); resumed by the loan-app-cb watchdog. The five reviewers and lane H resumed per
   rule 11, no lost work.
+- 29 Nov 11:15–13:13 Manila — paused at the 5-hour usage limit while lane B was writing the
+  demo-path runbook and lane H was starting the smoke feature reads (build/mvp 0cb9190, full
+  gate with integration 606/606); resumed by the loan-app-cb watchdog. Lanes B and H resumed
+  per rule 11, no lost work. Also recorded: the PR-3 breaker fix (03e0382) was preventive on
+  GitHub (no CI run had failed on it).
 
 ## Blocked / waiting
 
