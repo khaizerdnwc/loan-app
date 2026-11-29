@@ -38,6 +38,7 @@ column honest once tests exist). Format: GIVEN / WHEN / THEN. Status: ☐ not bu
 | R-8 | An approver can decline (with a reason code) or return a case; each writes its event; the officer and compliance get 403; a recommendation to decline cannot be approved (409); returning an escalated case clears the escalation and records it | `apps/api/test/approval-and-session.e2e-spec.ts` | ☑ |
 | R-9 | Role and identity are re-read from the staff table on every request: a token for a removed staff id gets 401, and a changed role loses the old role's access at once | `apps/api/test/approval-and-session.e2e-spec.ts` | ☑ |
 | R-10 | Staff sign in with a seeded username and the test password; a wrong password and an unknown user get the same 401 and no cookie; there is no password-less route and no public list of accounts; passwords are stored only as scrypt hashes and never returned | `apps/api/test/approval-and-session.e2e-spec.ts`, `packages/base/test/auth-password.test.ts`, `apps/backoffice/test/sign-in.test.tsx` + browser: `apps/backoffice/e2e/sign-in.spec.ts` | ☑ |
+| R-11 | The global guard fails closed on roles: for a signed-in user, a handler with no `@Roles`, an empty `@Roles()`, or a `@Roles` list without the user's role is refused with 403 `FORBIDDEN_ROLE`; only a listed role passes, and `@Public` is the one way past the role check (house/require-roles-on-controller-handler makes a missing `@Roles` a lint error too) | `packages/base/test/auth-session-guard.test.ts` | ☑ |
 
 ## Application capture and validation
 

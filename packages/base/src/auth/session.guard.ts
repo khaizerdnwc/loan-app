@@ -65,7 +65,8 @@ export class SessionGuard implements CanActivate {
     request.user = user;
 
     const roles = this.reflector.getAllAndOverride<Role[] | undefined>(ROLES_KEY, targets);
-    if (!roles || !roles.includes(user.role)) {
+    // No @Roles at all (undefined) is falsy here too: the route is refused, never allowed.
+    if (!roles?.includes(user.role)) {
       throw new ForbiddenException({
         code: ProblemCode.Forbidden,
         detail: "Your role cannot do this.",
