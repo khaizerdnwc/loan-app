@@ -40,6 +40,13 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   "Menu". Nav link names, page `h1`s, card `h2`s, "Sign out", "Menu" and the Main and
   Breadcrumb landmarks keep their names (the browser journeys select by them); no new control
   is named exactly "Search" (the audit log's button is).
+- Dashboard (`/dashboard`, `components/dashboard/`): every role's landing page and first nav
+  item. Its cards come from the role-to-card table in docs/ACCEPTANCE.md; each source is read
+  through `useApi` (`null` when the role may not read it) inside a `Slot`, so a 403 leaves the
+  card out and any other failure shows that card's `LoadState` with "Try again". Charts draw
+  counts only; amounts are `StatCard`s through `formatPeso`. Its link names live in
+  `components/dashboard/links.ts` and contain no nav label or top-bar control name
+  (Playwright matches names by substring); `test/dashboard.test.tsx` holds them to that.
 
 ## Parts (packages/ui) — use these, never re-style a native element
 

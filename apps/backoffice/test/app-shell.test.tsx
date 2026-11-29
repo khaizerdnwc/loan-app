@@ -225,7 +225,8 @@ describe("AppShell", () => {
     renderShell();
     const menu = await screen.findByRole("button", { name: "Menu" });
     await userEvent.click(menu);
-    expect(screen.getByRole("link", { name: /Work queue/ })).toHaveFocus();
+    // The drawer focuses its first link: the Dashboard, first for every role (UX-7).
+    expect(screen.getByRole("link", { name: /Dashboard/ })).toHaveFocus();
     await userEvent.keyboard("{Escape}");
     expect(menu).toHaveFocus();
     expect(menu).toHaveAttribute("aria-expanded", "false");

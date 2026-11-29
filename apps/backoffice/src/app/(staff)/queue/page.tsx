@@ -18,7 +18,7 @@ import { LoadState } from "@/components/load-state";
 import { QueueBody, type StageFilter } from "@/components/queue-body";
 import { SlaUnavailable } from "@/components/sla";
 import { api, errorMessage } from "@/lib/api";
-import { landingFor } from "@/lib/navigation";
+import { hasWorkQueue, landingFor } from "@/lib/navigation";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 
@@ -113,7 +113,7 @@ function Queue() {
   const setOwnership = (next: Ownership) => go(next, stage);
   const [picking, setPicking] = useState<string | null>(null);
   const toast = useToast();
-  const hasQueue = landingFor(me.role) === "/queue";
+  const hasQueue = hasWorkQueue(me.role);
   const queue = useApi<CaseList>(hasQueue ? "/cases?view=queue" : null);
   // Stage clocks (PRD WF-003); the queue still works if they cannot be read.
   const clocks = useApi<SlaView[]>(hasQueue ? "/sla/cases?view=queue" : null);
