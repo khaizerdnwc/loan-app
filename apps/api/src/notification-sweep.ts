@@ -39,9 +39,12 @@ export class NotificationSweep implements OnModuleInit, OnModuleDestroy {
       // Each half runs however the other ends: a dispatch failure never stops SLA alerts.
       const sent = await this.step("dispatch", () => this.notifications.dispatchPending());
       const breaches = await this.step("SLA alerts", () => this.reads.alertBreaches(now));
-      if (sent?.sent || sent?.failed || breaches) {
+      const escalations = await this.step("SLA escalations", () =>
+        this.reads.alertEscalations(now),
+      );
+      if (sent?.sent || sent?.failed || breaches || escalations) {
         this.logger.log(
-          `Sent ${sent?.sent ?? 0} message(s), ${sent?.waiting ?? 0} waiting, ${sent?.failed ?? 0} given up; ${breaches ?? 0} SLA alert(s).`,
+          `Sent ${sent?.sent ?? 0} message(s), ${sent?.waiting ?? 0} waiting, ${sent?.failed ?? 0} given up; ${breaches ?? 0} SLA alert(s), ${escalations ?? 0} escalation(s).`,
         );
       }
     } finally {

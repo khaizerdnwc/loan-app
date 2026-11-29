@@ -54,6 +54,40 @@ const message = (patch: Partial<BorrowerMessageView> = {}): BorrowerMessageView 
 });
 
 describe("staff notifications page (NTF-2)", () => {
+  it("ESC-3 an escalation alert is marked Escalated, a breach alert Past SLA, and an ordinary alert neither", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        json({
+          items: [
+            alert(),
+            alert({
+              id: "n-2",
+              kind: "SLA_BREACHED",
+              title: "APP-1008 is past its SLA (In review)",
+            }),
+            alert({
+              id: "n-3",
+              kind: "SLA_ESCALATED",
+              title: "APP-1009 is escalated: twice its SLA (In review)",
+              forRole: "LOAN_OFFICER",
+            }),
+          ],
+          unread: 3,
+        } satisfies StaffNotificationList),
+      ),
+    );
+    render(<NotificationsPage />);
+    const items = within(await screen.findByRole("list", { name: "Alerts" })).getAllByRole(
+      "listitem",
+    );
+    expect(items[0]).not.toHaveTextContent(/Escalated|Past SLA/);
+    expect(items[1]).toHaveTextContent("Past SLA");
+    expect(items[1]).not.toHaveTextContent("Escalated");
+    expect(items[2]).toHaveTextContent("Escalated");
+    expect(items[2]).not.toHaveTextContent("Past SLA");
+  });
+
   it("lists alerts with who they are for, a case link and a past-SLA mark; marking a role alert read says it is for the role", async () => {
     const list: StaffNotificationList = {
       items: [

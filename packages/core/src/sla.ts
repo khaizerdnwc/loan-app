@@ -33,6 +33,16 @@ export interface SlaView {
   state: SlaState;
   /** Who acts next in this stage, in words. */
   owner: string;
+  /**
+   * When the case escalates (PRD WF-003): after twice the stage's target in business time
+   * (Philippine business hours and the holiday calendar, as the clock itself counts).
+   */
+  escalateAt: string;
+  /**
+   * Twice past the target or more (from escalateAt on). The escalation alert one level up is
+   * written by the next notification sweep, so it can follow a little later.
+   */
+  escalated: boolean;
 }
 
 export interface TurnaroundStage {
