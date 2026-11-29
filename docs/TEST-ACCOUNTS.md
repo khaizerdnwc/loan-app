@@ -15,12 +15,12 @@ data is synthetic. A deployment holding anything real would need its own passwor
 |---|---|---|---|---|---|
 | `paolo` | Paolo Tan | Loan officer | Capture and submit applications; review referred cases; recommend approve, counter-offer or decline (an override needs a reason code) | Approve, sign, book | Work queue |
 | `joy` | Joy Dela Cruz | Loan officer | The same as Paolo: a second loan officer, so cases can be picked from the team queue and reassigned | Approve, sign, book | Work queue |
-| `rina` | Rina Aquino | Approver | Approve up to **₱1,000,000** for grades **A–C**; decline or return to the officer | Book; approve above her authority | Work queue (approvals within her authority) |
-| `ben` | Ben Castro | Approver | Approve up to **₱100,000** for grades **A–B** (shows the authority breach: Joel's ₱120,000 grade C case is refused and escalated) | Approve above ₱100,000 or grade C–E | Work queue |
+| `rina` | Rina Aquino | Approver | Approve up to **₱1,000,000** for grades **A–C**; decline or return to the officer | Book; approve above her authority | Approvals (cases within her authority) |
+| `ben` | Ben Castro | Approver | Approve up to **₱100,000** for grades **A–B** (shows the authority breach: Joel's ₱120,000 grade C case is refused and escalated) | Approve above ₱100,000 or grade C–E | Approvals |
 | `teo` | Teodoro Lim | Approver (head of credit) | Approval matrix level L3: up to **₱3,000,000** for grades **A–D**, including overrides, policy exceptions and related-party loans | Recommend, sign, book | Approvals |
-| `marco` | Marco Bautista | Loan operations (booking **maker**) | Record the simulated e-signature; submit a booking for a checker | Approve a booking | Work queue (signing and booking) |
-| `ella` | Ella Reyes | Loan operations supervisor (**checker**) | Approve or retry a booking another person submitted; also act as maker | Approve a booking she submitted herself | Work queue (bookings to check) |
-| `lito` | Lito Garcia | Loan operations supervisor (**checker**) | Same as Ella; the second checker for maker-checker demos | Approve a booking he submitted himself | Work queue |
+| `marco` | Marco Bautista | Loan operations (booking **maker**) | Record the simulated e-signature; submit a booking for a checker | Approve a booking | Booking (signing and booking) |
+| `ella` | Ella Reyes | Loan operations supervisor (**checker**) | Approve or retry a booking another person submitted; also act as maker | Approve a booking she submitted herself | Booking checks |
+| `lito` | Lito Garcia | Loan operations supervisor (**checker**) | Same as Ella; the second checker for maker-checker demos | Approve a booking he submitted himself | Booking checks |
 | `diane` | Diane Yu | Compliance / audit | Read every case, decision record and history; reproduce a decision | Any change (every write returns 403) | All applications |
 | `leo` | Leo Santiago | Admin | Switch the simulated services' failure modes (OK, outage, timeout, malformed, lost reply); a mode resets itself after 15 minutes. Draft an automation mode change, turn a product's kill switch on, approve or reject Celia's automation changes | Any lending action; approve his own automation change | Simulated services |
 | `celia` | Celia Ortiz | Admin (credit risk manager) | The second administrator: draft and approve automation changes (off, shadow, live; kill switch off) that Leo drafted, and the reverse; simulation controls like Leo | Any lending action; approve her own automation change | Simulated services |
