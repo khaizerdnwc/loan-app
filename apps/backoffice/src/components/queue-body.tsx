@@ -9,7 +9,10 @@ import {
   STATUS_LABEL,
 } from "@loan/core";
 import { SegmentedFilter, StatCard } from "@loan/ui";
+import type { ReactNode } from "react";
+import { matchesSearch } from "@/components/case-scope";
 import { CaseTable } from "@/components/case-table";
+import { NoMatches, TableToolbar } from "@/components/table-toolbar";
 
 /** The stages present in a queue, in the order the lifecycle reaches them. */
 export function stagesIn(items: CaseSummary[]): CaseStatus[] {
@@ -30,6 +33,11 @@ export type StageFilter = CaseStatus | "ALL";
  *   (the row's Escalated pill shows it); the card is only meaningful to approvers.
  * - A chosen stage that is no longer in the queue falls back to All, so the table never
  *   hides everything behind a filter that is gone.
+ * - The table toolbar (UX-8) holds the search (reference or applicant name, on the page), the
+ *   page's own filters (the officer's owner filter) and the stage filter. The figures and the
+ *   filter counts are of the queue; the search narrows the table only, and a search that
+ *   matches nothing says so (adding "in this view" while a filter narrows the queue), with
+ *   Clear search. The page passes no search while the queue is empty.
  */
 export function QueueBody({
   staffRole,
@@ -40,6 +48,9 @@ export function QueueBody({
   onPick,
   pickingId = null,
   sla,
+  search,
+  filters,
+  narrowed = false,
 }: {
   staffRole: Role;
   items: CaseSummary[];
@@ -52,12 +63,20 @@ export function QueueBody({
   pickingId?: string | null;
   /** Stage clocks by case id (business time); figures and a column appear when given. */
   sla?: ReadonlyMap<string, SlaView>;
+  /** The search in force (`?q=`) and how to change it; the search box shows when given. */
+  search?: { value: string; onChange: (q: string) => void };
+  /** The page's own filters, shown in the toolbar before the stage filter. */
+  filters?: ReactNode;
+  /** One of the page's own filters (the owner) is narrowing the queue. */
+  narrowed?: boolean;
 }) {
   const stages = stagesIn(items);
   const filtering = stages.length > 1;
   const current: StageFilter =
     filtering && stage !== "ALL" && stages.includes(stage) ? stage : "ALL";
-  const shown = current === "ALL" ? items : items.filter((c) => c.status === current);
+  const staged = current === "ALL" ? items : items.filter((c) => c.status === current);
+  const q = search?.value ?? "";
+  const shown = staged.filter((c) => matchesSearch(c, q));
   const count = (s: CaseStatus) => items.filter((c) => c.status === s).length;
   return (
     <>
@@ -95,20 +114,44 @@ export function QueueBody({
           </li>
         )}
       </ul>
-      {filtering && (
-        <div className="mb-4">
-          <SegmentedFilter
-            label="Filter by stage"
-            value={current}
-            onChange={onStage}
-            options={[
-              { value: "ALL" as const, label: "All", count: items.length },
-              ...stages.map((s) => ({ value: s, label: STATUS_LABEL[s], count: count(s) })),
-            ]}
-          />
-        </div>
+      {(search || filters || filtering) && (
+        <TableToolbar
+          search={search && { ...search, placeholder: "Filter this queue by reference or name" }}
+          matched={{ shown: shown.length, total: staged.length }}
+        >
+          {filters}
+          {filtering && (
+            <SegmentedFilter
+              label="Filter by stage"
+              value={current}
+              onChange={onStage}
+              options={[
+                { value: "ALL" as const, label: "All", count: items.length },
+                ...stages.map((s) => ({ value: s, label: STATUS_LABEL[s], count: count(s) })),
+              ]}
+            />
+          )}
+        </TableToolbar>
       )}
-      <CaseTable cases={shown} empty={empty} onPick={onPick} busyId={pickingId} sla={sla} />
+      <CaseTable
+        cases={shown}
+        empty={
+          q && staged.length > 0 ? (
+            <NoMatches
+              query={q}
+              what="cases"
+              hint="Search by a case reference or part of the applicant's name."
+              onClear={() => search?.onChange("")}
+              inView={current !== "ALL" || narrowed}
+            />
+          ) : (
+            empty
+          )
+        }
+        onPick={onPick}
+        busyId={pickingId}
+        sla={sla}
+      />
     </>
   );
 }

@@ -16,6 +16,7 @@ import {
   Table,
 } from "@loan/ui";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { SlaPill } from "@/components/sla";
 
 /** Whether a row offers Pick: a referral in the team queue (the API decides on the click). */
@@ -180,7 +181,8 @@ export function CaseTable({
   sla,
 }: {
   cases: CaseSummary[];
-  empty: string;
+  /** A sentence, or a whole empty state (a search that matched nothing, with Clear search). */
+  empty: ReactNode;
   /** The loan officer's queue: offer Pick on unassigned referrals. */
   onPick?: (c: CaseSummary) => void;
   /** The case whose Pick is in flight: its button is busy and every Pick waits for it. */

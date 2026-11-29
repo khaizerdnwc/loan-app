@@ -2,20 +2,38 @@ import type { BorrowerMessageView, StaffNotificationList, StaffNotificationView 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
+
 import NotificationsPage from "@/app/(staff)/notifications/page";
 import { BorrowerMessages } from "@/components/case/borrower-messages";
 
+// The URL is the search's state: replace() rewrites it, as the browser would.
+const { url, router } = vi.hoisted(() => {
+  const url = { search: "" };
+  return {
+    url,
+    router: {
+      push: () => {},
+      replace: (href: string) => {
+        url.search = href.includes("?") ? href.slice(href.indexOf("?")) : "";
+      },
+    },
+  };
+});
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: () => {}, replace: () => {} }),
+  useRouter: () => router,
   usePathname: () => "/notifications",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(url.search),
 }));
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({ id: "STF-RINA", fullName: "Rina Bautista", role: "APPROVER" }),
 }));
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  url.search = "";
+});
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -179,6 +197,8 @@ describe("staff notifications page (NTF-2)", () => {
     );
     const { unmount } = render(<NotificationsPage />);
     expect(await screen.findByText("No alerts for you yet.")).toBeInTheDocument();
+    // UX-8: nothing to search, so no search box.
+    expect(screen.queryByRole("searchbox")).toBeNull();
     unmount();
 
     vi.stubGlobal(
@@ -195,6 +215,61 @@ describe("staff notifications page (NTF-2)", () => {
     render(<NotificationsPage />);
     await userEvent.click(await screen.findByRole("button", { name: /Mark/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("The notification was not found.");
+  });
+});
+
+describe("notifications table toolbar (UX-8)", () => {
+  const alerts = [
+    alert(),
+    alert({
+      id: "n-2",
+      title: "APP-1012 is past its SLA",
+      caseId: "case-2",
+      caseReference: "APP-1012",
+    }),
+  ];
+  /** Which of the two alerts are listed, by title. */
+  const titles = () =>
+    within(screen.getByRole("list", { name: "Alerts" }))
+      .getAllByRole("listitem")
+      .map((li) => alerts.find((a) => li.textContent?.includes(a.title))?.title);
+
+  it("opens on the URL's search and filters the alerts on the page by text or case reference", async () => {
+    url.search = "?q=sla";
+    const fetchMock = vi.fn(async (_u: string) => json({ items: alerts, unread: 2 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<NotificationsPage />);
+    await screen.findByRole("list", { name: "Alerts" });
+    expect(titles()).toEqual(["APP-1012 is past its SLA"]);
+    expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveValue("sla");
+    expect(fetchMock.mock.calls.every((c) => !String(c[0]).includes("q="))).toBe(true);
+  });
+
+  it("writes the search to the URL as it is typed", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ items: alerts, unread: 2 })),
+    );
+    const replace = vi.spyOn(router, "replace");
+    const { rerender } = render(<NotificationsPage />);
+    await screen.findByRole("list", { name: "Alerts" });
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search this list" }), "app-1007");
+    expect(replace).toHaveBeenLastCalledWith("/notifications?q=app-1007", { scroll: false });
+    rerender(<NotificationsPage />);
+    expect(titles()).toEqual(["APP-1007 is waiting for your approval"]);
+  });
+
+  it("a search matching nothing names it and clears it", async () => {
+    url.search = "?q=zzz";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json({ items: alerts, unread: 2 })),
+    );
+    const replace = vi.spyOn(router, "replace");
+    render(<NotificationsPage />);
+    expect(await screen.findByText("No alerts match 'zzz'")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(replace).toHaveBeenLastCalledWith("/notifications", { scroll: false });
   });
 });
 

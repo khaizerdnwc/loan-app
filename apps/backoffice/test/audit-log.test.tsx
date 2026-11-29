@@ -220,6 +220,28 @@ describe("AuditLog (AUD-6, AUD-7)", () => {
     );
     expect(screen.getByText("Choose a date on or after the start date.")).toBeInTheDocument();
   });
+
+  it("UX-8 its server-side filters sit in the list's table toolbar; Search keeps its exact name", async () => {
+    const fetchMock = stubApi([
+      { items: [entry({ seq: 9 })], nextBefore: null },
+      { items: [], nextBefore: null },
+    ]);
+    const { container } = render(<AuditLog canOpenCases />);
+    await screen.findByText("Created draft APP-1001.");
+    const toolbar = container.querySelector('[data-part="table-toolbar"]') as HTMLElement;
+    expect(toolbar).not.toBeNull();
+    const form = within(toolbar).getByRole("form", { name: "Filter entries" });
+    for (const label of ["Person", "Action", "From", "To", "Case reference"]) {
+      expect(within(form).getByLabelText(label)).toBeInTheDocument();
+    }
+    // No page-side search box: the filters go to the API, never over one page of entries.
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    // The browser journeys click it by this exact name.
+    await userEvent.type(within(form).getByLabelText("Person"), "nobody");
+    await userEvent.click(within(form).getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
+    expect(eventCalls(fetchMock).at(-1)).toContain("actor=nobody");
+  });
 });
 
 describe("AuditLog first load (AUD-6)", () => {

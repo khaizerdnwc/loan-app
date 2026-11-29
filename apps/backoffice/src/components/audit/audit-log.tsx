@@ -10,7 +10,6 @@ import {
 import {
   Button,
   Callout,
-  Card,
   type Column,
   Field,
   FormGrid,
@@ -24,6 +23,7 @@ import {
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { LoadState } from "@/components/load-state";
+import { TableToolbar } from "@/components/table-toolbar";
 import { api, errorMessage, fieldErrorsOf } from "@/lib/api";
 import { type AuditFilters, auditQuery, NO_AUDIT_FILTERS } from "@/lib/audit";
 import { useApi } from "@/lib/use-api";
@@ -148,8 +148,10 @@ export function AuditLog({ canOpenCases }: { canOpenCases: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card title="Search">
-        <form onSubmit={search} noValidate>
+      {/* The list's toolbar (UX-8). The audit log searches on the server, so its filters stay
+          a form applied with Search (never filtered on the page over one page of entries). */}
+      <TableToolbar>
+        <form onSubmit={search} noValidate aria-label="Filter entries" className="w-full">
           <FormGrid>
             <Field
               label="Person"
@@ -205,7 +207,7 @@ export function AuditLog({ canOpenCases }: { canOpenCases: boolean }) {
             </Button>
           </div>
         </form>
-      </Card>
+      </TableToolbar>
 
       {/* First load: LoadState (with Try again); later failures keep the rows and say why. */}
       {items === null ? (

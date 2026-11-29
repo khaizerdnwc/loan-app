@@ -238,4 +238,13 @@ describe("All applications search (UX-4)", () => {
     rerender(<AllCasesPage />);
     expect(scopeButton("All", 4)).toBeInTheDocument();
   });
+
+  it("UX-8 the scope filter sits in the list's table toolbar, with no second search box (the top bar's is the search)", async () => {
+    stubList(searchable);
+    const { container } = render(<AllCasesPage />);
+    await screen.findByRole("table");
+    const toolbar = container.querySelector('[data-part="table-toolbar"]') as HTMLElement;
+    expect(within(toolbar).getByRole("group", { name: "Show applications" })).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
 });
