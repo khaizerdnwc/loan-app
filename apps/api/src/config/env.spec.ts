@@ -65,8 +65,47 @@ describe("DB_*_TIMEOUT_MS (DB-1: Postgres session timeouts)", () => {
         .DB_IDLE_TX_TIMEOUT_MS,
     ).toBe(8000);
     expect(
-      withEnv({ SIMULATION_TIMEOUT_MS: "60000", DB_IDLE_TX_TIMEOUT_MS: "0" }).DB_IDLE_TX_TIMEOUT_MS,
+      withEnv({ SIMULATION_TIMEOUT_MS: "25000", DB_IDLE_TX_TIMEOUT_MS: "0" }).DB_IDLE_TX_TIMEOUT_MS,
     ).toBe(0);
-    expect(() => withEnv({ SIMULATION_TIMEOUT_MS: "30000" })).toThrow(/DB_IDLE_TX_TIMEOUT_MS/);
+    // The highest SIMULATION_TIMEOUT_MS (25000) boots with the default idle timeout (30000);
+    // an idle timeout below it + 5000 does not.
+    expect(withEnv({ SIMULATION_TIMEOUT_MS: "25000" }).DB_IDLE_TX_TIMEOUT_MS).toBe(30_000);
+    expect(() =>
+      withEnv({ SIMULATION_TIMEOUT_MS: "25000", DB_IDLE_TX_TIMEOUT_MS: "29999" }),
+    ).toThrow(/DB_IDLE_TX_TIMEOUT_MS/);
+  });
+});
+
+describe("the simulators' settings are bounded (a broken mode must reset itself; no endless hang)", () => {
+  it("default to a 15-minute reset and a 3 s TIMEOUT, inside the bounds", () => {
+    const e = withEnv({});
+    expect([e.SIMULATION_AUTO_RESET_MINUTES, e.SIMULATION_TIMEOUT_MS]).toEqual([15, 3000]);
+  });
+
+  it("accept the bounds and the values the integration suite and the gate use", () => {
+    expect(withEnv({ SIMULATION_AUTO_RESET_MINUTES: "1" }).SIMULATION_AUTO_RESET_MINUTES).toBe(1);
+    expect(withEnv({ SIMULATION_AUTO_RESET_MINUTES: "240" }).SIMULATION_AUTO_RESET_MINUTES).toBe(
+      240,
+    );
+    // apps/api/test/support/env.ts and scripts/verify/env.sh set 20 ms.
+    expect(withEnv({ SIMULATION_TIMEOUT_MS: "20" }).SIMULATION_TIMEOUT_MS).toBe(20);
+    expect(withEnv({ SIMULATION_TIMEOUT_MS: "10" }).SIMULATION_TIMEOUT_MS).toBe(10);
+    // The cap boots with every other setting at its default.
+    expect(withEnv({ SIMULATION_TIMEOUT_MS: "25000" }).SIMULATION_TIMEOUT_MS).toBe(25_000);
+  });
+
+  it.each([
+    ["SIMULATION_AUTO_RESET_MINUTES", "0", "must be at least 1"],
+    ["SIMULATION_AUTO_RESET_MINUTES", "241", "must be at most 240"],
+    ["SIMULATION_AUTO_RESET_MINUTES", "100000", "must be at most 240"],
+    ["SIMULATION_AUTO_RESET_MINUTES", "1.5", "must be a whole number of minutes"],
+    ["SIMULATION_TIMEOUT_MS", "9", "must be at least 10"],
+    ["SIMULATION_TIMEOUT_MS", "25001", "must be at most 25000"],
+    ["SIMULATION_TIMEOUT_MS", "30000", "must be at most 25000"],
+    ["SIMULATION_TIMEOUT_MS", "2.5", "must be a whole number of milliseconds"],
+  ])("refuse %s=%s at boot, saying %s", (name, value, words) => {
+    expect(() => withEnv({ [name]: value, DB_IDLE_TX_TIMEOUT_MS: "0" })).toThrow(
+      new RegExp(`${name}: ${name} ${words}`),
+    );
   });
 });
