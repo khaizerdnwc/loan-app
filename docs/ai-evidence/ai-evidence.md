@@ -59,8 +59,8 @@ the stamp check is now run on its own with its exit status checked [run history,
 
 ## Where humans decided
 
-- The author set direction and pace, for example halving the lanes to two for memory
-  [run history].
+- The author set direction and pace, for example halving the lanes to two when the machine
+  ran out of memory, then restoring full parallel with heavy jobs serialised [run history].
 - Agents never merge the pull request into `main`. The coordinating session merges lane
   branches into `build/mvp`.
 - `docs/ASSUMPTIONS.md` marks every answer the materials left open as "ours". Two calls are
