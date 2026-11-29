@@ -172,6 +172,10 @@ describe("UX-1: shared parts render from tokens only", () => {
       const label = screen.getByText(name);
       expect(label.className).not.toMatch(/break-all|break-words|wrap-anywhere|wrap-break-word/);
     }
+    // A bar label forced to break on a phone-width card is hyphenated, not overlapped.
+    for (const name of ["Submitted", "Approved"]) {
+      expect(screen.getByText(name)).toHaveClass("hyphens-auto");
+    }
   });
 
   it("charts paint with token classes, never raw or named colours", () => {

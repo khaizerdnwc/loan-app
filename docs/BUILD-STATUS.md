@@ -102,7 +102,24 @@ Criteria UX-1..UX-10 in docs/ACCEPTANCE.md.
 | R3 | Dashboard home: role-aware KPI and chart cards, Needs attention panel, recent cases, landing page for every role | done (c9569b0 plus the e2e fix 8405159, merged 1fe3c4a / 5e62051) | UX-5..UX-7, UX-10 ☑; integrator's e2e at 5e62051: `e2e/dashboard.spec.ts` 4/4, 36/36 journeys; SM-1 wording updated · R3b: px-only breakpoints on the KPI grids (dashboard, reports), `test/breakpoint-units.test.ts` |
 | R4 | Lists: one table toolbar, search and filters in the URL | done (98d1a02, merged 02fc999) | UX-8 ☑; integrator's e2e at 02fc999: 37/37 journeys, the Work queue reload/Back journey in `e2e/search-and-filters.spec.ts` |
 | R5 | Detail and form screens, reports and admin screens, sign-in | done (ed62d74 plus R5b 369f6f0, merged b86b855 / dc2cd3e) | UX-9 (route walk `test/route-walk.test.tsx`); integrator's e2e 36/36 journeys |
-| R6 | Close-out: browser walk-through of every route per role at desktop and 800px; full verify | doing | UX-9, `pnpm verify` · `house/no-mixed-breakpoint-units` (one breakpoint unit per element, `cn()` and conditionals included); `house/percent-through-formatter` also catches `${n} %`, `{n}{"%"}` and reads style-shaped object properties as CSS; positive controls in `test/route-walk.test.tsx` and `test/breakpoint-units.test.ts` · walk fixes: Dashboard KPI and related-party figure grids three across from 1100px, four from 1440px; a long `StatCard` figure at `text-lg` (`packages/ui/test/charts.test.tsx`, `test/dashboard.test.tsx`); the donut legend keeps 12rem beside the ring or wraps below it, chart labels wrap at word boundaries only; the Dashboard's side panels sit beside the charts only from 1440px |
+| R6 | Close-out: browser walk-through of every route (every staff route plus sign-in, five roles, at 800, 1100, 1280 and 1440px; record below); full verify | done (3c8effb, merged 3dcebbb; integrator's full gate: security, static, unit, build, e2e 37/37) | UX-9, `pnpm verify` · `house/no-mixed-breakpoint-units` (one breakpoint unit per element, `cn()` and conditionals included); `house/percent-through-formatter` also catches `${n} %`, `{n}{"%"}` and reads style-shaped object properties as CSS; positive controls in `test/route-walk.test.tsx` and `test/breakpoint-units.test.ts` · walk fixes: Dashboard KPI and related-party figure grids three across from 1100px, four from 1440px; a long `StatCard` figure at `text-lg` (`packages/ui/test/charts.test.tsx`, `test/dashboard.test.tsx`); the donut legend keeps 12rem beside the ring or wraps below it, chart labels wrap at word boundaries only; the Dashboard's side panels sit beside the charts only from 1440px · R6b: `StatCard`'s length constant above its doc and unexported, `hyphens-auto` on `MiniBars` labels, the side-panel test scoped to its grid, `min-sm:`… caught by the rule, a ROADMAP line (container queries for `StatCard`) |
+
+**Browser walk (UX-9, R6).** The integrator walked the local app at 3dcebbb (after the R6 fixes), on synthetic data, at 800, 1100, 1280 and 1440px: every staff route plus sign-in, across five roles: 31 views, 124 screens (each view below at all four widths). `/` redirects to /dashboard and is not a screen.
+
+| Role (persona) | Views |
+|---|---|
+| Loan officer (paolo) | /dashboard, /queue, /cases?scope=all, /cases/new, /eligibility, /intake, /notifications, /reports/funnel, /reports/decisions, /reports/turnaround, /reports/related-party; case detail in a referred state (APP-1003) and a booked state (APP-1005) |
+| Approver (rina) | /dashboard, /queue |
+| Loan operations (marco) | /dashboard, /queue, /operations/exceptions |
+| Compliance (diane) | /dashboard, /compliance/escalations, an escalation detail (created through the UI with the seeded sanctions persona), /compliance/segregation, /audit |
+| Administrator (leo) | /dashboard, /simulation, /automation, /models, /approval-matrix, /features, /calendar |
+| Signed out | /sign-in |
+
+- Method: a scripted Playwright pass took a screenshot of each screen and checked it for sideways page scroll and for text overflowing its card; the tightest cases were then checked by eye (the Dashboard at all four widths, case detail at 1100px, the escalation detail and the audit log).
+- Result at 3dcebbb: no sideways page scroll and no overflow on any screen.
+- Before the fixes, at 02fc999: the walk found a `StatCard` peso figure running past its card at 1100px and chart legends and bar labels breaking mid-word; R6 fixed both.
+- Not walked: ben and ella, who have the same screens as rina and marco.
+- Screenshots: kept in the integrator's session scratchpad, not in the repo, so the walk cannot be re-checked from an artefact here.
 
 ## Run history
 

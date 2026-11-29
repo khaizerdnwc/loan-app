@@ -12,13 +12,18 @@
  * Flags, under apps/backoffice/src and packages/ui/src (tests aside): a `className` or `class`
  * attribute whose strings, taken together, carry a named breakpoint variant and an arbitrary
  * `min-[…]:` / `max-[…]:` one; and a bare `cn(…)` call (outside such an attribute) doing the same.
+ * Named means `sm:` … `2xl:` with an optional `min-` or `max-` (`max-sm:`, `min-md:`).
+ *
+ * Not covered: container variants (`@md:`, `@min-[…]:`), which sort on their own; and a class
+ * string held in a variable or constant away from the element, which only the string check in
+ * `apps/backoffice/test/breakpoint-units.test.ts` sees.
  *
  * Opt out where the two genuinely never meet on one element:
  *   // eslint-disable-next-line house/no-mixed-breakpoint-units -- <why>
  */
 import { filenameOf, isTestFile, isWebCode, repoRelative } from "../_app-path.js";
 
-const NAMED = /^(max-)?(sm|md|lg|xl|2xl)$/;
+const NAMED = /^(min-|max-)?(sm|md|lg|xl|2xl)$/;
 const ARBITRARY = /^(min|max)-\[/;
 
 /** Every string literal and template part under `node`, through calls, conditionals and all. */

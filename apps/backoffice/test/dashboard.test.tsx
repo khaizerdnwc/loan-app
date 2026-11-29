@@ -481,8 +481,15 @@ describe("Dashboard figures equal the API's, through the shared formatters (UX-6
     expect(kpis?.className).toMatch(/min-\[1100px\]:grid-cols-3/);
     expect(kpis?.className).toMatch(/min-\[1440px\]:grid-cols-4/);
     expect(kpis?.className).not.toMatch(/min-\[1100px\]:grid-cols-4/);
-    expect(document.body.innerHTML).toContain("min-[1440px]:grid-cols-[2fr_1fr]");
-    expect(document.body.innerHTML).not.toContain("min-[1100px]:grid-cols-[2fr_1fr]");
+    // The side panels: two across beneath the charts from 1100px, one column beside them from
+    // 1440px, where the outer grid splits 2fr / 1fr.
+    const side = screen
+      .getByRole("heading", { level: 2, name: "Needs attention" })
+      .closest('[class*="min-[1440px]:grid-cols-1"]');
+    expect(side?.className).toContain("min-[1100px]:grid-cols-2");
+    const outer = side?.parentElement;
+    expect(outer?.className).toContain("min-[1440px]:grid-cols-[2fr_1fr]");
+    expect(outer?.className).not.toContain("min-[1100px]:grid-cols-[2fr_1fr]");
     // The charts draw counts: the funnel's stages and the decisions by outcome.
     const bars = within(screen.getByRole("list", { name: /by stage reached$/ })).getAllByRole(
       "listitem",
