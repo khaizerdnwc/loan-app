@@ -553,6 +553,11 @@ export class CasesService {
           tenorMonths: c.approvedTenorMonths,
           monthlyRate: rate,
           grade: c.grade,
+          // The authority this approval used, as it stood now (CMP-006 reports read it from
+          // here, not from today's staff or matrix rows), and the decision it approved.
+          decisionId: c.decisionId,
+          approvalLevel: me?.approvalLevel?.code ?? null,
+          exceptionsDelegated: me?.approvalLevel?.exceptions ?? [],
         },
       });
       return null;

@@ -86,6 +86,7 @@ export function navFor(role: Role, features?: Partial<FeatureStateView> | null):
         { href: "/reports/funnel", label: "Origination funnel", icon: "chart" },
         { href: "/reports/decisions", label: "Decisioning", icon: "chart" },
         { href: "/reports/turnaround", label: "Turnaround and SLA", icon: "chart" },
+        { href: "/reports/related-party", label: "Related-party lending", icon: "chart" },
       ],
     });
   }

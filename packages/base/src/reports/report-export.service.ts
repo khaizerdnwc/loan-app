@@ -8,6 +8,7 @@ export const REPORT_FILES = {
   FUNNEL: { name: "origination-funnel", title: "origination funnel" },
   DECISION_MIX: { name: "decision-mix", title: "decision mix" },
   TURNAROUND: { name: "turnaround-sla", title: "turnaround and SLA report" },
+  RELATED_PARTY: { name: "related-party-lending", title: "related-party lending report" },
 } as const;
 export type ReportFile = keyof typeof REPORT_FILES;
 

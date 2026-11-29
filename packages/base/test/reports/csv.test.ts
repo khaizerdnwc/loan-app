@@ -1,5 +1,17 @@
-import type { DecisionMixReport, OriginationFunnelReport, TurnaroundReport } from "@loan/core";
-import { csvCell, decisionMixRows, funnelRows, toCsv, turnaroundRows } from "../../src/reports/csv";
+import type {
+  DecisionMixReport,
+  OriginationFunnelReport,
+  RelatedPartyReport,
+  TurnaroundReport,
+} from "@loan/core";
+import {
+  csvCell,
+  decisionMixRows,
+  funnelRows,
+  relatedPartyRows,
+  toCsv,
+  turnaroundRows,
+} from "../../src/reports/csv";
 
 const period = { from: "2026-11-01", to: "2026-11-30" };
 
@@ -130,5 +142,52 @@ describe("each report as rows: the same figures as the screen", () => {
     expect(lines).toContain("OFFER,Offer · awaiting signature,0,,,,0,");
     expect(lines).toContain("Past SLA,4");
     expect(lines).toContain("2026-11-30,Bonifacio Day");
+  });
+});
+
+describe("the related-party lending report as rows (CMP-006)", () => {
+  it("the counts, the totals, then outcome, status and level tables, with no case or applicant", () => {
+    const r: RelatedPartyReport = {
+      period: { from: "2026-11-01", to: "2026-11-30" },
+      applications: 2,
+      unflaggedDecisions: 1,
+      outcomes: [
+        { key: "AUTO_APPROVE", count: 0, share: "0.0000" },
+        { key: "REFER", count: 2, share: "1.0000" },
+        { key: "AUTO_DECLINE", count: 0, share: "0.0000" },
+      ],
+      statuses: [
+        { key: "OFFER", label: "Offer", count: 1, share: "0.5000" },
+        { key: "REVIEW", label: "In review", count: 1, share: "0.5000" },
+      ],
+      approvals: [{ key: "L3", label: "Head of credit", count: 1, share: "1.0000" }],
+      approvedOutsideDelegation: 0,
+      requestedAmount: "105000.50",
+      approvedAmount: "60000.00",
+    };
+    expect(toCsv(relatedPartyRows(r)).split("\r\n")).toEqual([
+      "\uFEFFReport,Related-party lending",
+      "From,2026-11-01",
+      "To,2026-11-30",
+      "",
+      "Related-party applications,2",
+      '"Decisions without the related-party flag (before RS-PL-2, not counted)",1',
+      "Approved outside the delegation,0",
+      "Requested amount (PHP),105000.50",
+      "Approved amount (PHP),60000.00",
+      "",
+      "Outcome,Label,Count,Share",
+      "AUTO_APPROVE,,0,0.0000",
+      "REFER,,2,1.0000",
+      "AUTO_DECLINE,,0,0.0000",
+      "",
+      "Status now,Label,Count,Share",
+      "OFFER,Offer,1,0.5000",
+      "REVIEW,In review,1,0.5000",
+      "",
+      "Approved by level,Label,Count,Share",
+      "L3,Head of credit,1,1.0000",
+      "",
+    ]);
   });
 });

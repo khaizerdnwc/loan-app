@@ -142,6 +142,33 @@ export interface OriginationFunnelReport {
   byStatus: ReportCount[];
 }
 
+/**
+ * CMP-006: related-party lending in the period. Counts and peso totals only, never an applicant
+ * or a case reference (the same rule as the other reports). An application counts when its
+ * current decision was made in the period and its stored input snapshot records a related-party
+ * applicant; decisions under rule sets that do not record the flag (before RS-PL-2) are left
+ * out and counted apart.
+ */
+export interface RelatedPartyReport {
+  period: ReportPeriod;
+  /** Related-party applications decided in the period. */
+  applications: number;
+  /** Decisions in the period whose snapshot has no related-party field (before RS-PL-2): not counted above. */
+  unflaggedDecisions: number;
+  /** The automated outcome (a related party is always referred under RS-PL-2 on). */
+  outcomes: ReportCount[];
+  /** Where those applications are now. */
+  statuses: ReportCount[];
+  /** Approved ones, by the approval level of who approved (AUTOMATIC when no person did). */
+  approvals: ReportCount[];
+  /** Approved by a level not delegated related-party loans, or automatically: should be 0. */
+  approvedOutsideDelegation: number;
+  /** Sum of the amounts requested (decimal string, pesos). */
+  requestedAmount: string;
+  /** Sum of the amounts approved (decimal string, pesos). */
+  approvedAmount: string;
+}
+
 export interface LatestReconciliationView {
   /** Null before the first run. */
   run: ReconciliationRunView | null;

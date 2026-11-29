@@ -25,7 +25,7 @@ only the docs.
   because it needs a real external provider, a borrower mobile app, real infrastructure or
   non-synthetic data.
 
-Summary: 46 built, 40 partly built, 53 not built (139 IDs, counted from the table below). Of the 8 flows, 5 are partly built
+Summary: 47 built, 39 partly built, 53 not built (139 IDs, counted from the table below). Of the 8 flows, 5 are partly built
 (F1, F2, F3, F4, F6) and 3 are not built.
 
 ## 1. Coverage table
@@ -244,7 +244,7 @@ These are PRD sections, not requirement IDs.
 | CMP-003 | Bureau submission files | not built | — | Deferred to collections (#31): the periodic file reports loan performance (payment status), which needs repayment data. Submitting it would need a real bureau. |
 | CMP-004 | Data privacy | partly built | `applicant.entity.ts` (only the last 4 digits of the government ID), masked IDs in views, DSR-1..DSR-3, `/compliance/applicants/:id/data-access`, ADR 0023 (proposed) | Data minimisation, no applicant data in logs, and a data subject's access file for Compliance (audited, no AML content). Correction requests deferred (they change identity matching, WI-2); retention and deletion proposed in ADR 0023, not built. |
 | CMP-005 | AML at onboarding and pre-disbursement, escalation, export | partly built | `kyc-aml.port.ts`, D-2, R13, CMP-1..CMP-10 | Screened at submission and again before disbursement (a match holds the booking; an outage holds it for a retry, never declines). Matches escalate to Compliance, who acknowledge and close them; a false positive releases the held booking, a confirmed match keeps it blocked. Missing: export to the bank's AML system, and real list screening (simulated only, **OOR**). |
-| CMP-006 | Related-party controls | partly built | D-12, TR-1 | A related-party flag on the applicant (seeded) and mandatory referral (RS-PL-2, R18). Missing: where the flag comes from (a core or HR lookup), the special approval workflow and reporting. |
+| CMP-006 | Related-party controls | built | D-12, TR-1, AM-1, RP-1..RP-3, `/reports/related-party` | Flagging: a related-party flag on the applicant (seeded). Mandatory referral: RS-PL-2, R18. Special approval: the approval matrix delegates related-party loans to the head of credit (L3) only (AM-1). Reporting: the related-party lending report and its CSV, with approvals outside the delegation counted (RP-1..RP-3). Not built, and not asked by the PRD: a core or HR lookup for the flag. |
 | CMP-007 | Fair lending | partly built | DEC-007 codes, MG-1 | Borrower-safe decline codes and the prohibited-features check at scoring. Missing: fairness testing on outcomes (AIS-010). |
 | CMP-008 | Model risk governance | partly built | MG-2..MG-4 | Registry, override monitoring and drift for administrators and compliance. Missing: a validation and sign-off workflow, model inventory approvals. |
 | CMP-009 | Fair collection | not built | — | Depends on CLX. |
