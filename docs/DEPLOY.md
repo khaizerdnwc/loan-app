@@ -52,8 +52,11 @@ RESTORE_CONFIRM=<db host:port>/<name> DATABASE_URL=postgres://…@<db host:port>
 `RESTORE_CONFIRM` must be the target's `<host:port>/<name>`, exactly as the refusal message
 prints it. After a redeploy that added migrations, the database has migrations the step-1
 backup lacks, and a restore into it refuses (exit 3). Then restore the step-1 backup into an
-empty database instead, and start the API on it so its start command applies the new
-migrations (see "Restore into an empty database…" under [Backup and restore](#backup-and-restore)).
+empty database instead (either a new database on the same server, with `RESTORE_CONFIRM`, the
+restore's `DATABASE_URL` and then the API's `DATABASE_URL` all naming it; or the old one dropped
+and recreated empty, which loses everything in it), and start the API on it so its start command
+applies the new migrations (see "Restore into an empty database…" under
+[Backup and restore](#backup-and-restore)).
 A restore also resets the audit log and every case.
 
 **During the demo:** a simulated service left in OUTAGE, TIMEOUT or MALFORMED switches itself back
