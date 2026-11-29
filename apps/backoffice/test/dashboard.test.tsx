@@ -644,10 +644,10 @@ describe("Dashboard links are named apart from the nav (UX-7)", () => {
     ];
     const labels = new Set([
       ...roles.flatMap((r) => navFor(r).flatMap((g) => g.items.map((i) => i.label.toLowerCase()))),
-      // The top bar's own controls (ADR 0024 shell): the bell, the search, sign out, the menu.
+      // The shell's own controls (ADR 0024, R7): the bell, the list search, sign out (in the
+      // user menu), the drawer's menu button.
       "alerts",
-      "find applications",
-      "case search",
+      "search this list",
       "sign out",
       "menu",
     ]);

@@ -1,5 +1,6 @@
 import { type ComponentProps, cloneElement, type ReactElement, type ReactNode, useId } from "react";
 import { cn } from "../lib/cn";
+import { Icon } from "./icon";
 
 export interface FieldProps {
   label: string;
@@ -43,11 +44,17 @@ export function Field({ label, hint, error, children }: FieldProps) {
 }
 
 /*
- * The one look of every form control: same border, radius, padding, 14px text, focus and
- * invalid styles. Focus is the app's solid gold-700 ring at a 2px offset (ADR 0024 dropped
- * the prototype's faint gold glow, under 3:1); placeholders are mist-500 (4.96:1 on white,
- * mist-400 was 2.8:1). The classes stay private to this file and the controls take no className,
- * so a screen cannot drift from it.
+ * The one look of every form control: same border, radius, height, padding, 14px text, focus
+ * and invalid styles. Focus is one solid gold-700 edge: the 1px border turns gold-700 and a
+ * 1px inset ring of the same colour sits inside it, so the edge reads as a single 2px gold
+ * border (gold-700 on white 5.7:1, above the 3:1 non-text minimum). Fields drop the app's
+ * offset outline ring, which drew a second line 2px outside the border and read as a double
+ * border; buttons and other controls keep that ring (a dark fill needs it). The app's global
+ * `:focus-visible` outline is unlayered CSS, which beats any utility, so globals.css also
+ * turns it off for `[data-field]`. An invalid field's red border turns gold too while it has
+ * focus, so the edge never shows two colours (the error text stays). Placeholders are mist-500 (4.96:1 on white, mist-400 was
+ * 2.8:1). The classes stay private to this file and the controls take no className, so a
+ * screen cannot drift from it.
  *
  * Heights at the 14px root (Tailwind spacing is 0.875× its 16px-root values):
  *   h-11     38.5px  Input and Select, the same as Button's min-h-11
@@ -55,26 +62,44 @@ export function Field({ label, hint, error, children }: FieldProps) {
  */
 const CONTROL =
   "w-full rounded-btn border border-line-strong bg-surface px-3.5 text-base text-ink-900 " +
-  "transition-colors placeholder:text-mist-500 hover:border-mist-400 focus:border-ink-700 " +
-  "focus:outline-2 focus:outline-offset-2 focus:outline-gold-700 " +
-  "aria-[invalid=true]:border-bad-500 disabled:cursor-not-allowed disabled:bg-mist-050 " +
+  "transition-colors placeholder:text-mist-500 hover:border-mist-400 " +
+  "focus:outline-none focus-visible:outline-none focus:border-gold-700 " +
+  "focus:ring-1 focus:ring-inset focus:ring-gold-700 " +
+  "aria-[invalid=true]:border-bad-500 aria-[invalid=true]:focus:border-gold-700 " +
+  "disabled:cursor-not-allowed disabled:bg-mist-050 " +
   "disabled:text-mist-500";
 
 const INPUT = cn(CONTROL, "h-11");
-/** Room on the right for the native arrow. */
-const SELECT = cn(CONTROL, "h-11 pr-8");
+/*
+ * The Select trigger is the Input's box exactly (radius, height, padding, border). The
+ * browser's own arrow is removed (`appearance-none`, so Safari's native rounded button never
+ * shows) and a chevron icon drawn in its place, with room on the right for it. The open list
+ * is the browser's: where the customizable select is supported (`appearance: base-select`,
+ * Chromium today) globals.css styles it as a panel; Safari and Firefox keep the native menu.
+ * It stays a native <select>, so the keyboard, screen readers and Playwright's selectOption
+ * work as before.
+ */
+const SELECT = cn(CONTROL, "h-11 cursor-pointer appearance-none pr-10");
 const TEXTAREA = cn(CONTROL, "min-h-24 resize-y py-2.5");
 
 export function Input(props: Omit<ComponentProps<"input">, "className">) {
-  return <input className={INPUT} {...props} />;
+  return <input className={INPUT} data-field="" {...props} />;
 }
 
 export function Select(props: Omit<ComponentProps<"select">, "className">) {
-  return <select className={SELECT} {...props} />;
+  return (
+    <span className="relative block w-full">
+      <select className={SELECT} data-field="" data-select="" {...props} />
+      <Icon
+        name="chevronDown"
+        className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-mist-500"
+      />
+    </span>
+  );
 }
 
 export function Textarea(props: Omit<ComponentProps<"textarea">, "className">) {
-  return <textarea className={TEXTAREA} {...props} />;
+  return <textarea className={TEXTAREA} data-field="" {...props} />;
 }
 
 /**

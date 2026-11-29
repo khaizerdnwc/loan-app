@@ -72,6 +72,22 @@ export function forgetSession(persona: Persona): void {
 }
 
 /**
+ * The top bar's user menu button (R7), named "<full name>, <role>": the sign of a signed-in
+ * shell that every journey waits for (Sign out now sits in its panel, hidden until opened).
+ */
+export function userMenu(page: Page, persona: Persona): Locator {
+  return page.getByRole("button", { name: new RegExp(`^${PERSONA[persona]}, `) });
+}
+
+/** Open the user menu and press Sign out. */
+export async function signOutFromMenu(page: Page, persona: Persona): Promise<void> {
+  const menu = userMenu(page, persona);
+  await menu.click();
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("button", { name: "Sign out" }).click();
+}
+
+/**
  * Sign in through the sign-in form, every time; waits for the landing screen (the Dashboard,
  * for every role: UX-7) and stays there.
  */
@@ -83,7 +99,7 @@ export async function signInWithForm(page: Page, persona: Persona): Promise<void
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/sign-in/);
   await expect(page).toHaveURL(new RegExp(`${landingFor(ROLE[persona])}$`));
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(userMenu(page, persona)).toBeVisible();
   sessions.set(persona, await page.context().cookies());
 }
 
@@ -98,14 +114,13 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
   if (!cached) {
     await signInWithForm(page, persona);
     await page.goto(WORK_HOME[ROLE[persona]]);
-    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(userMenu(page, persona)).toBeVisible();
     return;
   }
   await page.context().clearCookies();
   await page.context().addCookies(cached);
   await page.goto(WORK_HOME[ROLE[persona]]);
-  const signOut = page.getByRole("button", { name: "Sign out" });
-  const ok = await signOut
+  const ok = await userMenu(page, persona)
     .waitFor({ state: "visible", timeout: 10_000 })
     .then(() => !/\/sign-in/.test(page.url()))
     .catch(() => false);
@@ -113,10 +128,11 @@ export async function signIn(page: Page, persona: Persona): Promise<void> {
     sessions.delete(persona);
     await signInWithForm(page, persona);
     await page.goto(WORK_HOME[ROLE[persona]]);
-    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(userMenu(page, persona)).toBeVisible();
     return;
   }
-  await expect(page.getByText(PERSONA[persona]).first()).toBeVisible();
+  // The shell shows this persona (the menu button is named after them).
+  await expect(userMenu(page, persona)).toBeVisible();
 }
 
 /** The open dialog. */

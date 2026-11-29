@@ -205,8 +205,59 @@ describe("form controls", () => {
     expect(input.className).toContain("h-11");
     expect(select.className).toContain("h-11");
     expect(textarea.className).toContain("min-h-24");
+    // R7: focus is one solid gold-700 edge (the border plus a 1px inset ring of the same
+    // colour), never the offset outline ring that read as a double border; each control is
+    // marked data-field so globals.css drops the app's global outline for it.
+    for (const el of [input, select, textarea]) {
+      const classes = el.className.split(/\s+/);
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          "focus:outline-none",
+          "focus-visible:outline-none",
+          "focus:border-gold-700",
+          "focus:ring-1",
+          "focus:ring-inset",
+          "focus:ring-gold-700",
+        ]),
+      );
+      expect(classes.some((c) => /outline-offset|outline-2|outline-gold/.test(c))).toBe(false);
+      expect(el).toHaveAttribute("data-field");
+    }
     expect(textarea).toHaveAttribute("aria-invalid", "true");
     expect(textarea).toHaveAccessibleDescription("Too short");
+  });
+
+  it("Select's trigger is the Input's box exactly, with its own chevron in place of the native arrow", () => {
+    render(
+      <>
+        <Field label="Amount">
+          <Input defaultValue="1" />
+        </Field>
+        <Field label="Reason">
+          <Select defaultValue="b" onChange={() => {}}>
+            <option value="a">A</option>
+            <option value="b">B</option>
+          </Select>
+        </Field>
+      </>,
+    );
+    const input = screen.getByLabelText("Amount");
+    const select = screen.getByLabelText("Reason") as HTMLSelectElement;
+    // Still a native select (keyboard, screen readers and selectOption keep working).
+    expect(select.tagName).toBe("SELECT");
+    expect(screen.getByRole("combobox", { name: "Reason" })).toBe(select);
+    expect(select.value).toBe("b");
+    // Every class of the Input's box is on the Select; it only adds the arrow's room.
+    const extra = select.className
+      .split(/\s+/)
+      .filter((c) => !input.className.split(/\s+/).includes(c));
+    expect(extra.sort()).toEqual(["appearance-none", "cursor-pointer", "pr-10"]);
+    // The customizable-select styles in globals.css key on data-select.
+    expect(select).toHaveAttribute("data-select");
+    const chevron = select.parentElement?.querySelector('svg[data-icon="chevronDown"]');
+    expect(chevron).not.toBeNull();
+    expect(chevron).toHaveAttribute("aria-hidden", "true");
+    expect(chevron?.getAttribute("class")).toContain("pointer-events-none");
   });
 
   it("passes a ref through, so focus can be moved to a control", () => {
@@ -334,6 +385,9 @@ describe("icons, avatars and grade tiles (prototype look)", () => {
     expect(avatar).toHaveTextContent("PT");
     expect(avatar).toHaveAttribute("aria-hidden", "true");
     expect(avatar?.className).toMatch(/bg-lav/);
+    // A circle (R7), not the prototype's rounded square.
+    expect(avatar).toHaveClass("rounded-full");
+    expect(avatar).not.toHaveClass("rounded-tile");
   });
 
   it.each([

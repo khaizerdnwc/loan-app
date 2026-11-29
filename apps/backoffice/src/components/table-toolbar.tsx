@@ -45,7 +45,7 @@ export interface TableToolbarSearch {
   value: string;
   /** Called with the trimmed text on every change; the page writes it to the URL. */
   onChange: (q: string) => void;
-  /** What the box searches, as an example ("Reference or applicant name"). */
+  /** What the box filters by ("Filter by reference or applicant name"). */
   placeholder: string;
 }
 
@@ -53,8 +53,8 @@ export interface TableToolbarSearch {
  * The one toolbar over a list (ADR 0024, UX-8): a labelled search box on the left and the
  * screen's own filters (segmented filters, selects) beside it, wrapping on a phone. The box is
  * named "Search this list", never "Search" (the audit log's own button) and never a nav label
- * (the journeys find nav links by name, unscoped); its placeholder says it filters this list,
- * so it never reads like the top bar's case search. While a search is in force, a live line
+ * (the journeys find nav links by name, unscoped); its placeholder says it filters
+ * ("Filter this queue by reference or name"). While a search is in force, a live line
  * says how many rows match (counts only). A page passes no `search` while its list is empty:
  * there is nothing to search.
  *

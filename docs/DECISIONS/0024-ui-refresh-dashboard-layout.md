@@ -47,11 +47,19 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
    ring. Rules live on the backend; the UI only mirrors them.
 4. **What changes:**
    - The dark sidebar becomes light: brand, grouped navigation, the active item as a dark
-     pill, count badges (above zero only), and "Sign out" at the bottom (the sample's
-     "Log Out").
-   - The top bar gains a greeting (text, not a heading), a search box that finds a case, a
-     bell with the unread count linking to Notifications, and a user chip with name and
-     role; the breadcrumb is kept beneath it. The drawer under 860px is kept.
+     pill and count badges (above zero only). It has no foot (R7): no persona, no Sign out,
+     no MVP line.
+   - The top bar holds a bell with the unread count linking to Notifications and a **user
+     menu**: a button showing a circular avatar, the name and the role (named "<name>,
+     <role>" at every width; only the avatar shows under 860px) whose disclosure panel holds
+     "Sign out" (the sample's "Log Out"). It has **no greeting and no search box** (R7, at the
+     user's request; R2 had built both). Case search lives in All applications' own table
+     toolbar (UX-4). The breadcrumb is kept beneath the top bar; the drawer under 860px is
+     kept.
+   - Fields (Input, Select, Textarea) show focus as one solid gold-700 border (R7); buttons
+     and other controls keep the offset ring. The Select's closed trigger is the Input's box,
+     and its open list is the browser's customizable select styled as a panel where supported
+     (native menu elsewhere).
    - Cards get a softer radius and shadow on light surfaces; `StatCard` gains an icon tile;
      tables gain a toolbar (search and filters, state in the URL). The sample's change chip
      is not built: no endpoint gives a prior-period figure and the browser derives no figure
@@ -73,10 +81,12 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
   names of nav links, page `h1`s, card `h2`s, the "Sign out" button, the "Menu" button, the
   `Main` and `Breadcrumb` landmarks and the unread badge. Dashboard links are named
   differently from nav links (strict-mode locators).
-- Search and the notifications bell, deferred in ui-parity #25, are now in scope. Search
-  opens All applications with `?q=` and filters on the page over `GET /cases?view=all` (the
-  API takes no `q` and none is added); it is hidden for the administrator, the one role that
-  cannot read cases.
+- Search and the notifications bell, deferred in ui-parity #25, are now in scope. Case
+  search is All applications' toolbar box (R7; R2 put it in the top bar): it writes `?q=`
+  and filters on the page over `GET /cases?view=all` (the API takes no `q` and none is
+  added); the administrator, the one role that cannot read cases, has no All applications
+  page. R7 moved "Sign out" into the user menu, so the journeys now wait for the user menu
+  button (named after the persona) and open it before signing out.
 - The landing page becomes the dashboard for every role, which changes `landingFor`,
   `test/navigation.test.ts` and `docs/TEST-ACCOUNTS.md` in the batch that builds it.
 - The `ui-ux-conventions` skill describes the new shell as the target of this ADR; a new
