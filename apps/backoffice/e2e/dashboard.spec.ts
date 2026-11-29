@@ -8,7 +8,7 @@ import type {
 import { expect, type Page, test } from "@playwright/test";
 import { formatNumber, formatPeso, formatRatioPercent } from "../../../packages/ui/src/lib/format";
 import { DASHBOARD_LINK } from "../src/components/dashboard/links";
-import { periodQuery } from "../src/lib/reports";
+import { DECIDED_CENTRE, periodQuery, RATE_NOT_COMPUTED } from "../src/lib/reports";
 import { type Persona, signInWithForm, submitApplication } from "./support";
 
 /**
@@ -69,7 +69,7 @@ async function expectReportCards(page: Page, days: number): Promise<void> {
   await expect(stat(page, "Disbursed amount")).toHaveText(formatPeso(funnel.disbursedAmount));
   // With no decisions the rate is not a figure: the card says so in words.
   await expect(stat(page, "Straight-through rate")).toHaveText(
-    mix.decisions === 0 ? "No decisions" : formatRatioPercent(mix.straightThroughRate),
+    mix.decisions === 0 ? RATE_NOT_COMPUTED : formatRatioPercent(mix.straightThroughRate),
   );
   // The charts draw the counts.
   const bars = main(page)
@@ -81,7 +81,7 @@ async function expectReportCards(page: Page, days: number): Promise<void> {
       .getByRole("list", { name: /by outcome$/ })
       .getByRole("listitem")
       .first(),
-  ).toHaveText(`Decisions: ${formatNumber(mix.decisions)}`);
+  ).toHaveText(`${DECIDED_CENTRE}: ${formatNumber(mix.decisions)}`);
 }
 
 /** The queue and clock cards equal /cases?view=queue and /sla/cases?view=queue. */

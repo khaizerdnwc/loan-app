@@ -24,7 +24,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app-shell";
 import { hasWorkQueue } from "@/lib/navigation";
-import { PERIODS, type PeriodDays, periodQuery } from "@/lib/reports";
+import {
+  notComputedNote,
+  PERIODS,
+  type PeriodDays,
+  periodQuery,
+  RATE_NOT_COMPUTED,
+} from "@/lib/reports";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 import { LatestAlerts, NeedsAttention } from "./attention";
@@ -172,13 +178,13 @@ function Body() {
                 icon="pie"
                 label="Straight-through rate"
                 // No decisions: the API's share of a zero count is "0.0000", which is not a
-                // rate; say so in words instead of "0.0%".
+                // rate; the same words as the Decisioning report instead of "0.0%".
                 value={
-                  m.decisions === 0 ? "No decisions" : formatRatioPercent(m.straightThroughRate)
+                  m.decisions === 0 ? RATE_NOT_COMPUTED : formatRatioPercent(m.straightThroughRate)
                 }
                 note={
                   m.decisions === 0
-                    ? `Nothing was decided in the last ${periodLabel}`
+                    ? notComputedNote("decisions", `in the last ${periodLabel}`)
                     : `Decided with no human touch, last ${periodLabel}`
                 }
               />
