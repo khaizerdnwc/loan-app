@@ -7,7 +7,7 @@ import {
   type Grade,
   productLabel,
 } from "@loan/core";
-import { type Column, formatPeso, Table } from "@loan/ui";
+import { Card, type Column, formatPeso, Table } from "@loan/ui";
 
 /** Grades as a range when they run on in grade order ("A–C"), else listed ("A, C"). */
 export function gradeRange(grades: Grade[]): string {
@@ -66,13 +66,17 @@ const COLUMNS: Column<ApprovalLevelView>[] = [
  * exception type. Read-only: the API decides every approval from these levels.
  */
 export function ApprovalMatrixTable({ levels }: { levels: ApprovalLevelView[] }) {
+  // One card frame, as on every admin screen (ADR 0024): the table drops its own frame.
   return (
-    <Table
-      caption="Approval matrix"
-      columns={COLUMNS}
-      rows={levels}
-      rowKey={(l) => l.code}
-      empty="The approval matrix has no levels."
-    />
+    <Card title="Delegated levels" aside="Read-only" flush>
+      <Table
+        caption="Approval matrix"
+        columns={COLUMNS}
+        rows={levels}
+        rowKey={(l) => l.code}
+        framed={false}
+        empty="The approval matrix has no levels."
+      />
+    </Card>
   );
 }

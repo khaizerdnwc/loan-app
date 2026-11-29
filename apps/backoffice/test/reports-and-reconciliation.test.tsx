@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { ReconciliationPanel } from "@/components/operations/reconciliation-panel";
 import { DecisionMixView, FunnelView } from "@/components/reports/report-views";
-import { percent, periodQuery } from "@/lib/reports";
+import { periodQuery } from "@/lib/reports";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,13 +17,6 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 describe("report helpers (RPT-1, RPT-2)", () => {
-  it("percent turns a four-place share into words, without float drift", () => {
-    expect(percent("0.6000")).toBe("60%");
-    expect(percent("0.8333")).toBe("83.3%");
-    expect(percent("1.0000")).toBe("100%");
-    expect(percent("0.0000")).toBe("0%");
-  });
-
   it("periodQuery asks for the last N Philippine business days, today included", () => {
     expect(periodQuery(30, new Date("2026-11-28T17:00:00.000Z"))).toBe(
       "?from=2026-10-31&to=2026-11-29",
@@ -54,17 +47,21 @@ describe("DecisionMixView and FunnelView (RPT-1, RPT-2)", () => {
 
   it("shows the straight-through and override rates and each mix in words", () => {
     render(<DecisionMixView report={mix} />);
-    expect(screen.getByText("Straight-through rate").parentElement).toHaveTextContent("60%");
+    // One percent formatter on every screen (formatRatioPercent): "60.0%", as on the Dashboard.
+    expect(screen.getByText("Straight-through rate").parentElement).toHaveTextContent("60.0%");
     expect(screen.getByText("Override rate").parentElement).toHaveTextContent(
-      "50%1 of 2 recommendations",
+      "50.0%1 of 2 recommendations",
     );
-    const bars = within(screen.getByRole("list", { name: "Decision mix" })).getAllByRole(
+    // The mix is a donut whose legend is the text equivalent: the total, then each outcome's
+    // count and the API's share of the counts.
+    const legend = within(screen.getByRole("list", { name: "Decision mix" })).getAllByRole(
       "listitem",
     );
-    expect(bars.map((b) => b.textContent)).toEqual([
-      "Auto-approve: 40% · 2",
-      "Refer: 40% · 2",
-      "Auto-decline: 20% · 1",
+    expect(legend.map((b) => b.textContent)).toEqual([
+      "Decisions: 5",
+      "Auto-approve: 2, 40.0%",
+      "Refer: 2, 40.0%",
+      "Auto-decline: 1, 20.0%",
     ]);
     expect(screen.getByText("R11 · Sanctions or watchlist match")).toBeInTheDocument();
     expect(screen.getByText(/^OV04 · /)).toBeInTheDocument();
@@ -87,6 +84,53 @@ describe("DecisionMixView and FunnelView (RPT-1, RPT-2)", () => {
     expect(screen.getByText("No overrides in this period.")).toBeInTheDocument();
   });
 
+  it("RPT-UI-ZERO a rate over no decisions or no recommendations reads as words, never 0.0%", () => {
+    render(
+      <DecisionMixView
+        report={{
+          ...mix,
+          decisions: 0,
+          outcomes: mix.outcomes.map((o) => ({ ...o, count: 0, share: "0.0000" })),
+          straightThroughRate: "0.0000",
+          recommendations: 0,
+          overrides: 0,
+          overrideRate: "0.0000",
+          reasonCodes: [],
+          referralTriggers: [],
+          overrideReasons: [],
+        }}
+      />,
+    );
+    const stp = screen.getByText("Straight-through rate").parentElement as HTMLElement;
+    expect(stp).toHaveTextContent("Not computed");
+    expect(stp).toHaveTextContent("No decisions in this period, so there is no rate");
+    const override = screen.getByText("Override rate").parentElement as HTMLElement;
+    expect(override).toHaveTextContent("Not computed");
+    expect(override).toHaveTextContent("No recommendations in this period");
+    expect(screen.queryByText(/^0(\.0)?%$/)).toBeNull();
+  });
+
+  it("RPT-UI-ZERO a funnel conversion from a stage nobody reached reads as words", () => {
+    render(
+      <FunnelView
+        report={{
+          period: { from: "2026-10-30", to: "2026-11-28" },
+          stages: [
+            { key: "STARTED", count: 3, conversion: "1.0000" },
+            { key: "SUBMITTED", count: 2, conversion: "0.6667" },
+            { key: "APPROVED", count: 0, conversion: "0.0000" },
+            { key: "DISBURSED", count: 0, conversion: "0.0000" },
+          ],
+          disbursedAmount: "0.00",
+          byStatus: [{ key: "REVIEW", count: 3, share: "1.0000" }],
+        }}
+      />,
+    );
+    // Approved over 2 submitted is a real 0.0%; disbursed over 0 approved is not a rate.
+    expect(screen.getByText("0.0% of submitted")).toBeInTheDocument();
+    expect(screen.getByText("None approved, so no conversion · ₱0.00")).toBeInTheDocument();
+  });
+
   it("shows each funnel stage with its conversion and the disbursed amount through formatPeso", () => {
     const funnel: OriginationFunnelReport = {
       period: { from: "2026-10-30", to: "2026-11-28" },
@@ -101,8 +145,16 @@ describe("DecisionMixView and FunnelView (RPT-1, RPT-2)", () => {
     };
     render(<FunnelView report={funnel} />);
     expect(screen.getByText("83.3% of started")).toBeInTheDocument();
-    expect(screen.getByText("40% of submitted")).toBeInTheDocument();
-    expect(screen.getByText("50% of approved · ₱60,000.00")).toBeInTheDocument();
+    expect(screen.getByText("40.0% of submitted")).toBeInTheDocument();
+    expect(screen.getByText("50.0% of approved · ₱60,000.00")).toBeInTheDocument();
+    // The funnel is drawn as bars whose ordered list names every stage and count.
+    const stages = within(screen.getByRole("list", { name: "Funnel" })).getAllByRole("listitem");
+    expect(stages.map((s) => s.textContent)).toEqual([
+      "Started: 6",
+      "Submitted: 5",
+      "Approved: 2",
+      "Disbursed: 1",
+    ]);
     expect(
       within(screen.getByRole("list", { name: "Where they are now" })).getByRole("listitem"),
     ).toHaveTextContent("2 · 33.3%");

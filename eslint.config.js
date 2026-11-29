@@ -76,6 +76,7 @@ export default tseslint.config(
       "house/money-column-numeric": "error",
       "house/no-reason-code-literal": "error",
       "house/no-engine-version-literal": "error",
+      "house/percent-through-formatter": "error",
       // eslint-plugin-security: the generic Node security checks.
       "security/detect-eval-with-expression": "error",
       "security/detect-child-process": "error",

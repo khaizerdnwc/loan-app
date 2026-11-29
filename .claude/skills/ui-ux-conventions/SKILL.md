@@ -76,9 +76,19 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `LoadState` (backoffice) | Loading and error-with-retry for every fetching screen |
 
 Formatters (`packages/ui/src/lib/format.ts`): `formatPeso` (amounts), `formatAmountsInText`
-(amounts inside sentences the API wrote), `formatNumber` (counts), `formatRatioPercent`,
-`formatMonthlyRate`, `formatSeconds` (durations from milliseconds, "1.2 s"), `formatDate`,
-`formatDateTime`. Nothing on screen formats a number or a date any other way.
+(amounts inside sentences the API wrote), `formatNumber` (counts), `formatRatioPercent` (the
+API's ratio strings, "0.4300" → "43.0%"), `formatPercent` (a plain percentage number, 85 →
+"85.0%"), `formatMonthlyRate`, `formatSeconds` (durations from milliseconds, "1.2 s"),
+`formatDate`, `formatDateTime`. Nothing on screen formats a number or a date any other way; a
+hand-built `${n}%` fails `house/percent-through-formatter`. A rate over a zero denominator
+(the API sends "0.0000") is words such as "Not computed", never "0.0%".
+
+Screen notes (R5): the case page leads with its header card, the stage bar, the outcome and
+the Next action card full width (a gold ring marks the lead card, as on New application's
+Submit card), then two columns from 1100px. Admin tables sit in a `Card flush` with
+`framed={false}`. `apps/backoffice/test/route-walk.test.tsx` renders every route for every
+role its navigation reaches: a new route joins the walk on its own, and must be linked from
+some role's navigation (or the list it sits under) to pass.
 
 ## Clarity of outcomes
 

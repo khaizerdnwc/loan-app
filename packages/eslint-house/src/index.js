@@ -42,6 +42,7 @@
  *   - problem-code-through-constant      : the backoffice compares err.code / blockedBy with ProblemCode, never a literal
  *   - no-engine-version-literal          : screens never key on rule-set/scorecard versions; use the decision view
  *   - no-reason-code-literal             : screens never branch on reason codes ("R10"); use the API's view
+ *   - percent-through-formatter          : percentages through formatRatioPercent/formatPercent, never `${n}%`
  */
 import { sourceHash } from "./_source-hash.js";
 import moneyColumnNumeric from "./rules/money-column-numeric.js";
@@ -70,6 +71,7 @@ import noTitleOnDisabledControl from "./rules/no-title-on-disabled-control.js";
 import noTodoComment from "./rules/no-todo-comment.js";
 import noTypeormQueryLogging from "./rules/no-typeorm-query-logging.js";
 import noTypeormSynchronize from "./rules/no-typeorm-synchronize.js";
+import percentThroughFormatter from "./rules/percent-through-formatter.js";
 import problemCodeThroughConstant from "./rules/problem-code-through-constant.js";
 import requireLabelInName from "./rules/require-label-in-name.js";
 import requireOrderWithTake from "./rules/require-order-with-take.js";
@@ -113,5 +115,6 @@ export default {
     "money-column-numeric": moneyColumnNumeric,
     "no-reason-code-literal": noReasonCodeLiteral,
     "no-engine-version-literal": noEngineVersionLiteral,
+    "percent-through-formatter": percentThroughFormatter,
   },
 };
