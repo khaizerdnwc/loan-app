@@ -116,6 +116,10 @@ commit passed the review loop. Blocked items carry the evidence.
   515006e: lane B report fixes, PLT-005 calendar, DEC-004 harness; gate 28/28); resumed by the
   loan-app-cb watchdog. Lanes B, C, D and H resumed in their worktrees per rule 11, no lost
   work (lane D was mid-rebase onto 515006e).
+- 29 Nov 04:56–08:10 Manila — paused at the 5-hour usage limit while lane B's credit memo (#17)
+  was out with all five reviewers and lane H was writing the smoke check (build/mvp 1a26537,
+  gate 29/29); resumed by the loan-app-cb watchdog. The five reviewers and lane H resumed per
+  rule 11, no lost work.
 
 ## Blocked / waiting
 
