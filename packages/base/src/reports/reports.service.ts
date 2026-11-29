@@ -1,4 +1,5 @@
 import {
+  AUTOMATIC_APPROVAL,
   type DecisionMixReport,
   Money,
   type OriginationFunnelReport,
@@ -106,7 +107,7 @@ export class ReportsService {
           approved.map((r) =>
             r.levelCode
               ? { key: r.levelCode, label: r.levelName ?? undefined }
-              : { key: "AUTOMATIC", label: "Approved automatically" },
+              : { key: AUTOMATIC_APPROVAL, label: "Approved automatically" },
           ),
         ),
         approved.length,
