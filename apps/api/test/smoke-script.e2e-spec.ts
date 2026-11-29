@@ -42,16 +42,59 @@ function smoke(args: string[] = []): Promise<{ code: number | null; stdout: stri
   });
 }
 
+/**
+ * Every user table's content (all schemas: lending, simulator, migrations), as a row count and an
+ * md5 over its rows in text form, sorted, so an UPDATE shows as well as an INSERT or DELETE.
+ * audit_event is left out here: a sign-in legitimately appends to it, so the test checks it by
+ * seq instead (exactly the sign-in entries). No other table is excluded: signing in updates no
+ * row (no last-sign-in column; the session is a cookie, not a row).
+ */
+async function fingerprints(): Promise<Record<string, string>> {
+  const tables = (await h.ds.query(
+    `SELECT schemaname || '.' || relname AS t FROM pg_stat_user_tables
+      WHERE (schemaname, relname) <> ('public', 'audit_event') ORDER BY 1`,
+  )) as { t: string }[];
+  const prints: Record<string, string> = {};
+  for (const { t } of tables) {
+    const [schema, table] = t.split(".");
+    const [row] = (await h.ds.query(
+      `SELECT count(*)::int AS n, md5(coalesce(string_agg(r::text, E'\\n' ORDER BY r::text), '')) AS h
+         FROM "${schema}"."${table}" r`,
+    )) as { n: number; h: string }[];
+    prints[t] = `${row?.n} ${row?.h}`;
+  }
+  return prints;
+}
+
 describe("the smoke script against the real API (SM-4)", () => {
-  it("default mode passes every check: probes, every seeded account and its landing read, the simulators", async () => {
+  it("default mode passes every check: probes, every seeded account and its landing read, the simulators, each demo feature's read", async () => {
     const r = await smoke();
     expect(r.stdout).toContain("✔ /health is ok");
     expect(r.stdout).toContain("✔ /health/ready is ready");
     expect(r.stdout.match(/^✔ \w+ \([A-Z_]+\) signs in and reads/gm)).toHaveLength(11);
     expect(r.stdout).toMatch(/✔ all \d+ simulated services are in OK mode/);
+    // Every demo feature answers its read on the seeded deployment (all modules on).
+    expect(r.stdout.match(/^✔ [^:]+: \/[a-z/-]+ answers \(as [a-z]+\)$/gm)).toHaveLength(16);
     expect(r.stdout).toMatch(/✔ audit chain intact \(\d+ entries checked\)/);
     expect(r.stdout).toContain("smoke: every check passed");
     expect(r.code).toBe(0);
+  }, 60_000);
+
+  it("default mode writes nothing but the sign-in audit entries: every other table's content is unchanged", async () => {
+    const before = await fingerprints();
+    const [{ seq }] = (await h.ds.query(
+      "SELECT COALESCE(max(seq), 0)::text AS seq FROM audit_event",
+    )) as [{ seq: string }];
+    const r = await smoke();
+    expect(r.code).toBe(0);
+    const after = await fingerprints();
+    expect(Object.keys(before).length).toBeGreaterThan(20);
+    expect(after).toEqual(before);
+    const added = (await h.ds.query(
+      "SELECT action, count(*)::int AS n FROM audit_event WHERE seq > $1::bigint GROUP BY action",
+      [seq],
+    )) as { action: string; n: number }[];
+    expect(added).toEqual([{ action: "SIGN_IN_SUCCEEDED", n: 11 }]);
   }, 60_000);
 
   it("--journey on a reset database takes one application to DISBURSED", async () => {

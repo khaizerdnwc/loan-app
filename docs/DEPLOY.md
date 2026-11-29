@@ -204,8 +204,16 @@ request. `SMOKE_CONFIRM` must name every non-local host the run contacts, exactl
 script never follows a redirect: a 3xx fails the check that got it, naming only the host it
 points to, so no request (and no session cookie) reaches a host you did not name. Nothing it
 prints carries a cookie, a token or the password. Other settings: `SMOKE_PASSWORD` (default the
-published test password), `SMOKE_TIMEOUT_MS` (1000–60000, default 15000). The steps below are
-what it checks, by hand, plus the one it cannot (step 5).
+published test password), `SMOKE_TIMEOUT_MS` (1000–60000, default 15000).
+
+It also reads each feature the demo shows, once, as the account that uses it on screen (one line
+each, route and status only): feature flags, the funnel, decision-mix, turnaround, related-party
+and segregation-of-duties reports, stage SLAs, the business calendar, notifications, email and
+file intake, model governance, automation controls, provider usage, booking exceptions, AML
+escalations and the audit log search. A module switched off by its feature flag prints `·`, not
+`✖`. Every one of these reads writes nothing; the report CSV downloads and the data access file
+are left out because each records an audit entry. The steps below are what it checks, by hand,
+plus the one it cannot (step 5).
 
 1. `GET <api>/health` → `{"status":"ok"}` (liveness: point the platform's restart check here) and
    `GET <api>/health/ready` → `{"status":"ready"}` (readiness: point the platform's traffic check
