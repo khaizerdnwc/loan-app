@@ -25,15 +25,21 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   keeps the focus ring's 2px offset, so the gold-700 ring shows on the light surface around it.
 - **A new screen follows the ADR 0024 layout, built from the shared parts** below. Where we
   differ on purpose, docs/ASSUMPTIONS.md says why.
-- Shell (the target of ADR 0024; `build/mvp` still has the prototype's dark sidebar): a light
-  sidebar with the brand, navigation grouped under headings, the active item as a dark pill,
-  count badges (shown only above zero) and "Sign out" at the bottom; a top bar with a greeting
-  (text, not a heading), a case search, a bell with the unread count linking to Notifications
-  and a user chip with name and role, the breadcrumb beneath. Cards are soft and rounded on
-  light surfaces. A role-aware Dashboard is the home page and shows only figures the role may
-  read. Under 860px the sidebar is a drawer opened by an icon button named "Menu". Nav link
-  names, page `h1`s, card `h2`s, "Sign out", "Menu" and the Main and Breadcrumb landmarks keep
-  their names (the browser journeys select by them).
+- Shell (ADR 0024, built in R2 on `feat/ui-refresh`; `build/mvp` still has the prototype's
+  dark sidebar): a light sidebar (`w-sidebar`, a token) with the brand, navigation grouped
+  under headings, the active item as a dark pill with `aria-current="page"`, count badges
+  (shown only above zero) and the persona with a visible "Sign out" button at the bottom; a
+  sticky top bar (the banner `<header>`, which never holds an h1: the journeys find a page's
+  own header as "the `<header>` holding an h1") with a greeting (text, not a heading), the case
+  search (a labelled search box opening All applications with `?q=`, filtered on the page; the
+  box shows `?q=` there and is empty elsewhere; hidden for Admin), a bell linking to
+  Notifications and named with the count ("Alerts, 2 unread", never plain "Notifications", the
+  nav link's name) and a user chip with name and role; the breadcrumb beneath, at the top of the `max-w-page` content. Cards are soft and
+  rounded on light surfaces. A role-aware Dashboard is the home page and shows only figures
+  the role may read. Under 860px the sidebar is a drawer opened by an icon button named
+  "Menu". Nav link names, page `h1`s, card `h2`s, "Sign out", "Menu" and the Main and
+  Breadcrumb landmarks keep their names (the browser journeys select by them); no new control
+  is named exactly "Search" (the audit log's button is).
 
 ## Parts (packages/ui) — use these, never re-style a native element
 

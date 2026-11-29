@@ -88,6 +88,8 @@
 
   /* The widest a page's content grows (max-w-page), so cards do not stretch on a wide screen. */
   --container-page: 1440px;
+  /* The light sidebar's width (w-sidebar, and the page's left padding beside it). */
+  --spacing-sidebar: 240px;
 
   /*
    * The root font size is 14px, so every rem-based Tailwind value renders at 0.875× its usual
@@ -148,15 +150,9 @@ h3 {
    element, not on the element, so a dark element on a light surface (a primary button, the
    active navigation pill, a chosen segmented-filter option) gets the same visible ring:
    gold-700 on ink-800 itself would be only 2.4:1. A dark element must therefore keep the
-   offset (never outline-offset-0).
-
-   The old dark sidebar keeps its own variant until R2 replaces it: gold-500 on ink-800 is
-   4.8:1. `data-surface="dark"` is an old-look marker (UX-9); new elements never use it. */
+   offset (never outline-offset-0). There is no dark-surface variant: the sidebar is light
+   (ADR 0024), and `data-surface="dark"` is an old-look marker (UX-9). */
 :focus-visible {
   outline: 2px solid var(--color-gold-700);
   outline-offset: 2px;
-}
-
-[data-surface="dark"] :focus-visible {
-  outline-color: var(--color-gold-500);
 }

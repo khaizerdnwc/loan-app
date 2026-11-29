@@ -10,6 +10,8 @@ import { EmptyState } from "./empty-state";
  *   every figure the chart draws, through the shared formatters (`formatNumber` for counts by
  *   default, `formatRatioPercent` for shares). Meaning never rides on colour alone.
  * - `value` is a COUNT: the chart scales by it and the donut's legend share is of those counts.
+ *   A datum with the API's `share` is sized by that share instead (geometry only); all data
+ *   in one chart carry `share` or none do.
  *   Pass `display` for a rate the caller formatted (`formatRatioPercent`). An amount series
  *   (`formatPeso` in `display`) is shown only with a share from the API (`share`), or with
  *   `showShare={false}`: the browser never prints a float-derived share beside a peso figure
@@ -64,7 +66,9 @@ export interface ChartDatum {
   /**
    * The share printed beside the figure, as an API ratio string ("0.4300"), formatted with
    * `formatRatioPercent`. When absent the donut computes it from the counts; pass it (or
-   * `showShare={false}`) for any series whose `display` is an amount.
+   * `showShare={false}`) for any series whose `display` is an amount. Give it on every datum
+   * of a chart or on none: the donut sizes a datum with a share by the share and one without by
+   * its count, so a mix would draw slices on two different scales.
    */
   share?: string;
   tone?: ChartTone;
@@ -95,6 +99,13 @@ const keyed = (data: ChartDatum[]): Keyed[] =>
 
 const figureOf = (d: ChartDatum) => d.display ?? formatNumber(d.value);
 const positive = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
+/**
+ * How much of the ring a datum takes: the API's `share` when given (an amount series, whose
+ * counts and amounts can be in different proportions), else its count. Geometry only: the
+ * printed share is still the API's string through `formatRatioPercent`.
+ */
+const weightOf = (d: ChartDatum) =>
+  d.share !== undefined ? positive(Number(d.share)) : positive(d.value);
 
 /** A share of the total as "56.0%", through the shared formatter (counts, not money). */
 function shareOf(d: ChartDatum, total: number): string {
@@ -123,8 +134,10 @@ export function DonutChart({
 }: ChartProps & { centre?: { value: string; label: string }; showShare?: boolean }) {
   if (data.length === 0) return <EmptyState title={empty} />;
   const items = keyed(data);
+  // The counts' total, for a share the donut computes; the ring's total, for the geometry.
   const total = data.reduce((sum, d) => sum + positive(d.value), 0);
-  const slices = data.filter((d) => positive(d.value) > 0).length;
+  const ring = data.reduce((sum, d) => sum + weightOf(d), 0);
+  const slices = data.filter((d) => weightOf(d) > 0).length;
   let offset = 0;
   return (
     <figure data-chart="donut" className="flex flex-wrap items-center gap-x-6 gap-y-4">
@@ -135,7 +148,7 @@ export function DonutChart({
           focusable="false"
           className="size-full -rotate-90"
         >
-          {total === 0 ? (
+          {ring === 0 ? (
             <circle
               data-track=""
               cx="50"
@@ -147,9 +160,9 @@ export function DonutChart({
             />
           ) : (
             items.map((d) => {
-              const v = positive(d.value);
+              const v = weightOf(d);
               if (v === 0) return null;
-              const length = (v / total) * CIRCUMFERENCE;
+              const length = (v / ring) * CIRCUMFERENCE;
               const dash = slices > 1 ? Math.max(length - GAP, 0.5) : CIRCUMFERENCE;
               const circle = (
                 <circle
@@ -209,7 +222,7 @@ export function DonutChart({
             </li>
           ))}
         </ul>
-        {total === 0 && <p className="mt-2 text-xs text-mist-500">{zeroText}</p>}
+        {ring === 0 && <p className="mt-2 text-xs text-mist-500">{zeroText}</p>}
       </figcaption>
     </figure>
   );
