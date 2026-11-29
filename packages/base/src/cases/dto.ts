@@ -2,6 +2,7 @@ import {
   COUNTER_SCAN_SAMPLES,
   CoreBankingSimulationMode,
   CounterScanKind,
+  CREDIT_MEMO_SECTION_MAX,
   DeclineReason,
   DocumentType,
   IncomeChoice,
@@ -337,4 +338,49 @@ export class SignDto {
     message: "The disclosure statement shown is missing; open it again.",
   })
   disclosureHash!: string;
+}
+
+// "$property" first: the problem filter takes the field from the message's first word
+// ("sections.risks"), so the backoffice puts the error under that section's box.
+const MEMO_MAX = `$property Keep this section to ${new Intl.NumberFormat("en-PH").format(CREDIT_MEMO_SECTION_MAX)} characters.`;
+const MEMO_TEXT = "$property Write this section as text (it may be empty).";
+
+export class CreditMemoSectionsDto {
+  @ApiProperty({ maxLength: CREDIT_MEMO_SECTION_MAX })
+  @IsString({ message: MEMO_TEXT })
+  @MaxLength(CREDIT_MEMO_SECTION_MAX, { message: MEMO_MAX })
+  summary!: string;
+
+  @ApiProperty({ maxLength: CREDIT_MEMO_SECTION_MAX })
+  @IsString({ message: MEMO_TEXT })
+  @MaxLength(CREDIT_MEMO_SECTION_MAX, { message: MEMO_MAX })
+  strengths!: string;
+
+  @ApiProperty({ maxLength: CREDIT_MEMO_SECTION_MAX })
+  @IsString({ message: MEMO_TEXT })
+  @MaxLength(CREDIT_MEMO_SECTION_MAX, { message: MEMO_MAX })
+  risks!: string;
+
+  @ApiProperty({ maxLength: CREDIT_MEMO_SECTION_MAX })
+  @IsString({ message: MEMO_TEXT })
+  @MaxLength(CREDIT_MEMO_SECTION_MAX, { message: MEMO_MAX })
+  mitigants!: string;
+
+  @ApiProperty({ maxLength: CREDIT_MEMO_SECTION_MAX })
+  @IsString({ message: MEMO_TEXT })
+  @MaxLength(CREDIT_MEMO_SECTION_MAX, { message: MEMO_MAX })
+  recommendation!: string;
+}
+
+export class SaveCreditMemoDto {
+  @ApiProperty({ description: "The version the edit started from (0 before the first save)" })
+  @IsInt({ message: "The memo version you started from is missing; reload the memo." })
+  @Min(0, { message: "The memo version you started from is missing; reload the memo." })
+  baseVersion!: number;
+
+  @ApiProperty({ type: CreditMemoSectionsDto })
+  @IsObject({ message: "The memo's sections are missing." })
+  @ValidateNested()
+  @Type(() => CreditMemoSectionsDto)
+  sections!: CreditMemoSectionsDto;
 }

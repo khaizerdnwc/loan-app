@@ -665,6 +665,29 @@ export const SEED_APPLICANTS: ApplicantSeed[] = [
     },
     screening: CLEAR,
   },
+  // Joel's thin-file profile (Refer, 612 C), for the credit memo journey (WF-008).
+  {
+    id: "APL-IMELDA",
+    fullName: "Imelda Quiambao",
+    birthDate: "1997-08-14",
+    governmentIdLast4: "6402",
+    employer: "Makati Print Works",
+    employmentMonths: 40,
+    relationshipMonths: 0,
+    monthlyIncome: "56000.00",
+    monthlyObligations: "11000.00",
+    depositAccount: "WB-SAV-0093-6402",
+    bureau: {
+      fileDepth: "THIN",
+      bureauScore: 640,
+      tradeLines: 1,
+      utilisationPct: 42,
+      delinquencies12m: 0,
+      existingDefault: false,
+      monthsOnFile: 7,
+    },
+    screening: CLEAR,
+  },
   // Maria's profile again (742, A), for the booking-exceptions and reconciliation journey.
   {
     id: "APL-HERNAN",

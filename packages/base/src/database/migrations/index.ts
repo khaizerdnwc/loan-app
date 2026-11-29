@@ -13,6 +13,7 @@ import { ReconciliationRuns1764300002001 } from "./1764300002001-ReconciliationR
 import { BusinessHolidays1764300002002 } from "./1764300002002-BusinessHolidays";
 import { Notifications1764300002003 } from "./1764300002003-Notifications";
 import { DisclosureStatements1764300002004 } from "./1764300002004-DisclosureStatements";
+import { CreditMemos1764300002005 } from "./1764300002005-CreditMemos";
 import { AutomationAndTriggers1764300003000 } from "./1764300003000-AutomationAndTriggers";
 import { ProviderResilienceAndEstimates1764300003001 } from "./1764300003001-ProviderResilienceAndEstimates";
 import { ExternalDecisionEngine1764300003002 } from "./1764300003002-ExternalDecisionEngine";
@@ -46,6 +47,7 @@ export const MIGRATIONS = [
   BusinessHolidays1764300002002,
   Notifications1764300002003,
   DisclosureStatements1764300002004,
+  CreditMemos1764300002005,
   AutomationAndTriggers1764300003000,
   ProviderResilienceAndEstimates1764300003001,
   ExternalDecisionEngine1764300003002,

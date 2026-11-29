@@ -120,6 +120,7 @@ export const WITHHELD_ACTIONS: Readonly<Record<string, string>> = {
   SIMULATION_MODE_CHANGED: "Simulator control, not about the applicant",
   REPORT_EXPORTED: "Staff report download, not about the applicant",
   DATA_ACCESS_EXPORTED: "The access request itself (in the audit log)",
+  CREDIT_MEMO_SAVED: "Internal credit assessment by staff, pending DPO review",
   HARNESS_RUN: "Rule testing, not about the applicant",
 };
 

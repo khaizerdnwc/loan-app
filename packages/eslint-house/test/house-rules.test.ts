@@ -832,6 +832,11 @@ ruleTester.run("problem-code-through-constant", asRule(problemCodeThroughConstan
       code: "const y = e['code'] === 'COMPLIANCE_HOLD';",
       errors: [{ messageId: "literal" }],
     },
+    {
+      filename: WEB,
+      code: "const stale = e instanceof ApiError && e.code === 'CONFLICT';",
+      errors: [{ messageId: "literal" }],
+    },
   ],
 });
 

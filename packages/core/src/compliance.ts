@@ -119,6 +119,7 @@ export const AUDIT_ACTION_LABEL: Readonly<Record<string, string>> = {
   SIMULATION_MODE_CHANGED: "Simulation mode changed",
   REPORT_EXPORTED: "Report downloaded",
   DATA_ACCESS_EXPORTED: "Data access file prepared",
+  CREDIT_MEMO_SAVED: "Credit memo saved",
   CASE_CREATED: "Application created",
   DRAFT_UPDATED: "Draft updated",
   CONSENT_RECORDED: "Consent recorded",

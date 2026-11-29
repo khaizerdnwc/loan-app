@@ -2,6 +2,7 @@ export * from "./api";
 export * from "./automation";
 export * from "./calendar";
 export * from "./compliance";
+export * from "./credit-memo";
 export * from "./disclosure";
 export * from "./domain";
 export * from "./eligibility";
