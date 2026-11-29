@@ -8,6 +8,7 @@ bureau, KYC/AML, core banking, disbursement, e-signature) is simulated behind an
 ## Run it
 
 ```bash
+cp apps/api/.env.example apps/api/.env   # once: the API's local settings (the backoffice has dev defaults)
 pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed && pnpm dev
 # backoffice http://localhost:3100 · API http://localhost:3101 (Swagger at /docs when SWAGGER_ENABLED=true, as in apps/api/.env.example)
 ```
@@ -16,8 +17,8 @@ Or the whole stack from the production images:
 `JWT_SECRET=$(openssl rand -hex 32) docker compose up --build`
 (backoffice http://localhost:8100).
 
-**Sign in:** see [docs/TEST-ACCOUNTS.md](docs/TEST-ACCOUNTS.md). It lists eight seeded staff
-accounts, one per role, all with the test password `Password123!`. These are published test
+**Sign in:** see [docs/TEST-ACCOUNTS.md](docs/TEST-ACCOUNTS.md). It lists eleven seeded staff
+accounts across six roles, all with the test password `Password123!`. These are published test
 credentials for synthetic data.
 
 ## Read next

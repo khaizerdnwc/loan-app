@@ -75,6 +75,7 @@ and what is deferred). Scope, assumptions and deferrals: `docs/ACCEPTANCE.md`,
 ## 5. Commands (all from the repo root)
 
 ```bash
+cp apps/api/.env.example apps/api/.env   # once (no .env is committed; the API needs DATABASE_URL and JWT_SECRET)
 pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed && pnpm dev
 #   backoffice http://localhost:3100  ·  API http://localhost:3101 (Swagger at /docs when SWAGGER_ENABLED=true, as in apps/api/.env.example)
 #   sign in: docs/TEST-ACCOUNTS.md (usernames; password Password123! — synthetic test data)
