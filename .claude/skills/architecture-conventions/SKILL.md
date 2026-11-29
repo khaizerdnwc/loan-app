@@ -82,6 +82,9 @@ this (`pnpm deps:check`, part of the `static` stage).
   `JwtModule`, `ExpiryService` (for the API's expiry-sweep timer), `ProviderGateway` (read by
   the API's `GET /metrics` for provider attempts and circuits; nothing else in the API calls it),
   and `NotificationService` and `NotificationReadsService` (for the API's notification sweep).
+  `ProviderClock` (the circuit breakers' clock) is a module provider but not a module export;
+  the package index exports it only for the PR-3 test in `apps/api/test/providers.e2e-spec.ts`,
+  which holds it still instead of sleeping. Nothing in the API injects it.
 - The decision engine is pure (no Nest, no I/O) and versioned, so it can be unit-tested and
   re-run to reproduce a decision.
 - The case lifecycle is **one transition table** (`cases/lifecycle.ts`): a status is written
