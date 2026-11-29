@@ -1350,6 +1350,14 @@ ruleTester.run("no-mixed-breakpoint-units", asRule(noMixedBreakpointUnits), {
       code: 'const c = cn("md:p-2", "max-[700px]:p-1");',
       errors: [{ messageId: "mixed" }],
     },
+    // The min- form of a named breakpoint.
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="min-md:flex max-[700px]:hidden" />;',
+      errors: [
+        { messageId: "mixed", data: { named: "min-md:flex", arbitrary: "max-[700px]:hidden" } },
+      ],
+    },
     // A template part with a nested cn(): reported once, on the attribute.
     {
       filename: WEB,

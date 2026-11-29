@@ -291,8 +291,9 @@ export function MiniBars({
           {items.map((d) => (
             // Read "label: figure"; shown figure over label (column-reverse).
             <li key={d.key} className="flex min-w-0 flex-col-reverse">
-              {/* Wraps at word boundaries only ("Submitt ed" otherwise). */}
-              <span className="text-xs text-mist-500">{d.label}</span>
+              {/* Wraps at word boundaries ("Submitt ed" otherwise); a break forced on a phone-width
+                  card gets a hyphen rather than overlapping. */}
+              <span className="text-xs text-mist-500 hyphens-auto">{d.label}</span>
               <span className="text-sm font-semibold text-ink-900 tabular-nums">
                 <span className="sr-only">: </span>
                 {figureOf(d)}

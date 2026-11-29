@@ -3,18 +3,18 @@ import { cn } from "../lib/cn";
 import { Icon, type IconName } from "./icon";
 
 /**
+ * A figure longer than this (a peso amount such as "₱390,000.00", or words such as "Not
+ * computed") is set one type step down, `text-lg`, so it never runs past the card at the
+ * three- and four-column widths. A figure has no spaces to wrap at, so it shrinks instead.
+ */
+const STAT_LONG_VALUE = 9;
+
+/**
  * The ADR 0024 KPI card: an optional icon tile, a muted label, a large figure and an optional
  * note, on the soft card surface. The icon is decorative (the label names the figure); the
  * tile is the gold tint with gold-700 line art (5.3:1 on gold-050). No change chip: no
  * endpoint gives a prior-period figure, and the browser derives none (docs/ROADMAP.md).
  */
-/**
- * A figure longer than this (a peso amount such as "₱390,000.00", or words such as "Not
- * computed") is set one type step down, `text-lg`, so it never runs past the card at the
- * three- and four-column widths. A figure has no spaces to wrap at, so it shrinks instead.
- */
-export const STAT_LONG_VALUE = 9;
-
 export function StatCard({
   label,
   value,
