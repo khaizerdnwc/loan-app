@@ -1,13 +1,13 @@
 import {
   CaseStatus,
-  DRAFT_EXPIRY_DAYS,
+  daysInWords,
   type FieldError,
   type Grade,
   Money,
-  OFFER_EXPIRY_DAYS,
   type ProductView,
 } from "@loan/core";
 import { CURRENT_RULE_SET, ruleSet } from "../decisioning/engine";
+import type { ExpiryPeriods } from "./expiry-policy";
 
 /**
  * The one seeded product (docs/ASSUMPTIONS.md): personal loan, ₱20,000–₱500,000, 6–36 whole
@@ -33,18 +33,17 @@ export function expiresAt(since: Date, days: number): Date {
 }
 
 /**
- * When a case's draft or offer expires (DRAFT_EXPIRY_DAYS from the draft's `updatedAt`,
- * OFFER_EXPIRY_DAYS from `offeredAt`, both from core); null when it is neither, or an offer
- * has no date. Writes on an expired case are refused; the expiry sweep closes it.
+ * When a case's draft or offer expires (the draft period from the draft's `updatedAt`, the
+ * offer period from `offeredAt`; ExpiryPolicy); null when it is neither, or an offer has no
+ * date. Writes on an expired case are refused; the expiry sweep closes it.
  */
-export function expiryOf(c: {
-  status: CaseStatus;
-  updatedAt: Date;
-  offeredAt: Date | null;
-}): Date | null {
-  if (c.status === CaseStatus.Draft) return expiresAt(c.updatedAt, DRAFT_EXPIRY_DAYS);
+export function expiryOf(
+  c: { status: CaseStatus; updatedAt: Date; offeredAt: Date | null },
+  periods: ExpiryPeriods,
+): Date | null {
+  if (c.status === CaseStatus.Draft) return expiresAt(c.updatedAt, periods.draftDays);
   if (c.status === CaseStatus.Offer && c.offeredAt) {
-    return expiresAt(c.offeredAt, OFFER_EXPIRY_DAYS);
+    return expiresAt(c.offeredAt, periods.offerDays);
   }
   return null;
 }
@@ -56,12 +55,13 @@ export function expiryOf(c: {
 export function expiryRefusal(
   c: { status: CaseStatus; updatedAt: Date; offeredAt: Date | null },
   now: Date,
+  periods: ExpiryPeriods,
 ): string | null {
-  const until = expiryOf(c);
+  const until = expiryOf(c, periods);
   if (!until || until.getTime() > now.getTime()) return null;
   return c.status === CaseStatus.Draft
-    ? `This draft expired on ${businessDate(until)}: it was unchanged for ${DRAFT_EXPIRY_DAYS} days. Capture a new application.`
-    : `This offer expired on ${businessDate(until)}: it was not signed within ${OFFER_EXPIRY_DAYS} days of approval.`;
+    ? `This draft expired on ${businessDate(until)}: it was unchanged for ${daysInWords(periods.draftDays)}. Capture a new application.`
+    : `This offer expired on ${businessDate(until)}: it was not signed within ${daysInWords(periods.offerDays)} of approval.`;
 }
 
 /** The date as YYYY-MM-DD in the Philippines (UTC+8), the bank's business date. */

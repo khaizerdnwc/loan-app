@@ -156,8 +156,11 @@ is a timer at the composition root (`apps/api/src/expiry-sweep.ts`) calling
 API's `GET /metrics`, `ProviderGateway`, beyond auth); the domain has no scheduler. The package
 index also exports `ProviderClock`, the circuit breakers' clock (`providers/provider-clock.ts`),
 registered in the module but not in its exports: only for the PR-3 test in
-`apps/api/test/providers.e2e-spec.ts`, which holds it still instead of sleeping. The periods (`DRAFT_EXPIRY_DAYS`,
-`OFFER_EXPIRY_DAYS`) live in `packages/core`, read by the API and the backoffice alike.
+`apps/api/test/providers.e2e-spec.ts`, which holds it still instead of sleeping. The expiry periods come
+from `ExpiryPolicy` (`cases/expiry-policy.ts`): the draft period is the API's `DRAFT_EXPIRY_DAYS`
+setting, passed in by the composition root through the module options (default
+`DEFAULT_DRAFT_EXPIRY_DAYS` in `packages/core`), the offer period `OFFER_EXPIRY_DAYS`; the
+backoffice reads both from the case (`expiryPeriods`).
 
 The transition table in `cases/lifecycle.ts` is the only code that writes a status, through
 `moveTo(c, event, to)` (both ends checked) and `startDraft`. A lint rule enforces it. Every

@@ -46,6 +46,7 @@ import type { CaseDocumentEntity } from "./entities/case-document.entity";
 import type { CaseDocumentVersionEntity } from "./entities/case-document-version.entity";
 import type { DecisionRecordEntity } from "./entities/decision-record.entity";
 import type { LoanCaseEntity } from "./entities/loan-case.entity";
+import { ExpiryPolicy } from "./expiry-policy";
 import { expiryOf, INDICATIVE_GRADE } from "./product";
 
 /** Entities → the HTTP contract (packages/core/src/api.ts). Money always leaves as strings. */
@@ -56,6 +57,7 @@ export class CaseViews {
     private readonly staff: StaffRepository,
     @Inject(CORE_BANKING) private readonly core: CoreBanking,
     private readonly compliance: ComplianceService,
+    private readonly expiry: ExpiryPolicy,
   ) {}
 
   /** `now` is read once at this boundary (tests pass it); every row uses the same instant. */
@@ -130,6 +132,7 @@ export class CaseViews {
         requestable: requestableTypes(documents),
       },
       { exceptions, levels },
+      this.expiry.periods,
     );
 
     return {
@@ -181,7 +184,8 @@ export class CaseViews {
             }
           : null,
       closedFrom: closing?.fromStatus ?? null,
-      expiresAt: expiryOf(c)?.toISOString() ?? null,
+      expiresAt: expiryOf(c, this.expiry.periods)?.toISOString() ?? null,
+      expiryPeriods: this.expiry.periods,
       signatureEnvelopeId: c.signatureEnvelopeId,
       consent: consent
         ? {

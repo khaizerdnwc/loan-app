@@ -3,7 +3,9 @@ import {
   type ApprovalException,
   type CaseAction,
   CaseStatus,
+  DEFAULT_DRAFT_EXPIRY_DAYS,
   type DocumentType,
+  OFFER_EXPIRY_DAYS,
   ProblemCode,
   Recommendation,
   type RecommendationAvailability,
@@ -17,6 +19,7 @@ import { OPERATIONS_STAGES } from "./cases.repository";
 import { REQUESTABLE_TYPES } from "./documents";
 import type { BookingRequestEntity } from "./entities/booking.entities";
 import type { LoanCaseEntity } from "./entities/loan-case.entity";
+import type { ExpiryPeriods } from "./expiry-policy";
 import { canHappen } from "./lifecycle";
 import { expiryRefusal } from "./product";
 import { canPick, withOfficers } from "./routing";
@@ -143,6 +146,8 @@ export function allowedActions(
     exceptions: [],
     levels: [],
   },
+  /** The deployment's expiry periods (ExpiryPolicy); the PRD defaults when not given. */
+  periods: ExpiryPeriods = { draftDays: DEFAULT_DRAFT_EXPIRY_DAYS, offerDays: OFFER_EXPIRY_DAYS },
 ): ActionAvailability[] {
   const out: ActionAvailability[] = [];
   for (const action of ROLE_ACTIONS[user.role]) {
@@ -167,7 +172,7 @@ export function allowedActions(
     // One expiry gate for every write on a draft or offer: the same wording as the API's 409.
     const expired =
       action === "EDIT_DRAFT" || action === "SUBMIT" || action === "SIGN"
-        ? expiryRefusal(c, new Date())
+        ? expiryRefusal(c, new Date(), periods)
         : null;
     if (expired) {
       out.push({

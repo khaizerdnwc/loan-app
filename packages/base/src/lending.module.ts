@@ -29,6 +29,7 @@ import { DocumentsService } from "./cases/documents.service";
 import { ApplicantEntity } from "./cases/entities/applicant.entity";
 import { LoanCaseEntity } from "./cases/entities/loan-case.entity";
 import { ExpiryService } from "./cases/expiry.service";
+import { ExpiryPolicy } from "./cases/expiry-policy";
 import { RoutingController } from "./cases/routing.controller";
 import { RoutingService } from "./cases/routing.service";
 import { ComplianceController } from "./compliance/compliance.controller";
@@ -135,6 +136,7 @@ export class LendingModule {
         DisclosureService,
         CreditMemoRepository,
         CreditMemoService,
+        ExpiryPolicy,
         ExpiryService,
         BookingService,
         DocumentsService,

@@ -18,6 +18,7 @@ import { CasesRepository } from "./cases.repository";
 import { CasesService } from "./cases.service";
 import { forbiddenRole, invalidState, notFound, validation } from "./domain-error";
 import type { LoanCaseEntity } from "./entities/loan-case.entity";
+import { type ExpiryPeriods, ExpiryPolicy } from "./expiry-policy";
 import { expiryRefusal } from "./product";
 import { canPick, withOfficers } from "./routing";
 
@@ -38,6 +39,7 @@ export class RoutingService {
     private readonly staff: StaffRepository,
     private readonly activity: ActivityService,
     private readonly cases: CasesService,
+    private readonly expiry: ExpiryPolicy,
   ) {}
 
   /**
@@ -112,7 +114,7 @@ export class RoutingService {
           "Only a case with the loan officers (draft or review) can be reassigned.",
         );
       }
-      refuseIfExpired(c);
+      refuseIfExpired(c, this.expiry.periods);
       const target = await this.staff.findById(body.ownerId, m);
       if (!target || target.role !== Role.LoanOfficer) {
         throw validation("Choose a loan officer.", [
@@ -143,7 +145,7 @@ export class RoutingService {
       if (!withOfficers(c.status)) {
         throw invalidState("Priority orders the loan officers' queue; this case is not in it.");
       }
-      refuseIfExpired(c);
+      refuseIfExpired(c, this.expiry.periods);
       if (c.priority === body.priority) {
         throw invalidState(
           `This case is already ${body.priority === Priority.High ? "high" : "normal"} priority.`,
@@ -180,7 +182,7 @@ export class RoutingService {
 }
 
 /** The same 409 as every other write on a draft or offer that has expired (not yet swept). */
-function refuseIfExpired(c: LoanCaseEntity): void {
-  const refusal = expiryRefusal(c, new Date());
+function refuseIfExpired(c: LoanCaseEntity, periods: ExpiryPeriods): void {
+  const refusal = expiryRefusal(c, new Date(), periods);
   if (refusal) throw invalidState(refusal);
 }

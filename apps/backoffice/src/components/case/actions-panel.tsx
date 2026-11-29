@@ -10,8 +10,7 @@ import {
   type DeclineRequest,
   DOCUMENT_TYPE_LABEL,
   type DocumentType,
-  DRAFT_EXPIRY_DAYS,
-  OFFER_EXPIRY_DAYS,
+  daysInWords,
   OVERRIDE_REASON_LABEL,
   type OverrideReason,
   ProblemCode,
@@ -591,8 +590,8 @@ function waitingFor(c: CaseDetail): string {
         : "Withdrawn: closed by the loan officer. Nothing left to do; a new application can be captured.";
     case "EXPIRED":
       return c.closedFrom === "OFFER"
-        ? `Expired: the offer was not signed within ${OFFER_EXPIRY_DAYS} days of approval, so the system closed it. A new application can be captured.`
-        : `Expired: the draft was unchanged for ${DRAFT_EXPIRY_DAYS} days, so the system closed it. A new application can be captured.`;
+        ? `Expired: the offer was not signed within ${daysInWords(c.expiryPeriods.offerDays)} of approval, so the system closed it. A new application can be captured.`
+        : `Expired: the draft was unchanged for ${daysInWords(c.expiryPeriods.draftDays)}, so the system closed it. A new application can be captured.`;
     default:
       return "";
   }

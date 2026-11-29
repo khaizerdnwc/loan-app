@@ -346,10 +346,12 @@ export interface CaseDetail extends CaseSummary {
   /** For a withdrawn or expired case, the status it was in when it closed; otherwise null. */
   closedFrom: CaseStatus | null;
   /**
-   * When a draft (DRAFT_EXPIRY_DAYS after its last change) or an offer (OFFER_EXPIRY_DAYS
+   * When a draft (the draft period after its last change) or an offer (the offer period
    * after it was made) expires; null in every other status.
    */
   expiresAt: string | null;
+  /** The deployment's expiry periods in days (the draft one is the API's DRAFT_EXPIRY_DAYS). */
+  expiryPeriods: { draftDays: number; offerDays: number };
   signatureEnvelopeId: string | null;
   /** The latest consent recorded for this application, or null if none yet. */
   consent: ConsentView | null;
@@ -547,8 +549,16 @@ export interface CaseList {
 /** The terms and conditions version the applicant agrees to in this release. */
 export const CONSENT_TERMS_VERSION = "1.0";
 
-/** A draft unchanged for this many days expires (PRD INT-003), counted from its last change. */
-export const DRAFT_EXPIRY_DAYS = 30;
+/**
+ * The PRD's draft period (INT-003: "30 days (configurable)"): the default of the API's
+ * DRAFT_EXPIRY_DAYS setting. The period a case actually uses is on CaseDetail.expiryPeriods.
+ */
+export const DEFAULT_DRAFT_EXPIRY_DAYS = 30;
+
+/** A whole number of days in words: "1 day", "12 days" (DRAFT_EXPIRY_DAYS may be 1). */
+export function daysInWords(n: number): string {
+  return n === 1 ? "1 day" : `${n} days`;
+}
 
 /** An offer not signed this many days after it was made expires (prototype workflow). */
 export const OFFER_EXPIRY_DAYS = 5;

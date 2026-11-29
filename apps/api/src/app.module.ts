@@ -63,6 +63,7 @@ import { SessionThrottlerGuard } from "./throttler.guard";
         circuitOpenMs: env().PROVIDER_CIRCUIT_OPEN_MS,
         bureauCacheDays: env().BUREAU_CACHE_DAYS,
       },
+      draftExpiryDays: env().DRAFT_EXPIRY_DAYS,
     }),
   ],
   controllers: [HealthController, MetricsController],

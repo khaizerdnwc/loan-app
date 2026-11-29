@@ -109,3 +109,24 @@ describe("the simulators' settings are bounded (a broken mode must reset itself;
     );
   });
 });
+
+describe("DRAFT_EXPIRY_DAYS (PRD INT-003, configurable)", () => {
+  it("defaults to the PRD's 30 days and accepts the bounds", () => {
+    expect(withEnv({}).DRAFT_EXPIRY_DAYS).toBe(30);
+    expect(withEnv({ DRAFT_EXPIRY_DAYS: "1" }).DRAFT_EXPIRY_DAYS).toBe(1);
+    expect(withEnv({ DRAFT_EXPIRY_DAYS: "90" }).DRAFT_EXPIRY_DAYS).toBe(90);
+    // An empty value counts as unset (the gate exports every key empty first).
+    expect(withEnv({ DRAFT_EXPIRY_DAYS: "" }).DRAFT_EXPIRY_DAYS).toBe(30);
+  });
+
+  it.each([
+    ["0", "must be at least 1"],
+    ["91", "must be at most 90"],
+    ["365", "must be at most 90"],
+    ["7.5", "must be a whole number of days"],
+  ])("refuses DRAFT_EXPIRY_DAYS=%s at boot, saying it %s", (value, words) => {
+    expect(() => withEnv({ DRAFT_EXPIRY_DAYS: value })).toThrow(
+      new RegExp(`DRAFT_EXPIRY_DAYS: DRAFT_EXPIRY_DAYS ${words}`),
+    );
+  });
+});
