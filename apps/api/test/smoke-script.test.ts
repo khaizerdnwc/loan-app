@@ -26,7 +26,29 @@ const ROLE: Record<string, string> = {
   celia: "ADMIN",
 };
 
+/** The demo features' reads (smoke.mjs FEATURE_READS): path, and the account that reads it. */
+const FEATURES: [string, string][] = [
+  ["/features", "leo"],
+  ["/reports/funnel", "rina"],
+  ["/reports/decision-mix", "rina"],
+  ["/reports/turnaround", "leo"],
+  ["/reports/related-party", "diane"],
+  ["/reports/segregation", "diane"],
+  ["/sla/cases", "paolo"],
+  ["/calendar", "leo"],
+  ["/notifications", "paolo"],
+  ["/intake/drafts", "paolo"],
+  ["/models", "diane"],
+  ["/automation", "leo"],
+  ["/providers/usage", "leo"],
+  ["/operations/exceptions", "ella"],
+  ["/compliance/escalations", "diane"],
+  ["/audit/events", "diane"],
+];
+
 interface Options {
+  /** A feature read's answer other than 200: an HTTP status, or "off" (404 FEATURE_DISABLED). */
+  features?: Record<string, number | "off">;
   refuse?: string[];
   modes?: Record<string, string>;
   ready?: number;
@@ -79,7 +101,14 @@ async function fakeDeployment(o: Options = {}): Promise<Fake> {
       } else if (!user) json(401, { code: "UNAUTHENTICATED" });
       else if (route === "GET /auth/me") json(200, { id: user, role: ROLE[user] });
       else if (route === "GET /cases") json(200, { items: [] });
-      else if (route === "GET /audit/verify") {
+      else if (req.method === "GET" && FEATURES.some(([p]) => p === route.slice(4))) {
+        const answer = o.features?.[route.slice(4)] ?? 200;
+        if (answer === "off") json(404, { code: "FEATURE_DISABLED", detail: "Switched off." });
+        // A failing read's body carries applicant data: the script must never print it.
+        else if (answer !== 200)
+          json(answer, { code: "INTERNAL_ERROR", detail: "relation loan_case: Maria Santos" });
+        else json(200, { items: [{ applicant: "Maria Santos" }] });
+      } else if (route === "GET /audit/verify") {
         const a = o.audit ?? { status: 200, body: { intact: true, checked: 42 } };
         json(a.status, a.body ?? { code: a.status === 403 ? "FORBIDDEN_ROLE" : "NOT_FOUND" });
       } else if (route === "GET /simulation/services") {
@@ -178,12 +207,30 @@ describe("the smoke script passes a healthy deployment (SM-1)", () => {
       expect(r.stdout).toContain(`✔ ${user} (${role}) signs in and reads`);
     }
     expect(r.stdout).toContain("✔ all 3 simulated services are in OK mode");
+    for (const [path, user] of FEATURES) {
+      expect(r.stdout).toMatch(new RegExp(`^✔ [^:]+: ${path} answers \\(as ${user}\\)$`, "m"));
+      expect(fake.hits).toContain(`GET ${path}`);
+    }
     expect(r.stdout).toContain("✔ audit chain intact (42 entries checked)");
     expect(r.stdout).toContain("· journey: not run");
     expect(r.stdout).toContain("smoke: every check passed");
-    // Default mode only reads, besides signing in.
+    // Default mode only reads, besides signing in; no report download (CSV) or data access file.
     expect(fake.hits.filter((h) => h.startsWith("POST") && h !== "POST /auth/sign-in")).toEqual([]);
     expect(fake.hits.filter((h) => h === "POST /auth/sign-in")).toHaveLength(11);
+    expect(fake.hits.filter((h) => /\.csv$|data-access/.test(h))).toEqual([]);
+    // A read's body (here: an applicant's name) is never printed.
+    expect(r.stdout).not.toContain("Maria");
+    secretFree(r);
+  });
+
+  it("a module switched off by its feature flag is reported, not failed", async () => {
+    fake = await fakeDeployment({ features: { "/intake/drafts": "off" } });
+    const r = await run({ SMOKE_URL: `${fake.url}/api` });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain(
+      "· email and file intake: /intake/drafts is switched off (feature flag)",
+    );
+    expect(r.stdout).toContain("smoke: every check passed");
     secretFree(r);
   });
 
@@ -245,6 +292,35 @@ describe("the smoke script fails a broken deployment with exit 1, saying what br
       "✖ /health/ready: HTTP 503 (Not ready: database migrations are pending.)",
     );
     expect(r.stdout).toContain("smoke: 3 check(s) failed");
+    secretFree(r);
+  });
+
+  it("a demo feature whose read fails is named with its route and status only (exit 1), never its body", async () => {
+    fake = await fakeDeployment({
+      features: { "/reports/related-party": 500, "/models": 403 },
+    });
+    const r = await run({ SMOKE_URL: `${fake.url}/api` });
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain(
+      "✖ related-party lending report: /reports/related-party HTTP 500 (as diane)",
+    );
+    expect(r.stdout).toContain("✖ model governance: /models HTTP 403 (as diane)");
+    expect(r.stdout).toContain("smoke: 2 check(s) failed");
+    expect(r.stdout).not.toMatch(/Maria|loan_case|INTERNAL_ERROR/);
+    secretFree(r);
+  });
+
+  it("an account that cannot sign in fails the feature reads made as it, without sending them", async () => {
+    fake = await fakeDeployment({ refuse: ["rina"] });
+    const r = await run({ SMOKE_URL: `${fake.url}/api` });
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain(
+      "✖ origination funnel report: cannot read /reports/funnel (rina did not sign in)",
+    );
+    expect(r.stdout).toContain(
+      "✖ decision mix report: cannot read /reports/decision-mix (rina did not sign in)",
+    );
+    expect(fake.hits).not.toContain("GET /reports/funnel");
     secretFree(r);
   });
 

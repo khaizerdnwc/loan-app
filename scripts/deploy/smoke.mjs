@@ -23,6 +23,8 @@
 //   - /health is ok and /health/ready is ready (or the API is private, with SMOKE_EXPECT_API_PRIVATE);
 //   - every test account signs in, /auth/me names its role, and its role's main read answers;
 //   - every simulated service is in OK mode;
+//   - one read per feature shown in the demo (FEATURE_READS below), as the role that uses it;
+//     a module switched off by its feature flag is reported (·), not failed;
 //   - the audit log's hash chain is intact (GET /audit/verify as Diane, Compliance: a read;
 //     a broken chain prints only the first broken entry's number and the API's reason);
 //   - with --journey only: one application end to end (for a seeded applicant with Maria's
@@ -122,6 +124,35 @@ const ACCOUNTS = [
   { username: "diane", role: "COMPLIANCE", read: "/cases?view=all" },
   { username: "leo", role: "ADMIN", read: "/simulation/services" },
   { username: "celia", role: "ADMIN", read: "/simulation/services" },
+];
+
+/**
+ * One read per feature shown in the demo, as the account that uses it on screen, so a missing
+ * migration or a broken module fails here rather than mid-demo. Every handler below only reads,
+ * checked down to its repository calls: none records an audit entry or changes a row (SM-4
+ * counts every table's rows around a run). Left out because their handlers write:
+ *   - the CSV downloads (/reports/*.csv): each records a REPORT_EXPORTED audit entry;
+ *   - the data access file (/compliance/applicants/:id/data-access): records DATA_ACCESS_EXPORTED.
+ * packages/base/test/seed/smoke-reads-parity.test.ts holds every path here to a GET handler that
+ * the account's role may call.
+ */
+const FEATURE_READS = [
+  { label: "feature flags", as: "leo", path: "/features" },
+  { label: "origination funnel report", as: "rina", path: "/reports/funnel" },
+  { label: "decision mix report", as: "rina", path: "/reports/decision-mix" },
+  { label: "turnaround and SLA report", as: "leo", path: "/reports/turnaround" },
+  { label: "related-party lending report", as: "diane", path: "/reports/related-party" },
+  { label: "segregation of duties check", as: "diane", path: "/reports/segregation" },
+  { label: "stage SLAs", as: "paolo", path: "/sla/cases" },
+  { label: "business calendar", as: "leo", path: "/calendar" },
+  { label: "staff notifications", as: "paolo", path: "/notifications" },
+  { label: "email and file intake", as: "paolo", path: "/intake/drafts" },
+  { label: "model governance", as: "diane", path: "/models" },
+  { label: "automation controls", as: "leo", path: "/automation" },
+  { label: "provider usage and cost", as: "leo", path: "/providers/usage" },
+  { label: "booking exceptions", as: "ella", path: "/operations/exceptions" },
+  { label: "AML escalations", as: "diane", path: "/compliance/escalations" },
+  { label: "audit log search", as: "diane", path: "/audit/events" },
 ];
 
 let failed = 0;
@@ -305,6 +336,22 @@ async function checkSimulators(cookies) {
     );
 }
 
+/** Each demo feature answers its read: status and route only, never a body. */
+async function checkFeatures(cookies) {
+  for (const f of FEATURE_READS) {
+    const cookie = cookies.get(f.as);
+    if (!cookie) {
+      fail(`${f.label}: cannot read ${f.path} (${f.as} did not sign in)`);
+      continue;
+    }
+    const r = await get(f.path, cookie);
+    if (r.status === 200) pass(`${f.label}: ${f.path} answers (as ${f.as})`);
+    else if (r.status === 404 && r.body?.code === "FEATURE_DISABLED")
+      skip(`${f.label}: ${f.path} is switched off (feature flag)`);
+    else fail(`${f.label}: ${f.path} ${statusText(r)} (as ${f.as})`);
+  }
+}
+
 /** One application end to end, as a new synthetic walk-in (opt-in: it writes rows). */
 async function journey(cookies) {
   const paolo = cookies.get("paolo");
@@ -366,6 +413,7 @@ async function main() {
   await checkProbes();
   const cookies = await checkAccounts();
   await checkSimulators(cookies);
+  await checkFeatures(cookies);
   await checkAuditChain(cookies);
   if (JOURNEY) await journey(cookies);
   else skip("journey: not run (add --journey to run one application end to end; it writes rows)");
