@@ -79,7 +79,7 @@ export function DecisionMixView({ report: r }: { report: DecisionMixReport }) {
   }));
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+      <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
         <StatCard label="Decisions" value={formatNumber(r.decisions)} note={periodLine(r.period)} />
         <StatCard
           label="Straight-through rate"
@@ -164,7 +164,7 @@ export function RelatedPartyView({ report: r }: { report: RelatedPartyReport }) 
   const outside = r.approvedOutsideDelegation;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+      <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
         <StatCard
           label="Related-party applications"
           value={formatNumber(r.applications)}
@@ -271,7 +271,7 @@ export function FunnelView({ report: r }: { report: OriginationFunnelReport }) {
   const started = r.stages[0]?.count ?? 0;
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+      <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
         {r.stages.map((s, i) => {
           const previous = STAGE_LABEL[r.stages[i - 1]?.key ?? "STARTED"].toLowerCase();
           return (

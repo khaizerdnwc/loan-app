@@ -101,7 +101,7 @@ function Body() {
         }
       />
       <div className="flex flex-col gap-6">
-        <div className="grid gap-4 sm:grid-cols-2 min-[1100px]:grid-cols-4">
+        <div className="grid gap-4 min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4">
           <Slot resource={latency} title="Decision latency">
             {(l) => (
               <StatCard
