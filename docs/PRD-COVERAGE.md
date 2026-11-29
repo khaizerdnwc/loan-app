@@ -200,7 +200,7 @@ Every SS requirement is a borrower-app feature, so each is not built and **OOR**
 | ID | Title | Status | Evidence | Notes |
 |---|---|---|---|---|
 | AIS-001 | Score, grade, PD, terms, reasons in 2 s p95 | partly built | `scorecards.ts`, `decide.ts`, D-16, D-17, PR-5 | Score, grade, rate, reasons, a 12-month PD per grade (SC-PL-2) and a recommended amount (RS-PL-3, affordability), on every decision record; each record carries its latency and `GET /decisions/latency` reports p50/p95. Missing: a load test that proves the 2 s p95 under volume; the PD table is a demonstration, not a calibrated model. |
-| AIS-002 | Features from bureau, application, core, subject to consent | partly built | `DecisionInputs` snapshot | Bureau, application and relationship months are used. Consent is not checked (see INT-006). |
+| AIS-002 | Features from bureau, application, core, subject to consent | partly built | `DecisionInputs` snapshot, C-1, C-2 | Bureau and application data are used, and from core only the relationship months. Consent is checked: no decision features are gathered and nothing is pulled from the bureau without the applicant's complete consent, on submit and on re-decide (C-1, C-2). Missing: the core data the PRD names (balances, inflows, transaction patterns, repayment history); licensing is outside the simulation. |
 | AIS-003 | Plain-language reasons mapped to borrower-safe declines | built | `reason-codes.ts` | |
 | AIS-004 | Cold-start: bureau score plus expert scorecard | built | `scorecards.ts` (SC-PL-1), D-1..D-9 | An additive expert scorecard that includes the bureau score band. This is the only model mode. |
 | AIS-005 | Tenant-specific models after repayment outcomes | not built (**OOR**) | — | Needs real repayment outcomes. |
