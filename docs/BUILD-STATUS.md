@@ -85,7 +85,7 @@ commit passed the review loop. Blocked items carry the evidence.
 | P20a | PRD backlog #20 (part): rule-set test harness, draft vs live over stored decisions (DEC-004, F8 step 1) | done (lane C, batch 7) | HX-1 (unit), HX-2 (integration), HX-3 (component) · `decisioning/engine/harness.ts` (pure) · `POST /models/harness` (admin, compliance; capped at 300; one `HARNESS_RUN` audit entry, counts only) · harness card on Model governance ("compares, never publishes") · no migration · rule sets as data and maker-checker publish stay #20 |
 | P-F3 | OCR at walk-in capture (PRD F3, DOC-002) | done (lane D, batch 4) | WI-3 (integration: scans, the server's verified/declared decision, both choices, within-tolerance, refusals with nothing stored, forced under-lock reuse, OCR failure modes, roles; OCR conformance for counter scans; component; browser journey `walk-in-scan.spec.ts` written, run at merge) · `DocumentExtraction.readCounterScan` + simulator (synthetic Liza Navarro and Paulo Esguerra documents) · `POST /applicants/scans`, capture takes `idScanId`, `payslipScanId`, `incomeChoice` · `cases/income.ts` (one tolerance and comparison for every OCR income flag) · migration 1764300004002 (`counter_scan`, a new table only) · F3 partly built, DOC-002 built |
 | M10 | Deploy to the dev environment | waiting | no environment named in the materials; access not received |
-| M11 | Design notes, AI evidence, video script drafts | todo | |
+| M11 | Design notes, AI evidence, video script drafts | drafted, waiting on the author: the [CHECK] correction example in docs/ai-evidence/ai-evidence.md, a read-through, and recording the video | |
 
 ## Run history
 

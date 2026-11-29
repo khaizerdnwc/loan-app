@@ -24,7 +24,7 @@ Claude (Claude Code) wrote the code. A coordinating session split the PRD backlo
 parallel lanes, each with its own git worktree, test database and ports [BUILD-STATUS].
 
 Before an agent first edits a file, a hook shows that file's lessons. On every save, ESLint
-runs with 31 house rules. `review:preflight` then runs lint, types, unit tests, and
+runs with 32 house rules. `review:preflight` then runs lint, types, unit tests, and
 integration tests when a test database is set. No reviewer starts until preflight is green.
 
 Six role reviewers (security, data, architecture, qa, ui-ux, devops) read the staged diff but

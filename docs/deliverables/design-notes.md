@@ -2,7 +2,7 @@
 
 Personal loans from application to disbursement, staff-facing. AI'm Ready Product Engineer
 Challenge. Draft for the author to review, 29 Nov 2026, written from branch `build/mvp` at
-`a8499f8`. Short references in brackets point to the file or commit behind each claim.
+`dc7593a`. Short references in brackets point to the file or commit behind each claim.
 
 ## 1. Problem and scope
 
@@ -41,9 +41,9 @@ work then continued through a ranked PRD backlog [PRD-COVERAGE §2].
 | Measure | Count | Source |
 |---|---|---|
 | PRD requirement IDs | 139 | PRD-COVERAGE summary line |
-| Built | 43 | same |
-| Partly built | 41 | same |
-| Not built | 55 | same |
+| Built | 47 | same |
+| Partly built | 39 | same |
+| Not built | 53 | same |
 | Flows partly built | 5 of 8 (F1, F2, F3, F4, F6) | same |
 | Flows not built | 3 (F5 home loan via committee, F7 collections, F8 configuration change) | same |
 
@@ -53,7 +53,8 @@ app out of reach [PRD-COVERAGE F1, F2 rows].
 
 **Deferred, with the backlog number.**
 
-- Credit memo (#17) and disclosure statement (#18).
+- Disclosure templates and a PDF (#18; the statement and its acknowledgement are built,
+  CMP-002). The credit memo (#17) is built.
 - Rule sets as published data with an editor (#20) and product configuration (#21).
 - Credit committee (#22), tenant ID (#24), field encryption and MFA (#25).
 - Secured lending (#29) and collections (#31).
@@ -99,7 +100,7 @@ REVIEW ─recommend─▶ APPROVAL ─approve─▶ OFFER · ─decline─▶ DE
 OFFER ─sign─▶ BOOKING ─submit booking─▶ PENDING_CHECKER
 PENDING_CHECKER | BOOKING_FAILED ─approve booking─▶ DISBURSED | BOOKING_FAILED
 DRAFT | REVIEW | INFO_REQUESTED | APPROVAL | OFFER ─withdraw─▶ WITHDRAWN
-DRAFT | OFFER ─expire (sweep)─▶ EXPIRED
+DRAFT | OFFER ─expire (sweep; draft period DRAFT_EXPIRY_DAYS, default 30)─▶ EXPIRED
 ```
 
 Every state change runs in one transaction that also writes its activity event: who, what,
@@ -135,6 +136,8 @@ reason [ARCHITECTURE "Security boundaries"].
   refuses UPDATE and DELETE.
 - `POST /decisions/:id/reproduce` replays the stored inputs against the stored versions and
   reports `match` or the fields that differ [ACCEPTANCE F1-2].
+- The case page's bureau facts are read from that stored snapshot, never re-pulled
+  [ACCEPTANCE BU-1, BU-2].
 - Rule sets are versioned code: RS-PL-1 still replays beside RS-PL-2 to RS-PL-5
   [docs/ASSUMPTIONS.md].
 - A draft that changed while the providers were answering is refused at submit (409), so a
@@ -173,7 +176,9 @@ reason [ARCHITECTURE "Security boundaries"].
 - Authority comes from an approval matrix held as data. Each approver holds one level, set by
   product, amount, risk grade and exception type: L1 up to ₱100,000 for grades A–B; L2 up to
   ₱1,000,000 for A–C, with overrides; L3 up to ₱3,000,000 for A–D, with policy exceptions and
-  related-party loans [ACCEPTANCE AM-1; migration 1764300001002].
+  related-party loans [ACCEPTANCE AM-1; migration 1764300001002]. The related-party lending
+  report counts those loans by outcome, status and the level the approver held [ACCEPTANCE
+  RP-1..RP-3].
 - An approval beyond the approver's level gets 403 `AUTHORITY_LIMIT_EXCEEDED` with the
   reasons, and the case is flagged escalated to a level that covers it [R-6, AM-1].
 - An override (a counter-offer that changes scored terms, or a recommended decline) needs a
@@ -205,20 +210,20 @@ reason [ARCHITECTURE "Security boundaries"].
 
 ## 4. How acceptance criteria map to tests
 
-`docs/ACCEPTANCE.md` holds 207 criteria, written GIVEN / WHEN / THEN. Each names the test
-that proves it, and all 207 are marked ☑ (counted from the table rows). A typical row names
+`docs/ACCEPTANCE.md` holds 247 criteria, written GIVEN / WHEN / THEN. Each names the test
+that proves it, and all 247 are marked ☑ (counted from the table rows). A typical row names
 up to three layers:
 
-- an API integration test against Postgres (`apps/api/test/*.e2e-spec.ts`, 38 files);
+- an API integration test against Postgres (`apps/api/test/*.e2e-spec.ts`, 50 files);
 - a unit or component test (Jest in `packages/base`, Vitest in `apps/backoffice` and
   `packages/ui`);
-- a Playwright journey (`apps/backoffice/e2e/*.spec.ts`, 22 files).
+- a Playwright journey (`apps/backoffice/e2e/*.spec.ts`, 23 files).
 
 | Area | Criteria | Proof, for example |
 |---|---|---|
 | F1, Maria, auto-approve to disbursement | F1-1..F1-5 | `journeys.e2e-spec.ts`, `e2e/f1.spec.ts` |
 | F2, Joel, referral, counter-offer, approval | F2-1..F2-6, R-6, AM-1 | `journeys.e2e-spec.ts`, `e2e/f2.spec.ts`, `approval-matrix.e2e-spec.ts` |
-| Roles and authority | R-1..R-10 | `access-and-validation.e2e-spec.ts`, `approval-and-session.e2e-spec.ts` |
+| Roles and authority | R-1..R-11 | `access-and-validation.e2e-spec.ts`, `approval-and-session.e2e-spec.ts` |
 | Booking integrity and failure | B-1..B-10 | `booking-and-failures.e2e-spec.ts`, `e2e/failures.spec.ts`, the 315-case schedule grid |
 | Decision rules | D-1..D-22 | `packages/base/test/decisioning/*` |
 | Audit, AML, privacy | AUD-*, CMP-*, DSR-* | `compliance-and-audit.e2e-spec.ts`, `data-access.e2e-spec.ts`, `e2e/compliance.spec.ts` |
@@ -273,8 +278,9 @@ prototype, PRD or "ours".
   stays valid until it expires (8 hours). Role changes and removal apply at once, because the
   guard re-reads the staff row on every request [R-9].
 - **Not deployed (M10).** The mechanics require the provided dev environment, and none of
-  the materials name it. The images, docker-compose rehearsal and `docs/DEPLOY.md` are ready
-  [docs/BUILD-STATUS.md "Blocked / waiting"].
+  the materials name it. The images, docker-compose rehearsal, `docs/DEPLOY.md` with its smoke
+  checks (`scripts/deploy/smoke.mjs`) and the demo-day runbook are ready [docs/BUILD-STATUS.md
+  "Blocked / waiting"; DEPLOY "Demo-day runbook"].
 - **Configuration is code.** Rule sets, scorecards and the approval matrix change only by a
   release; there is no maker-checker editor yet (#20, #21).
 - **No credit committee (#22).** A case that no level of the matrix covers can only be
