@@ -200,6 +200,7 @@ describe("env-example-parity", () => {
 
 describe("shell-no-bare-array-expansion", () => {
   it("flags a bare expansion with its line, and accepts the safe form and comments", () => {
+    // biome-ignore-start lint/suspicious/noTemplateCurlyInString: shell fixtures; ${…} is bash array syntax, not a template.
     const text = [
       "set -euo pipefail",
       'for s in "${STAGES[@]}"; do :; done',
@@ -210,6 +211,7 @@ describe("shell-no-bare-array-expansion", () => {
       'STAGES=("${STAGES[@]/e2e/}")',
       "run ${ARGS[@]}",
     ].join("\n");
+    // biome-ignore-end lint/suspicious/noTemplateCurlyInString: end of the shell fixtures.
     expect(bareExpansions(text)).toEqual([
       { line: 2, name: "STAGES" },
       { line: 6, name: "PIDS" },
@@ -219,9 +221,11 @@ describe("shell-no-bare-array-expansion", () => {
   });
 
   it("scans scripts/ and .claude/hooks/ recursively", async () => {
+    // biome-ignore-start lint/suspicious/noTemplateCurlyInString: shell fixtures; ${…} is bash array syntax, not a template.
     write("scripts/verify/a.sh", 'x "${A[@]}"\n');
     write(".claude/hooks/b.sh", 'y ${B[@]+"${B[@]}"}\n');
     write("scripts/readme.md", '"${C[@]}"\n');
+    // biome-ignore-end lint/suspicious/noTemplateCurlyInString: end of the shell fixtures.
     const findings = (await shellNoBareArrayExpansion.run(ctx())) as {
       file: string;
       line?: number;

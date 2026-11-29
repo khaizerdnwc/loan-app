@@ -49,6 +49,7 @@ function shellFiles(dir: string): string[] {
 const check: HouseCheck = {
   id: "shell-no-bare-array-expansion",
   lesson: "devops-20261127-shell-gate-fails-closed",
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: describes the bash array syntax it forbids, not a template.
   description: 'no bare "${array[@]}" in scripts/ or .claude/hooks/ (bash 3.2 + set -u)',
   devOnly: true,
   run(ctx) {

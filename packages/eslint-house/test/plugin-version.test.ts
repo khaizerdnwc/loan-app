@@ -44,4 +44,15 @@ describe("the house plugin's version follows its sources", () => {
     writeFileSync(join(dir, "rules", "c.js"), "export default {};");
     expect(sourceHash(dir)).not.toBe(added);
   });
+
+  it("ignores files that are not .js (editor droppings, notes)", () => {
+    dir = mkdtempSync(join(tmpdir(), "house-src-"));
+    mkdirSync(join(dir, "rules"));
+    writeFileSync(join(dir, "index.js"), "export default {};");
+    const before = sourceHash(dir);
+    writeFileSync(join(dir, ".DS_Store"), "binary");
+    writeFileSync(join(dir, "rules", "notes.md"), "# notes");
+    writeFileSync(join(dir, "rules", "a.js.swp"), "swap");
+    expect(sourceHash(dir)).toBe(before);
+  });
 });

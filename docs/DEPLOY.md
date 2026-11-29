@@ -94,8 +94,10 @@ SMOKE_URL=https://<backoffice>/api SMOKE_API_URL=http://<api>:3101 \
   SMOKE_CONFIRM=<backoffice host>,<api host:port> node scripts/deploy/smoke.mjs
 
 # With a private API (TRUST_PROXY_HOPS=1): check its public hostname does NOT answer (step 4).
-SMOKE_URL=https://<backoffice>/api SMOKE_API_URL=https://<api public host> SMOKE_EXPECT_API_PRIVATE=1 \
-  SMOKE_CONFIRM=<backoffice host>,<api public host> node scripts/deploy/smoke.mjs
+SMOKE_EXPECT_API_PRIVATE=1 SMOKE_URL=https://<backoffice>/api \
+  SMOKE_API_URL=https://api.example.com \
+  SMOKE_CONFIRM=<backoffice host>,api.example.com node scripts/deploy/smoke.mjs
+# (api.example.com stands for the API's public hostname.)
 
 # Opt-in: one application end to end (submitted, auto-approved, signed, booked, disbursed).
 # It writes rows that cannot be deleted; it uses a seeded look-alike of Maria (Hernan, Teresa,
