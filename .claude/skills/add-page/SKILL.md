@@ -1,6 +1,6 @@
 ---
 name: add-page
-description: Add a backoffice screen the prototype-faithful way — a Next.js route under apps/backoffice/src/app, data from the API through the same-origin proxy, tokens only, clear outcome and state presentation, a confirmation dialog for every consequential action, loading/empty/error states, and a Playwright step when it is part of a journey. Use for any new or changed staff screen.
+description: Add a backoffice screen on the ADR 0024 layout from the shared parts — a Next.js route under apps/backoffice/src/app, data from the API through the same-origin proxy, tokens only, clear outcome and state presentation, a confirmation dialog for every consequential action, loading/empty/error states, and a Playwright step when it is part of a journey. Use for any new or changed staff screen.
 argument-hint: "<route — which role uses it — what it shows or does>"
 disable-model-invocation: true
 ---
@@ -8,8 +8,9 @@ disable-model-invocation: true
 # Add a page
 
 **STOP.** Name the role(s) who use the screen, what they decide on it, and which actions are
-consequential, before writing JSX. The screen follows the prototype's structure and wording;
-its look comes only from the tokens in `packages/ui`.
+consequential, before writing JSX. The screen follows the ADR 0024 layout, built from the
+shared parts in `packages/ui` (see the `ui-ux-conventions` skill); its look comes only from
+the tokens.
 
 ## Rules
 
@@ -21,7 +22,8 @@ its look comes only from the tokens in `packages/ui`.
 3. **The server decides**: hide or disable what the role cannot do, but every action still
    calls the API, which refuses on its own. Show its RFC 9457 `detail` inline, in words.
 4. **Look**: shared components and token classes only (`house/no-raw-colour`); amounts through
-   `formatPeso()` (`house/money-through-formatter`), right-aligned, monospaced.
+   `formatPeso()` (`house/money-through-formatter`) in the body font; a table column of
+   amounts declares `numeric: true` (right-aligned, `tabular-nums`).
 5. **Outcomes and states**: the shared outcome pill (*Auto-approve*, *Refer*, *Auto-decline*)
    and stage pill; reason codes in words; the referral trigger on referred cases; pending
    states name who acts next; *Simulated* on anything from a simulated service.

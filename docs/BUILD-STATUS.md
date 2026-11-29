@@ -87,6 +87,23 @@ commit passed the review loop. Blocked items carry the evidence.
 | M10 | Deploy to the dev environment | waiting | no environment named in the materials; access not received |
 | M11 | Design notes, AI evidence, video script drafts | drafted, waiting on the author: a read-through and recording the video (the author chose the escalation correction for ai-evidence, 29 Nov) | |
 
+## UI refresh loop (feat/ui-refresh)
+
+The backoffice restyled to the ADR 0024 dashboard layout, plus a role-aware Dashboard home.
+Frontend only, no new dependency, behaviour unchanged. Work happens on `feat/ui-refresh`
+(draft PR into `build/mvp`); `build/mvp` stays the submission fallback and a human merges.
+Criteria UX-1..UX-10 in docs/ACCEPTANCE.md.
+
+| # | Batch | Status | Evidence |
+|---|---|---|---|
+| R0 | Direction: ADR 0024, ui-ux-conventions and add-page skills, ui-parity note, UX-1..UX-10 criteria, a ROADMAP line (KPI change chip), this section | doing | docs only |
+| R1 | Tokens and shared parts: light surfaces, softer cards, restyled parts, chart parts with text equivalents; `house/no-raw-colour` covers named SVG colours | todo | UX-1, UX-2; U-3, U-14 updated |
+| R2 | Shell: light sidebar, top bar with greeting, search and bell, breadcrumb beneath, drawer kept | todo | UX-3, UX-4, `e2e/search-and-filters.spec.ts` |
+| R3 | Dashboard home: role-aware KPI and chart cards, Needs attention panel, recent cases, landing page for every role | todo | UX-5..UX-7, UX-10, `e2e/dashboard.spec.ts`; SM-1 wording updated |
+| R4 | Lists: one table toolbar, search and filters in the URL | todo | UX-8 |
+| R5 | Detail and form screens, reports and admin screens, sign-in | todo | UX-9 |
+| R6 | Close-out: browser walk-through of every route per role at desktop and 800px; full verify | todo | UX-9, `pnpm verify` |
+
 ## Run history
 
 - 28 Nov 01:50 — concurrency halved to 2 lanes for memory (user).
