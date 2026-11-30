@@ -172,6 +172,20 @@ export async function choose(select: Locator, value: string): Promise<void> {
   await expect(select).toHaveAttribute("aria-expanded", "false");
 }
 
+/**
+ * Expect the shared Select to hold a value (its `data-value`; a string or a pattern such as
+ * /^APL-W/) and, optionally, to show an option's text on its trigger. It is not a native
+ * <select>: `toHaveValue`, `inputValue` and `option:checked` do not apply to it.
+ */
+export async function expectChosen(
+  select: Locator,
+  value: string | RegExp,
+  label?: string | RegExp,
+): Promise<void> {
+  await expect(select).toHaveAttribute("data-value", value);
+  if (label !== undefined) await expect(select).toContainText(label);
+}
+
 /** Capture an application as Paolo and submit it; returns the case page's path. */
 export async function submitApplication(
   page: Page,

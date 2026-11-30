@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { act, caseHeader, choose, dialog, history, signIn } from "./support";
+import { act, caseHeader, choose, dialog, expectChosen, history, signIn } from "./support";
 
 /**
  * WI-1 and QR-1 in the browser: a walk-in new to the bank is captured by hand and applies; the
@@ -42,7 +42,7 @@ test("WI-1 and QR-1 a walk-in is captured by hand, referred to the team queue, p
   await dialog(page).getByLabel("Monthly obligations (pesos)", { exact: true }).fill("6000");
   await dialog(page).getByRole("button", { name: "Add applicant" }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(page.getByLabel("Applicant", { exact: true })).toHaveValue(/^APL-W/);
+  await expectChosen(page.getByLabel("Applicant", { exact: true }), /^APL-W/);
 
   await applyFor(page, "60000", "12");
   // New to the bank: no bureau file in the simulator, so the case is referred, never declined.
@@ -84,7 +84,5 @@ test("WI-1 an existing customer is pre-filled from simulated core banking", asyn
   await expect(found).toContainText("WB-SAV-0412-6045");
   await dialog(page).getByRole("button", { name: "Add applicant" }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(
-    page.getByLabel("Applicant", { exact: true }).locator("option:checked"),
-  ).toContainText("Celeste Navarro");
+  await expectChosen(page.getByLabel("Applicant", { exact: true }), /^APL-/, "Celeste Navarro");
 });
