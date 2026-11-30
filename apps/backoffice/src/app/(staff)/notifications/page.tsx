@@ -3,8 +3,8 @@
 import { SlaAlertKind, type StaffNotificationList, type StaffNotificationView } from "@loan/core";
 import { Button, Callout, Card, EmptyState, formatDateTime, Pill } from "@loan/ui";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
-import { PageHeader, useShellRefresh } from "@/components/app-shell";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { PageHeader, useShellAlertsVersion, useShellRefresh } from "@/components/app-shell";
 import { LoadState } from "@/components/load-state";
 import { matchesText, NoMatches, TableToolbar, useListUrl } from "@/components/table-toolbar";
 import { api, errorMessage } from "@/lib/api";
@@ -39,6 +39,16 @@ function Notifications() {
   useEffect(() => {
     if (loaded.data) setList(loaded.data);
   }, [loaded.data]);
+
+  // The top bar's alerts panel marked one read (R9): read the list again from the server.
+  const alertsVersion = useShellAlertsVersion();
+  const seenVersion = useRef(alertsVersion);
+  const reloadList = loaded.reload;
+  useEffect(() => {
+    if (seenVersion.current === alertsVersion) return;
+    seenVersion.current = alertsVersion;
+    void reloadList();
+  }, [alertsVersion, reloadList]);
 
   async function markRead(n: StaffNotificationView) {
     setBusy(n.id);

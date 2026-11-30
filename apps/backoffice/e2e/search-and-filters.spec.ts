@@ -157,7 +157,8 @@ test("UX-4/UX-13 the administrator, who cannot read cases, has no All applicatio
   page,
 }) => {
   await signIn(page, "leo");
-  await expect(page.getByRole("link", { name: /^Alerts, \d+ unread$/ })).toBeVisible();
+  // The bell is a disclosure button (R9, UX-15): waiting for its count means the shell loaded.
+  await expect(page.getByRole("button", { name: /^Alerts, \d+ unread$/ })).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link").first()).toBeVisible();
   await expect(nav.getByRole("link", { name: "All applications" })).toHaveCount(0);

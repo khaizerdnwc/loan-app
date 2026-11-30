@@ -40,7 +40,12 @@ interface Indicator {
  *   unchosen button's hover tint is immediate. Under reduced motion nothing animates.
  * - Until the indicator is measured (server render, or a layout without sizes), the chosen
  *   button carries the dark fill itself, so the choice is never unmarked.
- * - The focus ring keeps its 2px offset, so it shows on the track, not on the dark pill.
+ * - Layers (R9, UX-14), bottom to top inside the track (an `isolate` stacking context): an
+ *   unchosen button's hover tint (its `before:` layer, z-0), the dark indicator (`z-[1]`), then
+ *   every label (`relative z-[2]`). The chosen button carries no hover tint at all, so nothing
+ *   ever paints over its dark fill and its label stays white on ink-800.
+ * - The focus ring keeps its 2px offset, so it shows on the track, not on the dark pill. A
+ *   focused button rises to `z-[3]`, so the indicator never covers its ring.
  * - A fieldset (a group named by its legend) of toggle buttons where the chosen one is
  *   `aria-pressed`. Not a tablist: it narrows the list below, it does not switch between
  *   panels, so each button is reached with Tab like any button.
@@ -81,14 +86,14 @@ export function SegmentedFilter<T extends string>({
   return (
     <fieldset
       ref={trackRef}
-      className="relative inline-flex max-w-full min-w-0 gap-1 overflow-x-auto rounded-full border border-line-soft bg-mist-100 p-1.5"
+      className="relative isolate inline-flex max-w-full min-w-0 gap-1 overflow-x-auto rounded-full border border-line-soft bg-mist-100 p-1.5"
     >
       <legend className="sr-only">{label}</legend>
       {placed && (
         <span
           aria-hidden="true"
           data-segment-indicator=""
-          className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-full bg-ink-800 transition-[transform,width] duration-200 ease-out motion-reduce:transition-none"
+          className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 z-[1] rounded-full bg-ink-800 transition-[transform,width] duration-200 ease-out motion-reduce:transition-none"
           style={{ transform: `translateX(${indicator.x}px)`, width: indicator.width }}
         />
       )}
@@ -101,23 +106,27 @@ export function SegmentedFilter<T extends string>({
             aria-pressed={chosen}
             onClick={() => onChange(o.value)}
             className={cn(
-              "relative rounded-full px-4 py-1.5 text-sm whitespace-nowrap transition-colors duration-100 ease-out motion-reduce:transition-none",
+              // No z-index of its own (so its layers join the track's) until it has focus.
+              "relative rounded-full px-4 py-1.5 text-sm whitespace-nowrap transition-colors duration-100 ease-out focus-visible:z-[3] motion-reduce:transition-none",
               chosen
                 ? cn("font-bold text-white delay-100", !placed && "bg-ink-800")
-                : "font-medium text-mist-600 hover:bg-surface hover:text-ink-800",
+                : // The hover tint is a layer under the indicator, never the button's own fill.
+                  "font-medium text-mist-600 before:absolute before:inset-0 before:z-0 before:rounded-full before:transition-colors before:duration-100 before:ease-out hover:text-ink-800 hover:before:bg-surface motion-reduce:before:transition-none",
             )}
           >
-            {o.label}
-            {o.count !== undefined && (
-              <span
-                className={cn(
-                  "ml-2 rounded-full px-1.5 text-xs font-bold tabular-nums",
-                  chosen ? "bg-surface text-ink-900" : "bg-mist-200 text-ink-800",
-                )}
-              >
-                {o.count}
-              </span>
-            )}
+            <span data-segment-label="" className="relative z-[2]">
+              {o.label}
+              {o.count !== undefined && (
+                <span
+                  className={cn(
+                    "ml-2 rounded-full px-1.5 text-xs font-bold tabular-nums",
+                    chosen ? "bg-surface text-ink-900" : "bg-mist-200 text-ink-800",
+                  )}
+                >
+                  {o.count}
+                </span>
+              )}
+            </span>
           </button>
         );
       })}

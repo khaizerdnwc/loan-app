@@ -518,6 +518,42 @@ describe("the segmented stage filter", () => {
         if (b !== chosen) expect(b.className).not.toMatch(/delay-/);
       }
     });
+
+    it("layers the hover tint under the dark indicator and the labels above both (R9)", () => {
+      const { container } = render(<Filter onChange={() => {}} />);
+      const track = screen.getByRole("group", { name: "Filter by stage" });
+      // The track is its own stacking context, so the z-indexes below order only its parts.
+      expect(track.className).toMatch(/(^|\s)isolate(\s|$)/);
+      const pill = indicator(container) as HTMLElement;
+      expect(pill.className).toMatch(/(^|\s)z-\[1\](\s|$)/);
+      // The indicator comes before the buttons in the DOM, under them in reading order.
+      expect(track.querySelector("button")?.compareDocumentPosition(pill)).toBe(
+        Node.DOCUMENT_POSITION_PRECEDING,
+      );
+      const chosen = screen.getByRole("button", { pressed: true });
+      const other = screen.getByRole("button", { pressed: false });
+      for (const b of [chosen, other]) {
+        // The button itself sets no z-index (it would lift its tint over the indicator) until
+        // it has keyboard focus, when it rises above the indicator so its ring is never covered.
+        expect(b.className).not.toMatch(/(^|\s)z-\[/);
+        expect(b.className).toMatch(/focus-visible:z-\[3\]/);
+        // The label (and its count) is one layer above the indicator.
+        const label = b.querySelector("[data-segment-label]") as HTMLElement;
+        expect(label.className).toMatch(/(^|\s)relative(\s|$)/);
+        expect(label.className).toMatch(/(^|\s)z-\[2\](\s|$)/);
+        expect(label).toHaveTextContent(b.textContent ?? "");
+      }
+      // The unchosen option's tint is a pseudo layer at z-0, under the indicator; the button
+      // never takes a hover fill of its own.
+      expect(other.className).toMatch(/hover:before:bg-surface/);
+      expect(other.className).toMatch(/before:z-0/);
+      expect(other.className).toMatch(/motion-reduce:before:transition-none/);
+      expect(other.className).not.toMatch(/(^|\s)hover:bg-/);
+      // The chosen option carries no hover background class at all: nothing paints over its fill.
+      expect(chosen.className).not.toMatch(/hover:(before:)?bg-/);
+      expect(chosen.className).not.toMatch(/before:/);
+      expect(chosen.className).toMatch(/text-white/);
+    });
   });
 });
 

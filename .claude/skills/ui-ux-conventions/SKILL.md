@@ -40,8 +40,20 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   button "Find a screen or case" ("Find a screen" for Admin) opens it with a "Close search"
   button, and Escape or Close search returns focus to the icon button; option captions are
   mist-600, the active option a 2px inset gold-700 ring), a 44px bell
-  linking to Notifications and named with the count ("Alerts, 2 unread", never plain
-  "Notifications", the nav link's name) and the user menu: a `<button>` with a circular
+  (`components/alerts-panel.tsx`, R9, UX-15) named with the count ("Alerts, 2 unread",
+  "Alerts" until known, never holding "Notifications", the nav link's name): a disclosure
+  `<button>` like the user menu (`aria-expanded`, `aria-controls`, no `aria-haspopup`;
+  Escape or a click outside returns focus to it) whose "Latest alerts" panel lists the
+  newest 8 from the shell's `GET /notifications` (re-read on open; unread is a dot, bold
+  text and an sr-only "Unread:"; the audience "For your role" / "For you" and "Read by
+  <name>" as on the page; an unread role alert says "Opening marks it read for everyone in
+  your role" inside its button), marks one read through `POST /notifications/:id/read`
+  when chosen (rows `aria-disabled` while busy, never `disabled`, so focus stays) and opens
+  its case with focus back on the bell (only closing when already on that page), a failed
+  read offering "Try again", then re-reads through the shell (`useShellAlertsVersion`
+  makes an open Notifications page follow); its footer "View all notifications" is a
+  button, not a link (Playwright matches link names by substring); under 860px the panel
+  is fixed `inset-x-4` below the top bar. Journeys wait for the bell as a button, and the user menu: a `<button>` with a circular
   32px `Avatar` inset 5px on the left, top and bottom (a 44px chip), name and role, named "<name>, <role>" at
   every width (only the avatar shows under 860px), `aria-expanded` and `aria-controls` (no
   `aria-haspopup`: it announces a menu), whose disclosure panel (not `role="menu"`) lists only
@@ -82,7 +94,7 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `Callout` (`tone`, `lead`, `alert`) | Outcome banners, referral reasons, waiting states and errors: a bordered tinted box with a bold lead-in; `alert` for a failure the user just caused. Tones follow the Pill's: `ok` approved, `warn` referred or waiting, `bad` declined or failed, `info` automation and system notes, `neutral` closed (withdrawn, expired) and plain notes |
 | `KeyValues` | A record's facts: label over value in auto-fill columns; `mono` only for identifiers. Also the figures on a card (latency, reconciliation summary, decision estimates) — never a hand-made two-column `<dl>` |
 | `StatCard` (`icon`) | Queue and report figures (KPI cards): an optional icon tile, label, figure, note; one a row on a phone, two, then three from 1100px and four from 1440px where a row holds peso amounts (`min-[521px]:grid-cols-2 min-[1100px]:grid-cols-3 min-[1440px]:grid-cols-4`). A figure longer than `STAT_LONG_VALUE` (9 characters: a peso amount, words) is set at `text-lg` so it never spills out of the card. No change chip (no prior-period figure from the API) |
-| `SegmentedFilter` (`label`, `options` with `count`) | Narrowing a list or report (stage, scope, period): toggle buttons with counts where the list knows them; the dark pill is one indicator that slides to the chosen option (200ms, the label turning white in its second half; none under reduced motion; UX-14). Keep the choice in the URL (`?scope=`, `?view=`, `?days=`) so Back and a shared link restore it; a page reading `useSearchParams` wraps its body in `<Suspense>` |
+| `SegmentedFilter` (`label`, `options` with `count`) | Narrowing a list or report (stage, scope, period): toggle buttons with counts where the list knows them; the dark pill is one indicator that slides to the chosen option (200ms, the label turning white in its second half; none under reduced motion; UX-14). Layers (R9): the track is `isolate`; an unchosen option's hover tint is a `before:` layer at z-0, the indicator `z-[1]`, labels `relative z-[2]`, a focused button `focus-visible:z-[3]`; the chosen option has no hover class, so nothing paints over its dark fill. Keep the choice in the URL (`?scope=`, `?view=`, `?days=`) so Back and a shared link restore it; a page reading `useSearchParams` wraps its body in `<Suspense>` |
 | `BarList` (`bars`, `max`, `label`, tones `ink` / `gold` / `ok` / `bad`) | Report breakdowns (the prototype's `.hbar`): label, bar, figure; figures in the body font, labels wrap |
 | `DonutChart`, `MiniBars` (`label`, `data`, tones `ink` / `gold` / `ok` / `bad` / `info` / `mist`) | Dashboard and report charts in inline SVG: the SVG is `aria-hidden`, the visible legend is the text equivalent (every figure through the formatters). `value` is a count and the donut's share is of the counts: pass `display` for a rate; amounts only with a share from the API (`share`) or `showShare={false}`, never a browser-derived share beside a peso figure. Empty, all-zero, negative or NaN and single-slice data handled; labels need not be unique. The donut legend keeps 12rem beside the ring or wraps below it, and labels wrap at word boundaries only (no `break-words`/`break-all` on a label). Colour by token class only (`house/no-raw-colour` also catches named colours on `fill`/`stroke`) |
 | `StageBar`, `ScoreBand`, `GradeTile`, `Avatar`, `Icon`, `SimulatedLabel` | As named |
