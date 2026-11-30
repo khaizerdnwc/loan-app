@@ -1,7 +1,7 @@
 # Agent workflow — from change to merge
 
 How a change moves through the Claude Code tooling and the deterministic gates, and how a
-mistake becomes a permanent rule. Carried over from the owner's nxlvl repository and adapted
+mistake becomes a permanent rule. Carried over from the owner's earlier project and adapted
 to this monorepo. The reasons are in ADRs 0015–0018 and 0021 (`docs/DECISIONS/`).
 
 **Hexagons are deterministic** (same result every time, whatever Claude remembers).

@@ -188,8 +188,8 @@ Criteria UX-1..UX-14 (and UX-8a) in docs/ACCEPTANCE.md.
 - `pnpm.overrides` pins glob ≥14.0.2 and minimatch ≥11.0.1 (two moderate advisories reached
   through Jest's tooling). They force major versions on transitive consumers; all tests pass
   with them. Drop them once Jest's dependencies move past the vulnerable ranges.
-- A case referred while the bureau was down has no grade and cannot be approved; re-running
-  the decision is not built (ASSUMPTIONS "Ungraded referrals").
+- A case referred while the bureau was down has no grade and cannot be approved until the
+  loan officer re-decides it once the bureau answers (P1, B-10).
 - Forked build agents cannot spawn reviewer agents, so work they build is reviewed from the
   main session before it is committed (the backoffice branch).
 - Deferred from the M3–M7 reviews (recorded in ADR 0020/0022 and the design notes): a

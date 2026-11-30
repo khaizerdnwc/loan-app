@@ -73,14 +73,7 @@ const PACKAGE_EXCEPTIONS: Record<string, string> = {
 /** Whole-scope exceptions, for vendors that ship one licence across many
  *  packages (including per-platform binaries that only install on some OSes,
  *  so naming them one by one passes locally and fails in CI). */
-const SCOPE_EXCEPTIONS: Record<string, string> = {
-  // Remotion (video-production/remotion only — renders promo videos, never part of the
-  // shipped app). Remotion License: free for individuals and for-profit orgs of
-  // up to 3 people; NXLVL qualifies (decided 2026-10-09). Re-check if that
-  // changes — beyond it a paid Company License is required.
-  "@remotion/": "Remotion License — promo video tooling, free tier",
-  remotion: "Remotion License — promo video tooling, free tier",
-};
+const SCOPE_EXCEPTIONS: Record<string, string> = {};
 
 function isExcepted(name: string): boolean {
   if (PACKAGE_EXCEPTIONS[name]) return true;

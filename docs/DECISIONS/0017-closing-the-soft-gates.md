@@ -1,7 +1,7 @@
 # ADR 0017 — Closing the soft gates
 
 ## Status
-Accepted (27 Nov 2026). Carried over from nxlvl.
+Accepted (27 Nov 2026). Carried over from the owner's earlier project.
 
 ## Context
 A review that is only an instruction runs when someone remembers it. A bug fix whose test

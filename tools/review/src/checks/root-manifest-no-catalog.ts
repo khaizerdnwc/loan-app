@@ -2,7 +2,7 @@
  * The root package.json must not use `catalog:` specifiers.
  *
  * Dependabot resolves the root manifest without the workspace catalog, so a `catalog:`
- * there fails `--frozen-lockfile` on every Dependabot PR. Carried over from nxlvl, where
+ * there fails `--frozen-lockfile` on every Dependabot PR. Carried over from an earlier project, where
  * it was learned the hard way. Packages may use the catalog.
  */
 import { existsSync, readFileSync } from "node:fs";

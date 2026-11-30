@@ -18,7 +18,7 @@ export function repoRelative(filename) {
 
 /**
  * `filename` relative to the workspace package that owns it — `src/x/y.ts` for
- * `apps/backoffice/src/x/y.ts` or `packages/ui/src/x/y.ts`. Rules ported from nxlvl gate on
+ * `apps/backoffice/src/x/y.ts` or `packages/ui/src/x/y.ts`. The ported rules gate on
  * a leading `src/`; this keeps that gate meaningful in every package. Returned with the
  * platform separator, as those rules expect.
  */

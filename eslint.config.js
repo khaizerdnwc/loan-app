@@ -96,8 +96,7 @@ export default tseslint.config(
   },
   {
     // Tooling and gate scripts legitimately spawn processes and read files by path, and
-    // their regexes run over repo files, never over user input (nxlvl never linted these
-    // folders with the security plugin at all).
+    // their regexes run over repo files, never over user input.
     files: ["tools/**", "scripts/**", "packages/eslint-house/**", "**/*.config.{ts,js,mjs}"],
     rules: {
       "security/detect-child-process": "off",

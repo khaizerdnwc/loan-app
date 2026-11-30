@@ -4,7 +4,7 @@
  * The deps stage copies manifests one by one (so the install layer caches), and
  * `pnpm install --frozen-lockfile` refuses a lockfile whose importers it can't see. A new
  * workspace package therefore breaks the image build while the other CI jobs stay green.
- * Carried over from nxlvl. Checks every Dockerfile in the repo that runs a frozen install.
+ * Carried over from an earlier project. Checks every Dockerfile in the repo that runs a frozen install.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

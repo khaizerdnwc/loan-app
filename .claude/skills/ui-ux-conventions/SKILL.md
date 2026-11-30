@@ -163,7 +163,7 @@ some role's navigation (or the list it sits under) to pass.
 - Forms are built only from `Field` with `Input`, `Select` or `Textarea`, laid out with
   `FormGrid` (side by side) or `FormStack` (stacked); never a native control with its own
   classes. Controls and buttons render at the same height.
-- `eslint-plugin-jsx-a11y` (recommended) runs on every .tsx; plus the ported nxlvl rules
+- `eslint-plugin-jsx-a11y` (recommended) runs on every .tsx; plus the ported rules
   `no-title-on-disabled-control`, `require-label-in-name`, `no-ring-color-without-width`,
   `text-size-before-leading`. Visible focus, labels on every input, keyboard-reachable dialogs.
 - A field error the API can return is shown even when its input is not rendered in the

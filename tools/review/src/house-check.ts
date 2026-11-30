@@ -1,8 +1,7 @@
 #!/usr/bin/env tsx
 /**
  * pnpm house:check — every deterministic cross-file check, plus the lessons ledgers
- * (ADR 0016). Replaces nxlvl's features:check: this repo has no feature manifests, so what
- * remains is the check registry (tools/review/src/checks/) and checkLedgers().
+ * (ADR 0016): the check registry (tools/review/src/checks/) and checkLedgers().
  *
  * Runs in review:preflight, in the `static` stage of `pnpm verify` (pre-push and the pull
  * request), and on its own. Exit 1 on any finding.

@@ -79,14 +79,14 @@ Path helpers in [`src/_app-path.js`](../../../packages/eslint-house/src/_app-pat
 `repoRelative(filename)`, `isServerCode(rel)` (apps/api/src, packages/{base,core,contracts}/src),
 `isWebCode(rel)` (apps/backoffice/src, packages/ui/src), `isProductCode(rel)` (any app or
 package src), `isTestFile(rel)`, and `appRelative(filename)` (package-relative `src/…`, used by
-the rules ported from nxlvl).
+the ported rules).
 
 Rules of thumb that keep these rules from becoming noise:
 
 - **Gate on the path before anything else.** A rule that inspects every file is a
   rule that will eventually fire somewhere silly.
 - **Anchor every path test.** Use `repoRelative(filename)` and the scope helpers from
-  `../_app-path.js`, with `startsWith` or an anchored regex for directories. In nxlvl,
+  `../_app-path.js`, with `startsWith` or an anchored regex for directories. In an earlier project,
   `filename.includes("scripts/")` exempted any folder merely named `scripts` and was copied
   into nine rules before anyone noticed. `process.cwd()` is no better: it moves with whoever
   runs ESLint.
