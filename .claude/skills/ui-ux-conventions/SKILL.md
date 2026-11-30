@@ -25,8 +25,8 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   keeps the focus ring's 2px offset, so the gold-700 ring shows on the light surface around it.
 - **A new screen follows the ADR 0024 layout, built from the shared parts** below. Where we
   differ on purpose, docs/ASSUMPTIONS.md says why.
-- Shell (ADR 0024, built in R2 and changed in R7 and R8b on `feat/ui-refresh`; `build/mvp`
-  still has the prototype's dark sidebar): a light sidebar (`w-sidebar`, a token) with the
+- Shell (ADR 0024, built in R2 and changed in R7, R8b and R9; merged into `main` on 1 Dec):
+  a light sidebar (`w-sidebar`, a token) with the
   brand, navigation grouped under headings, the active item as a dark pill with
   `aria-current="page"` and count badges (shown only above zero), and no foot; a sticky top
   bar (the banner `<header>`, which never holds an h1: the journeys find a page's own header
