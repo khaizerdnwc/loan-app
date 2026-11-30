@@ -1,0 +1,369 @@
+/* Shared look for the two submission PDFs. Colours are the backoffice tokens
+   (apps/backoffice/src/app/globals.css); one slide = one 16:9 PDF page (13.333in x 7.5in). */
+:root {
+  --ink-900: #1e1e29;
+  --ink-800: #2d2d3d;
+  --ink-600: #4a4a5f;
+  --mist-600: #52526a;
+  --mist-500: #6e6e86;
+  --mist-300: #c4c4d2;
+  --mist-200: #dedee8;
+  --mist-100: #ececf2;
+  --canvas: #f5f5f9;
+  --surface: #ffffff;
+  --gold-700: #94581a;
+  --gold-600: #be7320;
+  --gold-100: #f8e8cd;
+  --gold-050: #fbf3e3;
+  --ok-700: #276d4f;
+  --ok-100: #d6eee2;
+  --ok-050: #eaf6f0;
+  --bad-700: #b23138;
+  --bad-100: #f8d8da;
+  --bad-050: #fcecee;
+  --info-700: #435289;
+  --info-100: #dee3f3;
+  --info-050: #eef1f9;
+  --line: rgba(45, 45, 61, 0.12);
+  --line-strong: rgba(45, 45, 61, 0.22);
+  --sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@page {
+  size: 13.333in 7.5in;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--canvas);
+  color: var(--ink-800);
+  font-family: var(--sans);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.slide {
+  width: 1280px;
+  height: 720px;
+  padding: 40px 56px 34px;
+  background: var(--surface);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  page-break-after: always;
+  break-after: page;
+}
+
+.slide:last-child {
+  page-break-after: auto;
+  break-after: auto;
+}
+
+/* Screen preview only: gap between slides. */
+@media screen {
+  body {
+    padding: 24px;
+  }
+  .slide {
+    margin: 0 auto 24px;
+    box-shadow: 0 2px 12px rgba(30, 30, 41, 0.12);
+  }
+}
+
+/* ---------- Level 1: section label ---------- */
+.label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mist-500);
+}
+.label .part {
+  color: var(--gold-700);
+}
+.label .dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mist-300);
+}
+
+/* ---------- Level 2: headline + takeaway ---------- */
+h1 {
+  margin: 10px 0 6px;
+  font-size: 34px;
+  line-height: 1.15;
+  font-weight: 800;
+  color: var(--ink-900);
+  letter-spacing: -0.01em;
+}
+.takeaway {
+  margin: 0 0 18px;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--ink-600);
+  max-width: 1080px;
+}
+
+/* ---------- Level 3: the visual ---------- */
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cols {
+  display: grid;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+}
+.cols-2 {
+  grid-template-columns: 1fr 1fr;
+}
+.cols-3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: var(--surface);
+}
+.card.tint {
+  background: var(--canvas);
+  border-color: transparent;
+}
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+.card p,
+.card li {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-800);
+}
+.card p {
+  margin: 0 0 6px;
+}
+.card ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.card li {
+  margin-bottom: 3px;
+}
+.kicker {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mist-500);
+  margin: 0 0 4px;
+}
+.muted {
+  color: var(--mist-600);
+}
+.small {
+  font-size: 12px;
+}
+
+/* Glossary chip: a term defined where it first appears. */
+.term {
+  font-weight: 700;
+  color: var(--ink-900);
+  border-bottom: 1.5px dotted var(--gold-600);
+}
+.def {
+  color: var(--mist-600);
+  font-style: normal;
+}
+
+/* Pills */
+.pill {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.pill.ok {
+  background: var(--ok-100);
+  color: var(--ok-700);
+}
+.pill.warn {
+  background: var(--gold-100);
+  color: var(--gold-700);
+}
+.pill.bad {
+  background: var(--bad-100);
+  color: var(--bad-700);
+}
+.pill.info {
+  background: var(--info-100);
+  color: var(--info-700);
+}
+.pill.grey {
+  background: var(--mist-100);
+  color: var(--mist-600);
+}
+
+/* Big figures */
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat .n {
+  font-size: 36px;
+  font-weight: 800;
+  color: var(--ink-900);
+  line-height: 1.05;
+}
+.stat .l {
+  font-size: 13px;
+  color: var(--mist-600);
+  line-height: 1.35;
+}
+
+/* ---------- Level 4: technical detail ---------- */
+.how {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.how .tag {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--info-700);
+  background: var(--info-050);
+  border-radius: 6px;
+  padding: 4px 8px;
+  margin-top: 1px;
+}
+.how p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--mist-600);
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: var(--ink-600);
+}
+
+/* Footer */
+.foot {
+  position: absolute;
+  left: 56px;
+  right: 56px;
+  bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--mist-500);
+}
+
+/* Diagrams */
+svg {
+  display: block;
+  font-family: var(--sans);
+}
+svg text {
+  fill: var(--ink-800);
+}
+
+/* Title slide */
+.title-slide {
+  background: var(--ink-900);
+  color: #fff;
+  padding: 64px 72px;
+  justify-content: space-between;
+}
+.title-slide .eyebrow {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f2d6a8;
+}
+.title-slide h1 {
+  color: #fff;
+  font-size: 52px;
+  margin: 14px 0 12px;
+  max-width: 980px;
+}
+.title-slide .sub {
+  font-size: 20px;
+  line-height: 1.45;
+  color: #c4c4d2;
+  max-width: 900px;
+}
+.title-slide .meta {
+  display: flex;
+  gap: 48px;
+  font-size: 13.5px;
+  color: #c4c4d2;
+}
+.title-slide .meta b {
+  display: block;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  font-weight: 800;
+}
+.title-slide .toc {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  max-width: 980px;
+}
+.title-slide .toc div {
+  border-top: 2px solid #be7320;
+  padding-top: 10px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: #dedee8;
+}
+.title-slide .toc b {
+  color: #fff;
+  display: block;
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.accent-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  background: var(--gold-600);
+}
