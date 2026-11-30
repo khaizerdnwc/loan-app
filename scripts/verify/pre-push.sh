@@ -33,7 +33,24 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # Fail closed: no refs on stdin, or no usable base, checks every package.
-if [ -n "$base" ]; then
-  exec bash "$ROOT/scripts/verify/verify.sh" --only static,unit --affected "$base"
+args=(--only "static,unit")
+if [ -n "$base" ]; then args+=(--affected "$base"); fi
+
+# Every run is kept in verify-logs/ (git-ignored; the last 5), so a failure can always be read
+# back; the exit code is verify.sh's own, never tee's.
+LOG_DIR="$ROOT/verify-logs"
+mkdir -p "$LOG_DIR"
+log="$LOG_DIR/pre-push-$(date +%Y%m%d-%H%M%S)-$$.log"
+set +e
+VERIFY_STRICT_NODE=1 bash "$ROOT/scripts/verify/verify.sh" ${args[@]+"${args[@]}"} 2>&1 | tee "$log"
+code=${PIPESTATUS[0]}
+set -e
+# Oldest first (the names sort by time); keep the newest five.
+logs=("$LOG_DIR"/pre-push-*.log)
+if [ "${#logs[@]}" -gt 5 ]; then
+  for old in ${logs[@]+"${logs[@]:0:${#logs[@]}-5}"}; do rm -f "$old"; done
 fi
-exec bash "$ROOT/scripts/verify/verify.sh" --only static,unit
+if [ "$code" -ne 0 ]; then
+  echo "pre-push: verify failed (exit $code); the full log is $log" >&2
+fi
+exit "$code"

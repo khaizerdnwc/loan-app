@@ -5,6 +5,7 @@ node_modules/
 # builds
 dist/
 .next/
+next-env.d.ts
 out/
 *.tsbuildinfo
 .turbo/
@@ -28,6 +29,10 @@ verify-logs/
 .claude/worktrees/
 .claude/settings.local.json
 .claude/.open-terminal-armed
+
+# database backups (a dump is the whole database: never commit one)
+backups/
+*.dump
 
 # os / editors
 .DS_Store

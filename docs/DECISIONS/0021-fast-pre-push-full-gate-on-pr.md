@@ -4,7 +4,7 @@
 Accepted (27 Nov 2026). Amends ADR 0018, which ran the whole gate on every push.
 
 ## Context
-In nxlvl the full gate on pre-push took 20–25 minutes. This build runs as a continuous
+In the earlier project the full gate on pre-push took 20–25 minutes. This build runs as a continuous
 loop with a push after every milestone; a 20-minute pause per push would cost hours over
 the weekend and tempt `--no-verify`.
 

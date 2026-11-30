@@ -1,7 +1,7 @@
 # Agent workflow — from change to merge
 
 How a change moves through the Claude Code tooling and the deterministic gates, and how a
-mistake becomes a permanent rule. Carried over from the owner's nxlvl repository and adapted
+mistake becomes a permanent rule. Carried over from the owner's earlier project and adapted
 to this monorepo. The reasons are in ADRs 0015–0018 and 0021 (`docs/DECISIONS/`).
 
 **Hexagons are deterministic** (same result every time, whatever Claude remembers).
@@ -63,7 +63,8 @@ flowchart TD
 | Lint on save | every Edit/Write by Claude | root ESLint on the file |
 | `review:preflight` | before reviewers | see Chart 1 |
 | Commit lock | every commit (Claude hook + lefthook) | staged diff = stamped diff |
-| Pre-push | every push | `verify.sh --only static,unit --affected <base>` |
+| Pre-push | every push | `verify.sh --only static,unit --affected <base>` on the `.nvmrc` Node major (another fails it); the log is kept in `verify-logs/` (last 5) |
+| Integrator, after a merge | before pushing a merge that touches `apps/api` or `packages/base` | `pnpm verify --only db,integration` as well: pre-push never runs it, so without it an API test meets other files' data only on the pull request |
 | Pull request | every push to the PR | `verify.sh` stages as parallel jobs |
 | Nightly | 07:00 UTC | `verify.sh --only security` |
 | On demand | before submission, or when Actions is down | `pnpm verify` (everything) |
@@ -72,8 +73,7 @@ flowchart TD
 
 - `SKIP_REVIEW=1`, `Repro: not testable` and `SKIP_E2E=1` are visible opt-outs.
 - A reviewer must answer every lesson but can answer one wrongly.
-- Required status checks are not available on this private repo's plan; merging only on
-  green is a convention.
+- `main` has no required status checks; merging only on green is a convention.
 - The bootstrap commit of the tooling itself was made with `SKIP_REVIEW=1`, because the
   reviewers it installs did not exist yet. Every later product commit goes through the lock.
 

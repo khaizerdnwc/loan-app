@@ -7,7 +7,7 @@ import requireLabelInName from "../src/rules/require-label-in-name.js";
 import textSizeBeforeLeading from "../src/rules/text-size-before-leading.js";
 
 // ESLint's RuleTester drives the host test runner. Vitest runs with globals: false, so
-// wire the hooks explicitly. Ported from nxlvl with their original cases; filenames are
+// wire the hooks explicitly. Ported with their original cases; filenames are
 // package-relative ("src/..."), which the _app-path shim maps for every package.
 /** The rules are plain JS; their inferred literal types are narrower than ESLint's. */
 const asRule = (rule: unknown) => rule as Rule.RuleModule;

@@ -1,6 +1,11 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["tools/jest/**", "tsconfig.base.json"],
+  "globalDependencies": [
+    "tools/jest/**",
+    "tsconfig.base.json",
+    "eslint.config.js",
+    "packages/eslint-house/src/**"
+  ],
   "globalEnv": ["NODE_ENV", "CI"],
   "tasks": {
     "build": {
@@ -17,7 +22,8 @@
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": ["coverage/**"]
+      "outputs": ["coverage/**"],
+      "passThroughEnv": ["JEST_MAX_WORKERS"]
     },
     "dev": {
       "dependsOn": ["^build"],

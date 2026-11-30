@@ -8,6 +8,17 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..", "..");
 
+/**
+ * Workers per Jest run: JEST_MAX_WORKERS (a count, or a share such as "50%"), else 2. Every
+ * package's Jest runs at once under turbo, and Jest's own default (CPUs − 1 each) piled up
+ * memory; a CLI --maxWorkers or --runInBand still wins.
+ */
+function maxWorkers() {
+  const v = process.env.JEST_MAX_WORKERS;
+  if (!v) return 2;
+  return /^\d+$/.test(v) ? Number(v) : v;
+}
+
 /** @param {{ rootDir: string, testMatch?: string[], extra?: object }} opts */
 function jestConfig({ rootDir, testMatch = ["<rootDir>/test/**/*.test.ts"], extra = {} }) {
   return {
@@ -32,6 +43,10 @@ function jestConfig({ rootDir, testMatch = ["<rootDir>/test/**/*.test.ts"], extr
     },
     moduleFileExtensions: ["ts", "js", "json"],
     clearMocks: true,
+    maxWorkers: maxWorkers(),
+    // A worker past this much memory is replaced between test files: smaller heaps, fewer
+    // full garbage collections (where Node 24's V8 crashed a worker with SIGSEGV).
+    workerIdleMemoryLimit: "512MB",
     ...extra,
   };
 }

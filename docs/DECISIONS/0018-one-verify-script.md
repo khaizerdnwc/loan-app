@@ -1,7 +1,7 @@
 # ADR 0018 — One verify script
 
 ## Status
-Accepted (27 Nov 2026). Carried over from nxlvl. Amended by ADR 0021 (where each stage runs).
+Accepted (27 Nov 2026). Carried over from the owner's earlier project. Amended by ADR 0021 (where each stage runs).
 
 ## Context
 When the pre-push hook and CI run different commands, a push that passes locally fails on

@@ -3,7 +3,7 @@
  *
  * Postgres returns rows in no particular order without ORDER BY. `take: 20` then picks a
  * different 20 between calls, so a work queue reshuffles on refresh and "the latest
- * decision" may not be the latest. Ported in spirit from nxlvl's require-orderby-with-limit
+ * decision" may not be the latest. Ported in spirit from an earlier project's require-orderby-with-limit
  * (Drizzle), rewritten for TypeORM.
  *
  * Flags, in server code:

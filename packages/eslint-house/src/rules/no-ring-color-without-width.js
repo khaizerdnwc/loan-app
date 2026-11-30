@@ -111,7 +111,7 @@ export default {
         const opening = node.parent;
         const tag = opening?.name;
         // Intrinsic elements only: `input`, `div` — not `Textarea`, not `motion.div`.
-        if (!tag || tag.type !== "JSXIdentifier" || !/^[a-z]/.test(tag.name)) return;
+        if (tag?.type !== "JSXIdentifier" || !/^[a-z]/.test(tag.name)) return;
 
         const strings = [];
         collectStrings(node.value, strings);
