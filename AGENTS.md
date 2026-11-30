@@ -90,7 +90,8 @@ pnpm verify [--only security,static,unit,db,integration,build,e2e]
 
 Conventional Commits (`feat(booking): …`, `fix(decisioning): …`, `test: …`, `docs: …`).
 A `fix:` carries `Repro-Test: <file>` or `Repro: not testable — <reason>`. Work happens on
-`build/mvp`; a human merges the pull request. Agents never merge.
+`build/mvp`; a human decides every merge. An agent merges a pull request only on the
+author's explicit instruction, never on its own.
 
 ## 7. Output requirements
 

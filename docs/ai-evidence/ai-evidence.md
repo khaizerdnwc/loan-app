@@ -61,8 +61,8 @@ the stamp check is now run on its own with its exit status checked [run history,
 
 - The author set direction and pace, for example halving the lanes to two when the machine
   ran out of memory, then restoring full parallel with heavy jobs serialised [run history].
-- Agents never merge the pull request into `main`. The coordinating session merges lane
-  branches into `build/mvp`.
+- Only the author decides a merge into `main`. The final merges ran on their explicit
+  instruction. The coordinating session merges lane branches into `build/mvp`.
 - `docs/ASSUMPTIONS.md` marks every answer the materials left open as "ours". Two calls are
   left to the bank: withholding AML records from the access file awaits the DPO and legal
   team, and data retention is only a proposal (ADR 0023).
