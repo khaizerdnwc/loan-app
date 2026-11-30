@@ -51,8 +51,9 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
      no MVP line.
    - The top bar reads, left to right: the drawer's "Menu" button (under 860px), the
      **breadcrumb** (R8b moved it up from the top of the page; under 860px it hides and the
-     case header carries the reference, U-6), a spacer, the **global search** (R8b), a bell
-     with the unread count linking to Notifications and a **user menu**: a button showing a
+     case header carries the reference, U-6), a spacer, the **global search** (R8b), a
+     **bell** with the unread count that opens a quick **alerts panel** (R9, UX-15; until R9
+     it linked to Notifications) and a **user menu**: a button showing a
      circular avatar (inset evenly), the name and the role (named "<name>, <role>" at every
      width; only the avatar shows under 860px) whose disclosure panel lists only actions,
      "Sign out" for now (the sample's "Log Out"; R8b took the avatar and name out of the
@@ -67,8 +68,19 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
      user's later request and differs from R2's (grouped screens and cases, keyboard, no
      `searchbox`). It is never named plain "Search" (the audit log's button). The drawer
      under 860px is kept, and the search collapses to an icon button there.
+   - The bell's alerts panel (R9, UX-15, at the user's request) is a disclosure like the user
+     menu (`aria-expanded`, `aria-controls`, no `aria-haspopup`; Escape or a click outside
+     closes it with focus back on the bell). It lists the newest alerts (up to 8) from the
+     shell's own `GET /notifications`, read again on each open, unread ones marked by a dot,
+     bold text and a screen-reader word; choosing one marks it read through the existing
+     `POST /notifications/:id/read` and opens its case, and the shell then re-reads the
+     alerts (the bell, the sidebar badge and an open Notifications page). "View all
+     notifications" goes to Notifications. Frontend only: no endpoint was added. Under 860px
+     the panel spans the viewport below the top bar.
    - Segmented filters slide their dark pill to the chosen option (R8b, UX-14), with no
-     motion under `prefers-reduced-motion`.
+     motion under `prefers-reduced-motion`. The dark pill always covers the hover tint (R9):
+     an unchosen option's tint is a layer beneath the pill, the labels sit above both, and
+     the chosen option has no hover tint.
    - Fields (Input, Select, Textarea) show focus as one solid gold-700 border (R7); buttons
      and other controls keep the offset ring. The Select's closed trigger is the Input's box.
      R7 styled the browser's customizable select as a panel where supported (Chromium only;
@@ -103,7 +115,8 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
   page. R7 moved "Sign out" into the user menu, so the journeys now wait for the user menu
   button (named after the persona) and open it before signing out. R8b adds the top bar's
   global search (UX-13) beside it; the journeys reading the breadcrumb's `aria-current`
-  find it in the top bar unchanged.
+  find it in the top bar unchanged. R9 makes the bell a button, so a journey waiting for it
+  looks for a button named "Alerts, N unread", never a link.
 - The landing page becomes the dashboard for every role, which changes `landingFor`,
   `test/navigation.test.ts` and `docs/TEST-ACCOUNTS.md` in the batch that builds it.
 - The `ui-ux-conventions` skill describes the new shell as the target of this ADR; a new

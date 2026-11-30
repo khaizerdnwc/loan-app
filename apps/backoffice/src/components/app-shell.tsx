@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { AlertsBell } from "@/components/alerts-panel";
 import { GlobalSearch } from "@/components/global-search";
 import { api, errorMessage } from "@/lib/api";
 import { FeaturesContext } from "@/lib/features";
@@ -36,6 +37,17 @@ export const ShellRefresh = createContext<() => void>(() => {});
  */
 export function useShellRefresh(): () => void {
   return useContext(ShellRefresh);
+}
+
+const ShellAlertsVersion = createContext(0);
+
+/**
+ * A number that goes up each time the top bar's alerts panel marks an alert read (R9). The
+ * Notifications page re-reads its list when it changes, so the server stays the one source of
+ * truth for what is read. Outside the shell it is always 0.
+ */
+export function useShellAlertsVersion(): number {
+  return useContext(ShellAlertsVersion);
 }
 
 const ShellCrumb = createContext<(label: string | null) => void>(() => {});
@@ -59,7 +71,8 @@ export function useShellCrumb(label: string | null): void {
  * reading, left to right, the drawer's Menu button (under 860px), the "Section / Page"
  * breadcrumb (on a case, "Section / All applications / reference"; R8b moved it up from the
  * page), a spacer, the global search over screens and cases (R8b, UX-13), the bell carrying
- * the unread count and the user menu (avatar, name and role on a button whose panel lists the
+ * the unread count and opening the quick alerts panel (R9, UX-15; `alerts-panel.tsx`), and the
+ * user menu (avatar, name and role on a button whose panel lists the
  * actions, "Sign out" for now); and a warning banner while any simulated service is not
  * answering normally. All applications keeps its own list search (UX-4).
  * The queue count, the bell and the banner refresh on every navigation, so a mode switch or a
@@ -97,6 +110,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     void reloadServices();
     void reloadAlerts();
   }, [reloadQueue, reloadServices, reloadAlerts]);
+  // Bumped when the bell's panel marks an alert read, so an open Notifications page re-reads.
+  const [alertsVersion, setAlertsVersion] = useState(0);
+  const alertsChanged = useCallback(() => {
+    void reloadAlerts();
+    setAlertsVersion((v) => v + 1);
+  }, [reloadAlerts]);
 
   // useApi loads on mount; after that, refetch whenever the route changes.
   const firstRoute = useRef(pathname);
@@ -216,10 +235,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     </nav>
   );
 
-  // The bell's name carries the count, and never equals the nav link's "Notifications"
-  // (the browser journeys find that link by its name, unscoped).
-  const bellName = alerts.data ? `Alerts, ${unread} unread` : "Alerts";
-
   return (
     <div className="min-h-screen min-[860px]:pl-sidebar">
       <aside
@@ -310,22 +325,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               Run simulation
             </Link>
           )}
-          <Link
-            href="/notifications"
-            aria-label={bellName}
-            className="relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink-700 hover:bg-mist-050"
-          >
-            <Icon name="bell" className="size-5" />
-            {unread > 0 && (
-              <span
-                aria-hidden="true"
-                data-testid="bell-count"
-                className="absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full bg-gold-500 px-1 text-2xs font-extrabold text-ink-900 tabular-nums"
-              >
-                {unread}
-              </span>
-            )}
-          </Link>
+          <AlertsBell alerts={alerts} onChanged={alertsChanged} />
           <UserMenu name={me.fullName} role={ROLE_LABEL[me.role]} onSignOut={signOut} />
         </div>
       </header>
@@ -345,7 +345,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-page">
           <ShellRefresh.Provider value={refresh}>
             <ShellCrumb.Provider value={setDetailCrumb}>
-              <FeaturesContext.Provider value={features.data}>{children}</FeaturesContext.Provider>
+              <ShellAlertsVersion.Provider value={alertsVersion}>
+                <FeaturesContext.Provider value={features.data}>
+                  {children}
+                </FeaturesContext.Provider>
+              </ShellAlertsVersion.Provider>
             </ShellCrumb.Provider>
           </ShellRefresh.Provider>
         </div>

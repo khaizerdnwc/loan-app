@@ -419,8 +419,8 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
     renderShell();
     const chip = await userMenuButton();
     await userEvent.click(chip);
-    const bell = within(topBar()).getByRole("link", { name: /^Alerts/ });
-    // A pointer press only (the link would navigate): the browser focuses the link on press.
+    const bell = within(topBar()).getByRole("button", { name: /^Alerts/ });
+    // A pointer press only (a click would open its panel): the browser focuses the bell on press.
     await userEvent.pointer({ keys: "[MouseLeft>]", target: bell });
     expect(chip).toHaveAttribute("aria-expanded", "false");
     await new Promise((r) => setTimeout(r, 5));
@@ -436,26 +436,34 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/sign-in"));
   });
 
-  it("puts a bell linking to Notifications whose count equals the /notifications unread figure, never named like the nav link", async () => {
+  it("puts a bell button whose count equals the /notifications unread figure, never named like the nav link", async () => {
     const state = { unread: 2 };
     stubAlertsAndQueue(state);
     renderShell();
     await screen.findAllByText("Paolo Tan");
-    const bell = await within(topBar()).findByRole("link", {
+    const bell = await within(topBar()).findByRole("button", {
       name: "Alerts, 2 unread",
     });
-    expect(bell).toHaveAttribute("href", "/notifications");
+    // A disclosure (R9, UX-15), no longer a link.
+    expect(bell.tagName).toBe("BUTTON");
+    expect(bell).not.toHaveAttribute("href");
     expect(within(bell).getByTestId("bell-count")).toHaveTextContent(/^2$/);
-    // The journeys click the one link named exactly "Notifications": the nav item.
-    const named = screen
-      .getAllByRole("link", { hidden: true })
-      .filter(
-        (l) =>
-          /notifications/i.test(l.textContent ?? "") ||
-          /notifications/i.test(l.getAttribute("aria-label") ?? ""),
-      );
-    expect(named).toHaveLength(1);
-    expect(named[0]?.closest('nav[aria-label="Main"]')).not.toBeNull();
+    // The journeys click the one link named "Notifications" (Playwright matches by substring,
+    // ignoring case): the nav item, with the bell's panel closed and open.
+    const notificationLinks = () =>
+      screen
+        .getAllByRole("link", { hidden: true })
+        .filter(
+          (l) =>
+            /notifications/i.test(l.textContent ?? "") ||
+            /notifications/i.test(l.getAttribute("aria-label") ?? ""),
+        );
+    expect(notificationLinks()).toHaveLength(1);
+    expect(notificationLinks()[0]?.closest('nav[aria-label="Main"]')).not.toBeNull();
+    await userEvent.click(bell);
+    await screen.findByRole("button", { name: "View all notifications" });
+    expect(notificationLinks()).toHaveLength(1);
+    await userEvent.click(bell);
     state.unread = 0;
     await userEvent.click(screen.getByRole("button", { name: "Do something" }));
     await vi.waitFor(() => expect(bell).toHaveAccessibleName("Alerts, 0 unread"));
@@ -474,7 +482,7 @@ describe("AppShell on the ADR 0024 layout (UX-3)", () => {
       screen.getByRole("button", { name: "Menu" }),
       crumb,
       screen.getByRole("combobox", { name: "Search screens and cases" }),
-      within(topBar()).getByRole("link", { name: /^Alerts/ }),
+      within(topBar()).getByRole("button", { name: /^Alerts/ }),
       screen.getByRole("button", { name: "Paolo Tan, Loan officer" }),
     ];
     for (let i = 1; i < order.length; i++) {
@@ -514,7 +522,7 @@ describe("the user menu panel and chip (R8b)", () => {
     const chip = await userMenuButton();
     // 1px border + 5px + the 32px circle + 5px + 1px = 44px, the bell's height.
     expect(chip).toHaveClass("p-1.25", "rounded-full");
-    expect(within(topBar()).getByRole("link", { name: /^Alerts/ })).toHaveClass("size-11");
+    expect(within(topBar()).getByRole("button", { name: /^Alerts/ })).toHaveClass("size-11");
     const avatar = chip.querySelector('[aria-hidden="true"]') as HTMLElement;
     expect(avatar).toHaveClass("size-8");
     // Two 16px lines (32px) beside a 32px circle: the text never stretches the chip.
@@ -841,7 +849,7 @@ describe("the top bar's global search (R8b, UX-13)", () => {
     expect(screen.getByTestId("global-search")).not.toContainElement(
       document.activeElement as HTMLElement,
     );
-    expect(within(topBar()).getByRole("link", { name: /^Alerts/ })).toHaveFocus();
+    expect(within(topBar()).getByRole("button", { name: /^Alerts/ })).toHaveFocus();
   });
 
   it("under 860px, Escape on Close search closes the field with focus back on the icon button", async () => {
