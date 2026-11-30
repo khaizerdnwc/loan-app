@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import IntakePage from "@/app/(staff)/intake/page";
 import { ExtractionsPanel } from "@/components/case/extractions-panel";
+import { chooseOption, optionTexts, selectedValue } from "./support/select";
 
 const { url, router, session } = vi.hoisted(() => {
   const url = { search: "" };
@@ -154,16 +155,12 @@ describe("Email and file intake screen (INT-5, PRD INT-010)", () => {
     expect(dialog).toHaveTextContent("No file is stored and no application is created");
     // The source's synthetic files, its first one chosen (INT-9).
     const file = within(dialog).getByLabelText("Synthetic file");
-    expect(
-      within(file)
-        .getAllByRole("option")
-        .map((o) => o.textContent),
-    ).toEqual([
+    expect(optionTexts(file)).toEqual([
       "Cordillera Foods HR – salary loan requests (3 rows)",
       "Makati Logistics HR – loan requests (2 rows, people not on record)",
     ]);
-    expect(file).toHaveValue("CORDILLERA_FOODS");
-    await userEvent.selectOptions(file, "MAKATI_LOGISTICS");
+    expect(selectedValue(file)).toBe("CORDILLERA_FOODS");
+    await chooseOption(file, "MAKATI_LOGISTICS");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Upload partner spreadsheet" }),
     );
@@ -497,6 +494,85 @@ describe("Email and file intake screen (INT-5, PRD INT-010)", () => {
     await screen.findByRole("table");
     expect(screen.queryByRole("button", { name: /Upload/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Review draft/ })).toBeNull();
+  });
+});
+
+describe("intake table toolbar (UX-8)", () => {
+  const ui = () => (
+    <ToastProvider>
+      <IntakePage />
+    </ToastProvider>
+  );
+  const applicants = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).getAllByText(/./)[0]?.textContent);
+
+  it("opens on the search and view the URL names; the search filters on the page, by case reference too", async () => {
+    url.search = "?view=all&q=app-1009";
+    const fetchMock = vi.fn(async (_u: string) => json([ramil, elmer, confirmed]));
+    vi.stubGlobal("fetch", fetchMock);
+    page();
+    await screen.findByRole("table");
+    expect(applicants()).toEqual(["Grace Villamor"]);
+    expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveValue("app-1009");
+    expect(fetchMock.mock.calls.every((c) => !String(c[0]).includes("q="))).toBe(true);
+  });
+
+  it("writes the search beside the view, and a view change keeps the search", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json([ramil, elmer, confirmed])),
+    );
+    const replace = vi.spyOn(router, "replace");
+    const { rerender } = render(ui());
+    await screen.findByRole("table");
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search this list" }), "elmer");
+    expect(replace).toHaveBeenLastCalledWith("/intake?q=elmer", { scroll: false });
+    rerender(ui());
+    expect(applicants()).toEqual(["Elmer Santos"]);
+    await userEvent.click(screen.getByRole("button", { name: /^All\s*3$/ }));
+    expect(replace).toHaveBeenLastCalledWith("/intake?q=elmer&view=all", { scroll: false });
+  });
+
+  it("a search matching nothing names it; Clear search keeps the view", async () => {
+    url.search = "?view=all&q=zzz";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json([ramil, elmer, confirmed])),
+    );
+    const replace = vi.spyOn(router, "replace");
+    page();
+    expect(await screen.findByText("No drafts match 'zzz'")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(replace).toHaveBeenLastCalledWith("/intake?view=all", { scroll: false });
+    expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveFocus();
+  });
+
+  it("offers no search box when there are no drafts", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json([])),
+    );
+    page();
+    expect(
+      await screen.findByText(
+        "No drafts waiting for review. Upload a spreadsheet or email bundle to start.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("under To review, which narrows the drafts, the no-match message adds 'in this view'", async () => {
+    url.search = "?q=grace";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json([ramil, elmer, confirmed])),
+    );
+    page();
+    // Grace's draft is confirmed, so it is only under All.
+    expect(await screen.findByText("No drafts match 'grace' in this view")).toBeInTheDocument();
   });
 });
 

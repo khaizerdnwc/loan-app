@@ -1,7 +1,7 @@
 # ADR 0016 — Lesson ledger and review preflight
 
 ## Status
-Accepted (27 Nov 2026). Carried over from nxlvl; amends ADR 0015.
+Accepted (27 Nov 2026). Carried over from the owner's earlier project; amends ADR 0015.
 
 ## Context
 Prose lessons grow without bound and get loaded whether they apply or not. Reviewer agents

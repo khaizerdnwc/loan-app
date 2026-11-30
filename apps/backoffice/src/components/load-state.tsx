@@ -37,7 +37,7 @@ export function LoadState({
     return (
       <p
         aria-live="polite"
-        className="rounded-card border border-line bg-white px-5 py-8 text-center text-sm text-mist-500"
+        className="rounded-card border border-line-soft bg-surface px-6 py-8 text-center text-sm text-mist-500 shadow-card"
       >
         Loading…
       </p>

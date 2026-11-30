@@ -30,7 +30,8 @@ const QUEUE: Partial<Record<Role, { label: string; icon: IconName }>> = {
  */
 export function navFor(role: Role, features?: Partial<FeatureStateView> | null): NavGroup[] {
   const on = (flag: FeatureFlag) => features?.[flag] !== false;
-  const work: NavItem[] = [];
+  // The Dashboard (ADR 0024, UX-7): every role's home page and first item.
+  const work: NavItem[] = [{ href: "/dashboard", label: "Dashboard", icon: "grid" }];
   const queue = QUEUE[role];
   if (queue) work.push({ href: "/queue", ...queue, count: true });
   if (role === "LOAN_OFFICER") {
@@ -52,8 +53,7 @@ export function navFor(role: Role, features?: Partial<FeatureStateView> | null):
   // Staff alerts (PRD NTF-002): everyone has some (assignments, work for the role, SLA).
   work.push({ href: "/notifications", label: "Notifications", icon: "bell", unread: true });
 
-  const groups: NavGroup[] = [];
-  if (work.length) groups.push({ heading: "My work", items: work });
+  const groups: NavGroup[] = [{ heading: "My work", items: work }];
   // Compliance screens (PRD CMP-005, PLT-004): the audit log for compliance and the
   // administrator, AML escalations for compliance only.
   const compliance: NavItem[] = [];
@@ -141,9 +141,12 @@ export function pageIconFor(role: Role, pathname: string): IconName {
   return item?.icon ?? "file";
 }
 
-/** Where a role lands after signing in. */
-export function landingFor(role: Role): string {
-  if (role === "ADMIN") return "/simulation";
-  if (role === "COMPLIANCE") return "/cases";
-  return "/queue";
+/** Whether a role has a work queue (`/queue`): admin and compliance have none. */
+export function hasWorkQueue(role: Role): boolean {
+  return QUEUE[role] !== undefined;
+}
+
+/** Where a role lands after signing in: the Dashboard, for every role (ADR 0024, UX-7). */
+export function landingFor(_role: Role): string {
+  return "/dashboard";
 }

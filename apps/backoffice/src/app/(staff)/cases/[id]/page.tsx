@@ -71,11 +71,12 @@ export default function CasePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* The prototype's case header: crumb, icon tile, name, a row of facts; stage and
-          record on the right. Only the reference is monospace. */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      {/* The case header (ADR 0024): a soft card holding the crumb, icon tile, name and a row
+          of facts, with the stage and record on the right. Only the reference is monospace.
+          The stage bar stays outside it: the journeys read the header's own stage pill. */}
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-card border border-line-soft bg-surface px-6 py-5 shadow-card">
         <div className="flex min-w-0 items-start gap-4">
-          <span className="mt-6 grid size-12 shrink-0 min-[860px]:mt-1 place-items-center rounded-btn border border-line bg-mist-100 text-ink-700">
+          <span className="mt-6 grid size-12 shrink-0 min-[860px]:mt-0 place-items-center rounded-tile bg-gold-050 text-gold-700">
             <Icon name="file" />
           </span>
           <div className="min-w-0">
@@ -117,8 +118,21 @@ export default function CasePage() {
       <StageBar status={c.status} wasReferred={referred} closedFrom={c.closedFrom} />
       <OutcomeBanner detail={c} />
 
-      <div className="grid gap-5 min-[1100px]:grid-cols-[2fr_1fr]">
-        <div className="flex flex-col gap-5">
+      {/* The next action leads, full width, at every size: under 1100px it would otherwise sit
+          below every left-hand panel. */}
+      <ActionsPanel
+        detail={c}
+        onShowDecision={() => setShowRecord(true)}
+        onChanged={(next) => {
+          setDetail(next);
+          setVersion((v) => v + 1);
+        }}
+      />
+
+      {/* Two columns from 1100px (the record on the left, the people and history on the
+          right), one column below. */}
+      <div className="grid gap-5 min-[1100px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
           {c.decision ? (
             <DecisionPanel decision={c.decision} />
           ) : (
@@ -163,15 +177,7 @@ export default function CasePage() {
           {c.booking && <BookingPanel detail={c} />}
           {c.loanAccountId && <LoanAccountPanel caseId={c.id} />}
         </div>
-        <div className="flex flex-col gap-5">
-          <ActionsPanel
-            detail={c}
-            onShowDecision={() => setShowRecord(true)}
-            onChanged={(next) => {
-              setDetail(next);
-              setVersion((v) => v + 1);
-            }}
-          />
+        <div className="flex min-w-0 flex-col gap-5">
           <ConsentPanel
             key={c.consent?.capturedAt ?? "none"}
             detail={c}

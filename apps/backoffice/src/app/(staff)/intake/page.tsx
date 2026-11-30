@@ -29,12 +29,13 @@ import {
   useToast,
 } from "@loan/ui";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Suspense, useState } from "react";
 import { PageHeader, useShellRefresh } from "@/components/app-shell";
 import { ReviewDraftDialog } from "@/components/intake/review-draft-dialog";
 import { LoadState } from "@/components/load-state";
 import { ModuleOff } from "@/components/module-off";
+import { matchesText, NoMatches, TableToolbar, useListUrl } from "@/components/table-toolbar";
 import { api, errorMessage } from "@/lib/api";
 import { useFeature } from "@/lib/features";
 import { useSession } from "@/lib/session";
@@ -66,7 +67,8 @@ const isPending = (d: IntakeDraftView) => d.status === "PENDING_REVIEW";
  * loan officer uploads an emailed bundle or a partner's spreadsheet (synthetic files, the
  * upload and OCR simulated); OCR extracts each application into a draft for review. Nothing is
  * submitted here: a confirmed draft becomes an application draft the officer completes and
- * submits from the case. Compliance reads the list. The filter lives in the URL (`?view=all`).
+ * submits from the case. Compliance reads the list. The filter and the search live in the URL
+ * (`?view=all`; `?q=` by applicant, file or case reference, filtered on the page).
  */
 export default function IntakePage() {
   // A module the bank can switch off (PRD PLT-006): then nothing here is fetched or offered.
@@ -93,9 +95,11 @@ function Intake() {
   const router = useRouter();
   const toast = useToast();
   const refreshShell = useShellRefresh();
-  const view = useSearchParams().get("view") === "all" ? "all" : "pending";
-  const setView = (next: "pending" | "all") =>
-    router.replace(next === "all" ? "/intake?view=all" : "/intake", { scroll: false });
+  const url = useListUrl();
+  const view = url.get("view") === "all" ? "all" : "pending";
+  const q = url.get("q").trim();
+  const setView = (next: "pending" | "all") => url.set({ view: next === "all" ? "all" : null });
+  const setSearch = (next: string) => url.set({ q: next });
   const list = useApi<IntakeDraftView[]>("/intake/drafts?view=all");
   const [uploading, setUploadingSource] = useState<IntakeSource | null>(null);
   const [sampleFile, setSampleFile] = useState("");
@@ -110,7 +114,10 @@ function Intake() {
   const [reviewing, setReviewing] = useState<IntakeDraftView | null>(null);
   const officer = me.role === "LOAN_OFFICER";
   const all = list.data ?? [];
-  const rows = view === "pending" ? all.filter(isPending) : all;
+  const inView = view === "pending" ? all.filter(isPending) : all;
+  const rows = inView.filter((d) =>
+    matchesText(q, d.extracted.fullName, d.sourceDetail, d.fileName, d.case?.reference),
+  );
 
   async function upload() {
     if (!uploading) return;
@@ -246,7 +253,19 @@ function Intake() {
           attention · <span className="font-mono text-xs">{lastUpload.reference}</span>
         </Callout>
       )}
-      <div className="mb-4">
+      <TableToolbar
+        // Nothing to search before the list loads or while it is empty.
+        search={
+          all.length > 0
+            ? {
+                value: q,
+                onChange: setSearch,
+                placeholder: "Filter drafts by applicant, file or case",
+              }
+            : undefined
+        }
+        matched={list.data ? { shown: rows.length, total: inView.length } : undefined}
+      >
         <SegmentedFilter
           label="Which drafts"
           value={view}
@@ -260,7 +279,7 @@ function Intake() {
           ]}
           onChange={setView}
         />
-      </div>
+      </TableToolbar>
       <LoadState
         loading={list.loading && !list.data}
         error={list.error}
@@ -279,9 +298,20 @@ function Intake() {
             clickableRows
             rowClickable={(d) => d.case !== null}
             empty={
-              view === "pending"
-                ? "No drafts waiting for review. Upload a spreadsheet or email bundle to start."
-                : "No drafts yet. Upload a spreadsheet or email bundle to start."
+              q && inView.length > 0 ? (
+                <NoMatches
+                  query={q}
+                  what="drafts"
+                  hint="Search by the applicant's name, the file or row, or the case reference."
+                  onClear={() => setSearch("")}
+                  // To review narrows the drafts; All shows every one.
+                  inView={view !== "all"}
+                />
+              ) : view === "pending" ? (
+                "No drafts waiting for review. Upload a spreadsheet or email bundle to start."
+              ) : (
+                "No drafts yet. Upload a spreadsheet or email bundle to start."
+              )
             }
           />
         </Card>

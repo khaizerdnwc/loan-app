@@ -58,8 +58,9 @@ export function followRowLink(e: MouseEvent<HTMLTableRowElement>): void {
 }
 
 /**
- * A dense data table in the prototype's look (.t): a tinted header row of small uppercase
- * labels, 13px cells, soft row dividers. The caption is visible to screen readers only.
+ * The data table on the ADR 0024 look: a canvas-grey header band of small uppercase labels
+ * (mist-500 on it 4.56:1), roomier 13px rows with soft dividers. The caption is visible to
+ * screen readers only.
  */
 export function Table<T>({
   caption,
@@ -76,7 +77,7 @@ export function Table<T>({
     return (
       <div
         data-framed={framed || undefined}
-        className={framed ? "rounded-card border border-dashed border-line bg-white" : undefined}
+        className={framed ? "rounded-card border border-dashed border-line bg-surface" : undefined}
       >
         {typeof empty === "string" ? <EmptyState title={empty} /> : empty}
       </div>
@@ -87,19 +88,19 @@ export function Table<T>({
       data-framed={framed || undefined}
       className={cn(
         "overflow-x-auto",
-        framed && "rounded-card border border-line bg-white shadow-card",
+        framed && "rounded-card border border-line-soft bg-surface shadow-card",
       )}
     >
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-line bg-mist-050">
+          <tr data-header-band="" className="border-b border-line-soft bg-canvas">
             {columns.map((c) => (
               <th
                 key={c.key}
                 scope="col"
                 className={cn(
-                  "px-4 py-3 text-2xs font-bold tracking-wider whitespace-nowrap text-mist-500 uppercase",
+                  "px-5 py-3 text-2xs font-bold tracking-wider whitespace-nowrap text-mist-500 uppercase",
                   c.numeric ? "text-right" : "text-left",
                 )}
               >
@@ -125,10 +126,7 @@ export function Table<T>({
                 {columns.map((c) => (
                   <td
                     key={c.key}
-                    className={cn(
-                      "px-4 py-3.5 align-middle",
-                      c.numeric && "text-right tabular-nums",
-                    )}
+                    className={cn("px-5 py-4 align-middle", c.numeric && "text-right tabular-nums")}
                   >
                     {c.render(row)}
                   </td>
@@ -138,7 +136,7 @@ export function Table<T>({
           })}
         </tbody>
         {footer && (
-          <tfoot className="border-t border-line bg-mist-050 font-semibold">{footer}</tfoot>
+          <tfoot className="border-t border-line-soft bg-canvas font-semibold">{footer}</tfoot>
         )}
       </table>
     </div>

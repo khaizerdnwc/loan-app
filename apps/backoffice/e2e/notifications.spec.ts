@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { caseHeader, dialog, signIn, submitApplication } from "./support";
+import { caseHeader, dialog, PERSONA, signIn, submitApplication } from "./support";
+
+/** A literal string as a RegExp source: a title's or path's special characters match themselves. */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * Notifications in the browser (ACCEPTANCE NTF-1, NTF-2): a referral queues a borrower email
@@ -64,4 +67,72 @@ test("NTF-1/NTF-2 a referral messages the borrower (simulated); the recommendati
   await page.goto("/notifications");
   await expect(page.getByRole("heading", { name: "Notifications", level: 1 })).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(0);
+});
+
+/**
+ * The top bar's bell (R9, UX-15) opens a quick panel of the latest alerts. Ramon Cruz (a
+ * sanctions knockout, used by no other journey) is this test's own applicant: his declined
+ * case alerts Compliance, so Diane has a fresh, unread alert to find.
+ */
+test("UX-15 the bell opens the latest alerts; View all notifications goes to Notifications; an alert opens its case marked read", async ({
+  page,
+}) => {
+  const path = await submitApplication(page, "APL-RAMON", "50000", "12");
+  await expect(caseHeader(page)).toContainText("Declined");
+  const current = page
+    .getByRole("navigation", { name: "Breadcrumb" })
+    .locator('[aria-current="page"]');
+  await expect(current).toHaveText(/^APP-\d+$/);
+  const reference = (await current.textContent())?.trim() as string;
+  const title = `${reference}: an AML review is waiting for you`;
+
+  await signIn(page, "diane");
+  // A disclosure button, not a link: its name carries the count, never "Notifications".
+  const bell = page.getByRole("banner").getByRole("button", { name: /^Alerts, \d+ unread$/ });
+  await expect(bell).toHaveAttribute("aria-expanded", "false");
+  await bell.click();
+  await expect(bell).toHaveAttribute("aria-expanded", "true");
+  const panel = page.getByRole("region", { name: "Latest alerts" });
+  await expect(panel).toBeVisible();
+  // Unread is said in words (the dot and the bold type are the visual marks).
+  // Diane's alert is for her role: its name runs "Unread: <title> <time> · For your role ·
+  // <reference> Opening marks it read for everyone in your role".
+  const roleNote = "Opening marks it read for everyone in your role";
+  const unreadItem = panel.getByRole("button", {
+    name: new RegExp(`^Unread: ${escapeRegExp(title)} .*For your role.*${roleNote}$`),
+  });
+  await expect(unreadItem).toBeVisible();
+
+  // Escape closes it with focus back on the bell.
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(bell).toBeFocused();
+
+  // View all notifications lands on the Notifications page, where the alert is new.
+  await bell.click();
+  await panel.getByRole("button", { name: "View all notifications" }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  await expect(page.getByRole("heading", { name: "Notifications", level: 1 })).toBeVisible();
+  await expect(panel).toBeHidden();
+  const alert = page
+    .getByRole("list", { name: "Alerts", exact: true })
+    .getByRole("listitem")
+    .filter({
+      hasText: title,
+    });
+  await expect(alert).toContainText("New");
+
+  // Choosing the alert in the panel opens its case and marks it read on the server.
+  await bell.click();
+  await unreadItem.click();
+  await expect(page).toHaveURL(new RegExp(`${escapeRegExp(path)}$`));
+  await page.goto("/notifications");
+  await expect(alert).toBeVisible();
+  await expect(alert).not.toContainText("New");
+  await bell.click();
+  // Read now: no "Unread:" and no note; who read it is said instead.
+  const readItem = panel.getByRole("button", { name: new RegExp(`^${escapeRegExp(title)} `) });
+  await expect(readItem).toBeVisible();
+  await expect(readItem).toContainText(`Read by ${PERSONA.diane}`);
+  await expect(readItem).not.toContainText(roleNote);
 });

@@ -9,6 +9,7 @@ export {
 } from "./components/button";
 export { Callout } from "./components/callout";
 export { Card, type CardProps } from "./components/card";
+export { type ChartDatum, type ChartTone, DonutChart, MiniBars } from "./components/charts";
 export { EmptyState } from "./components/empty-state";
 export {
   Checkbox,
@@ -17,7 +18,6 @@ export {
   FormGrid,
   FormStack,
   Input,
-  Select,
   Textarea,
 } from "./components/field";
 export { GRADE_FILL, GradeTile } from "./components/grade-tile";
@@ -33,6 +33,12 @@ export {
 } from "./components/pill";
 export { ScoreBand, type ScoreBandProps } from "./components/score-band";
 export { SegmentedFilter, type SegmentedFilterProps } from "./components/segmented-filter";
+export {
+  Select,
+  type SelectChangeEvent,
+  type SelectOption,
+  type SelectProps,
+} from "./components/select";
 export { SimulatedLabel } from "./components/simulation-label";
 export { StageBar } from "./components/stage-bar";
 export { StatCard } from "./components/stat-card";
@@ -51,6 +57,7 @@ export {
   formatDateTime,
   formatMonthlyRate,
   formatNumber,
+  formatPercent,
   formatPeso,
   formatRatioPercent,
   formatSeconds,

@@ -51,7 +51,15 @@ export function DisclosureFigures({ content: s }: { content: DisclosureContent }
       />
       <div>
         <KeyValues
-          items={[{ label: "Effective interest rate", value: `${s.effectiveAnnualRate}% a year` }]}
+          items={[
+            {
+              label: "Effective interest rate",
+              // The disclosure statement's own figure, printed exactly as the borrower's copy
+              // states it (a decimal percent string, not a ratio or a number to round).
+              // eslint-disable-next-line house/percent-through-formatter -- the statement's exact figure
+              value: `${s.effectiveAnnualRate}% a year`,
+            },
+          ]}
         />
         <p className="mt-1 text-xs text-mist-500">{s.effectiveRateBasis}</p>
       </div>

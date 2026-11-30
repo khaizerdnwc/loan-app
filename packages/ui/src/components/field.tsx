@@ -1,5 +1,6 @@
 import { type ComponentProps, cloneElement, type ReactElement, type ReactNode, useId } from "react";
 import { cn } from "../lib/cn";
+import { CONTROL } from "./control";
 
 export interface FieldProps {
   label: string;
@@ -12,19 +13,35 @@ export interface FieldProps {
 /** The one label style: small, uppercase, tracked (the prototype's form label). */
 const LABEL = "text-2xs font-bold tracking-wider text-mist-500 uppercase";
 
+/**
+ * Whether the Field's child is a Select: the element's type carries the `isSelect` flag
+ * (`Select.isSelect`). A component that wraps a Select and passes its props through sets the
+ * same flag, so it is labelled the same way.
+ */
+function isSelectElement(child: ReactElement): boolean {
+  const type = child.type as { isSelect?: unknown } | string;
+  return typeof type !== "string" && type.isSelect === true;
+}
+
 /** A labelled form control with its hint and inline error, linked for assistive tech. */
 export function Field({ label, hint, error, children }: FieldProps) {
   const id = useId();
+  const labelId = `${id}-label`;
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(" ") || undefined;
+  const select = isSelectElement(children);
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className={LABEL}>
+      {/* A Select's trigger is a combobox, not a labelable element, so the label carries no
+          `for` there: it names the trigger through aria-labelledby instead (getByLabel and
+          getByLabelText find it that way), and the Select focuses it on a label click. */}
+      <label id={labelId} htmlFor={select ? undefined : id} className={LABEL}>
         {label}
       </label>
       {cloneElement(children, {
         id,
+        ...(select ? { "aria-labelledby": labelId } : {}),
         "aria-describedby": describedBy,
         "aria-invalid": error ? true : undefined,
       })}
@@ -43,35 +60,18 @@ export function Field({ label, hint, error, children }: FieldProps) {
 }
 
 /*
- * The one look of every form control: same border, radius, padding, 14px text, focus and
- * invalid styles. The classes stay private to this file and the controls take no className,
- * so a screen cannot drift from it.
- *
- * Heights at the 14px root (Tailwind spacing is 0.875× its 16px-root values):
- *   h-11     38.5px  Input and Select, the same as Button's min-h-11
- *   min-h-24 84px    Textarea, about three lines
+ * The one look of every form control is control.ts (border, radius, height, the one gold 2px
+ * focus edge); the Select (select.tsx) builds its trigger from the same classes.
  */
-const CONTROL =
-  "w-full rounded-btn border border-line-strong bg-white px-3 text-base text-ink-900 " +
-  "placeholder:text-mist-400 focus:border-gold-500 focus:outline-2 focus:outline-offset-0 " +
-  "focus:outline-gold-500/40 aria-[invalid=true]:border-bad-500 disabled:cursor-not-allowed " +
-  "disabled:bg-mist-050 disabled:text-mist-500";
-
 const INPUT = cn(CONTROL, "h-11");
-/** Room on the right for the native arrow. */
-const SELECT = cn(CONTROL, "h-11 pr-8");
 const TEXTAREA = cn(CONTROL, "min-h-24 resize-y py-2.5");
 
 export function Input(props: Omit<ComponentProps<"input">, "className">) {
-  return <input className={INPUT} {...props} />;
-}
-
-export function Select(props: Omit<ComponentProps<"select">, "className">) {
-  return <select className={SELECT} {...props} />;
+  return <input className={INPUT} data-field="" {...props} />;
 }
 
 export function Textarea(props: Omit<ComponentProps<"textarea">, "className">) {
-  return <textarea className={TEXTAREA} {...props} />;
+  return <textarea className={TEXTAREA} data-field="" {...props} />;
 }
 
 /**

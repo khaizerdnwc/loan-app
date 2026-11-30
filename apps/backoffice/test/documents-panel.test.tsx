@@ -6,6 +6,7 @@ import { afterEach, vi } from "vitest";
 import { ShellRefresh } from "@/components/app-shell";
 import { ActionsPanel } from "@/components/case/actions-panel";
 import { DocumentsPanel } from "@/components/case/documents-panel";
+import { chooseOption } from "./support/select";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -430,7 +431,7 @@ describe("Request information in the next-action card (DC-1)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
 
     await userEvent.click(within(dialog).getByLabelText("Latest income tax return"));
-    await userEvent.selectOptions(within(dialog).getByLabelText("Due"), "5");
+    await chooseOption(within(dialog).getByLabelText("Due"), "5");
     await userEvent.click(within(dialog).getByRole("button", { name: "Send request" }));
     await vi.waitFor(() => expect(onChanged).toHaveBeenCalledWith(asked));
     const [path, init] = fetchMock.mock.calls[0] as [string, { body: string }];

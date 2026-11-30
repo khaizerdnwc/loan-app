@@ -1,7 +1,7 @@
 # ADR 0015 — Role-based reviewer agents and a deterministic learning loop
 
 ## Status
-Accepted (27 Nov 2026). Carried over from the owner's nxlvl repository, where it ran for
+Accepted (27 Nov 2026). Carried over from the owner's earlier project, where it ran for
 several months, and adapted to this NestJS + Next.js monorepo. Amended by ADR 0016.
 
 ## Context

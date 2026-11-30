@@ -4,7 +4,7 @@
  * `Math.random()` is predictable given samples and seeded per process. An idempotency key,
  * a loan account number or a session id minted from it can be guessed or collide — and an
  * idempotency-key collision is exactly a duplicate booking. Use `crypto.randomUUID()` or
- * `randomBytes`. Ported from nxlvl (where it guarded public object keys).
+ * `randomBytes`. Ported from an earlier project (where it guarded public object keys).
  *
  * Scope: server code (apps/api/src, packages/{base,core,contracts}/src). Tests and seeds
  * are exempt: seeds invent demo data and guard nothing.

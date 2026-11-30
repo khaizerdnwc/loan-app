@@ -152,7 +152,7 @@ export function PreCheckForm() {
 
   const outcome = result ? OUTCOME[result.outcome] : null;
   return (
-    <div className="grid gap-4 min-[1100px]:grid-cols-2">
+    <div className="grid items-start gap-5 min-[1100px]:grid-cols-2">
       <Card title="Stated figures">
         <form onSubmit={submit} noValidate>
           <FormGrid>

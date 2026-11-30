@@ -131,6 +131,10 @@ applicant data in logs", so it needs a masking design first. RPT-007 (regulatory
 waits for the bank to name the regulator's template. One decision belongs to the bank:
 retention and deletion (CMP-004) waits on the DPO and legal team (ADR 0023).
 
+From the UI refresh (ADR 0024, frontend only): period-over-period change on KPI cards (needs a
+prior-period figure from the API); the audit log's filters kept in the URL like the other list
+screens (UX-8 leaves them as a server-side form applied by its Search button); StatCard figures sized by the card's own width with container queries (`@container`), replacing the length heuristic (`STAT_LONG_VALUE`) R6 uses.
+
 Phase 2 items, which the PRD itself puts outside Phase 1: PLT-002, BKG-006, CLX-006,
 DEC-009, AIS-006.
 

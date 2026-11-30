@@ -4,9 +4,10 @@
 @source "../../../../packages/ui/src";
 
 /*
- * Design tokens, copied from the project team's prototype so the screens look the same; the
- * whole look is restyled by editing this block. Tailwind's default palette is reset, so a
- * component can only use these names (house/no-raw-colour keeps literals out of .tsx).
+ * Design tokens: the WhiteBank palette (from the team prototype) on the ADR 0024 dashboard
+ * layout. The whole look is restyled by editing this block. Tailwind's default palette is
+ * reset, so a component can only use these names (house/no-raw-colour keeps literals out of
+ * .tsx, SVG fills and strokes included).
  */
 @theme {
   --color-*: initial;
@@ -27,6 +28,12 @@
   --color-mist-100: #ececf2;
   --color-mist-050: #f5f5f9;
   --color-lav: #e4e4f2;
+
+  /* ADR 0024 surfaces: the light grey page under white cards. The canvas stays mist-050's
+     value so muted text on the page keeps AA (mist-500 4.56:1, mist-600 6.96:1); a deeper
+     grey (#eff0f5) would drop mist-500 to 4.35:1. Cards separate from it by their shadow. */
+  --color-canvas: #f5f5f9;
+  --color-surface: #ffffff;
 
   /* One step darker than the prototype's #a5631a / #2e7d5b, so small text on the 100 and
      050 tints meets WCAG AA 4.5:1 (gold-700 on gold-100 4.75:1, ok-700 on ok-100 5.08:1). */
@@ -70,13 +77,20 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --radius-modal: 16px;
-  --radius-card: 14px;
+  /* ADR 0024: softer, rounder cards and dialogs (the prototype's were 14px and 16px). */
+  --radius-modal: 20px;
+  --radius-card: 18px;
   --radius-btn: 12px;
-  /* Sidebar links (10px), segmented filter buttons (9px), avatar and grade tiles (8px). */
+  /* Sidebar links (10px), segmented filter buttons and select options (9px), grade tiles (8px);
+     the avatar is a circle (R7). */
   --radius-nav: 10px;
   --radius-tab: 9px;
   --radius-tile: 8px;
+
+  /* The widest a page's content grows (max-w-page), so cards do not stretch on a wide screen. */
+  --container-page: 1440px;
+  /* The light sidebar's width (w-sidebar, and the page's left padding beside it). */
+  --spacing-sidebar: 240px;
 
   /*
    * The root font size is 14px, so every rem-based Tailwind value renders at 0.875× its usual
@@ -111,13 +125,15 @@
   --text-display: 32px;
   --text-display--line-height: 37px;
 
-  --shadow-card: 0 1px 2px rgba(30, 30, 41, 0.04);
+  /* ADR 0024: a soft lift instead of the prototype's hairline, so white cards stand off the
+     canvas; the card border drops to line-soft. */
+  --shadow-card: 0 1px 2px rgba(30, 30, 41, 0.04), 0 6px 20px rgba(30, 30, 41, 0.05);
   --shadow-modal: 0 24px 48px rgba(30, 30, 41, 0.18);
 }
 
 html,
 body {
-  background: var(--color-mist-050);
+  background: var(--color-canvas);
   color: var(--color-mist-600);
   font-family: var(--font-sans);
   font-size: 14px;
@@ -130,13 +146,40 @@ h3 {
   color: var(--color-ink-900);
 }
 
-/* gold-700 on the light surfaces (5.7:1 on white, 5.3:1 on mist-050; gold-500 was 2.8:1),
-   gold-500 inside the dark sidebar (4.8:1 on ink-800), both above the 3:1 non-text minimum. */
+/* gold-700 on the light surfaces (5.7:1 on white, 5.3:1 on the canvas; gold-500 was 2.8:1),
+   above the 3:1 non-text minimum. The 2px offset draws the ring on the surface around an
+   element, not on the element, so a dark element on a light surface (a primary button, the
+   active navigation pill, a chosen segmented-filter option) gets the same visible ring:
+   gold-700 on ink-800 itself would be only 2.4:1. A dark element must therefore keep the
+   offset (never outline-offset-0). There is no dark-surface variant: the sidebar is light
+   (ADR 0024), and `data-surface="dark"` is an old-look marker (UX-9). */
 :focus-visible {
   outline: 2px solid var(--color-gold-700);
   outline-offset: 2px;
 }
 
-[data-surface="dark"] :focus-visible {
-  outline-color: var(--color-gold-500);
+/* Fields (Input, Select, Textarea in packages/ui, marked data-field) show focus as one solid
+   gold-700 border instead (control.ts: the border plus a 1px inset ring of the same colour);
+   the offset ring above drew a second line outside their border. This rule is unlayered like
+   the one above, since a utility class cannot override unlayered CSS. Buttons and the other
+   controls keep the offset ring. */
+[data-field]:focus-visible {
+  outline: none;
+}
+
+/*
+ * The Select's open list (packages/ui select.tsx, R8a) is a custom listbox drawn from tokens
+ * in the component itself, the same in every browser. It fades in as it opens only for people
+ * who have not asked for reduced motion; otherwise it simply appears.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-select-panel]:not([hidden]) {
+    animation: select-panel-in 120ms ease-out;
+  }
+}
+
+@keyframes select-panel-in {
+  from {
+    opacity: 0;
+  }
 }

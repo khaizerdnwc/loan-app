@@ -7,7 +7,7 @@
  *   src/index.js          header comment (the documented list) + the rules map
  *   test/*.test.ts        RuleTester runs (Vitest)
  * The header is the documented list of rules — other docs point at it instead of copying
- * it. In nxlvl it drifted and founding rules went untested, because prose has no test.
+ * it. In an earlier project it drifted and founding rules went untested, because prose has no test.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";

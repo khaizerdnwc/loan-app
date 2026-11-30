@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { caseHeader, dialog, signIn, submitApplication } from "./support";
+import { caseHeader, choose, dialog, signIn, submitApplication } from "./support";
 
 /**
  * Automation mode under maker-checker (ACCEPTANCE AU-1, AU-2) through the Automation controls
@@ -62,7 +62,7 @@ test("AU-1/AU-2 shadow mode needs a second administrator; then the engine's appr
   await page.goto("/automation");
   await expect(page.getByRole("heading", { name: "Automation controls" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Draft change…" })).toBeDisabled();
-  await page.getByLabel("Change mode for Personal loan").selectOption("SHADOW");
+  await choose(page.getByLabel("Change mode for Personal loan"), "SHADOW");
   await page.getByRole("button", { name: "Draft change…" }).click();
   await expect(dialog(page)).toContainText("Nothing changes until a second administrator");
   await dialog(page).getByLabel("Reason").fill("Pilot the new rule set in shadow");

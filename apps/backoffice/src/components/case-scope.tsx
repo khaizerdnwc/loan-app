@@ -42,3 +42,18 @@ export function CaseScopeFilter({
     />
   );
 }
+
+/**
+ * Whether a case matches a case list's search (All applications' toolbar, UX-4; the queues'
+ * toolbar, UX-8): its reference or the applicant's name
+ * contains the text, ignoring case and surrounding spaces. Filtered on the page over
+ * GET /cases?view=all (the API takes no `q`); an empty search matches every case.
+ */
+export function matchesSearch(
+  c: Pick<CaseSummary, "reference" | "applicantName">,
+  q: string,
+): boolean {
+  const text = q.trim().toLowerCase();
+  if (!text) return true;
+  return c.reference.toLowerCase().includes(text) || c.applicantName.toLowerCase().includes(text);
+}

@@ -1,5 +1,13 @@
 # UI parity with the team prototype
 
+> **Superseded for look and layout by ADR 0024 (29 Nov 2026).** The prototype was the visual
+> reference through the MVP. ADR 0024 makes a dashboard layout (light sidebar, top bar with
+> greeting, search and bell, KPI and chart cards, a Dashboard home) the reference for look
+> and layout, on the WhiteBank palette. The rows below stay as history of the MVP audit. The
+> behaviour rows (clickable rows, one button hierarchy, amounts through `formatPeso`,
+> monospace only for identifiers, the gold focus ring, filters kept in the URL, confirm
+> dialogs, readable errors, states on every screen) still apply.
+
 The prototype (the single-HTML "WhiteBank Lending Prototype" artifact, final "Retail Back
 Office" theme) is the reference for every screen. This note lists each difference found when
 our screens were compared with their prototype screens, and what happened to it. Screenshots of
@@ -52,7 +60,7 @@ The rules that came out of this, and the component list, are in
 | 22 | Menu button is a 34px icon button (hamburger) | A "Menu" text button | **fixed** — icon button named "Menu" |
 | 23 | "Run simulation" starts a guided demo | Our button links to Simulated services, and showed on that page too | **fixed** (hidden on the page it links to); a guided demo is not built |
 | 24 | Breadcrumb on a case: "Applications / All applications / APP-1042" | "All applications / Case" | **fixed** — on a case the top bar reads "<group> / All applications (a link) / <reference>"; the case page names its reference through `useShellCrumb`, and the bar says "Case" until it has loaded. Below 860px, where the top bar hides its crumb, the case header shows "All applications / <reference>" instead |
-| 25 | Brand mark, search, bank logo, environment chip, notifications bell | Not present | **later / deferred** — no search or notifications in this release (docs/ACCEPTANCE.md, Deferred) |
+| 25 | Brand mark, search, bank logo, environment chip, notifications bell | Not present | **later / deferred** in the MVP — no search box or bell (notifications later landed as their own page, NTF-1..NTF-3). **In scope under ADR 0024** on `feat/ui-refresh`: the brand in the light sidebar, a case search and a bell with the unread count in the top bar (UX-3, UX-4); bank logo and environment chip not planned |
 
 ## Screens
 

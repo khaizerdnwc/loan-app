@@ -42,6 +42,8 @@
  *   - problem-code-through-constant      : the backoffice compares err.code / blockedBy with ProblemCode, never a literal
  *   - no-engine-version-literal          : screens never key on rule-set/scorecard versions; use the decision view
  *   - no-reason-code-literal             : screens never branch on reason codes ("R10"); use the API's view
+ *   - percent-through-formatter          : percentages through formatRatioPercent/formatPercent, never `${n}%`
+ *   - no-mixed-breakpoint-units          : one breakpoint unit per element, never sm:… beside min-[…px]:
  */
 import { sourceHash } from "./_source-hash.js";
 import moneyColumnNumeric from "./rules/money-column-numeric.js";
@@ -57,6 +59,7 @@ import noEngineVersionLiteral from "./rules/no-engine-version-literal.js";
 import noErrorNameBranching from "./rules/no-error-name-branching.js";
 import noFloatMoney from "./rules/no-float-money.js";
 import noMathRandomInServer from "./rules/no-math-random-in-server.js";
+import noMixedBreakpointUnits from "./rules/no-mixed-breakpoint-units.js";
 import noMoneyParseInController from "./rules/no-money-parse-in-controller.js";
 import noProcessEnvOutsideConfig from "./rules/no-process-env-outside-config.js";
 import noProviderCallInTransaction from "./rules/no-provider-call-in-transaction.js";
@@ -70,6 +73,7 @@ import noTitleOnDisabledControl from "./rules/no-title-on-disabled-control.js";
 import noTodoComment from "./rules/no-todo-comment.js";
 import noTypeormQueryLogging from "./rules/no-typeorm-query-logging.js";
 import noTypeormSynchronize from "./rules/no-typeorm-synchronize.js";
+import percentThroughFormatter from "./rules/percent-through-formatter.js";
 import problemCodeThroughConstant from "./rules/problem-code-through-constant.js";
 import requireLabelInName from "./rules/require-label-in-name.js";
 import requireOrderWithTake from "./rules/require-order-with-take.js";
@@ -113,5 +117,7 @@ export default {
     "money-column-numeric": moneyColumnNumeric,
     "no-reason-code-literal": noReasonCodeLiteral,
     "no-engine-version-literal": noEngineVersionLiteral,
+    "percent-through-formatter": percentThroughFormatter,
+    "no-mixed-breakpoint-units": noMixedBreakpointUnits,
   },
 };

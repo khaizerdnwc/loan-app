@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import {
   Avatar,
   Button,
@@ -192,15 +192,79 @@ describe("form controls", () => {
     const select = screen.getByLabelText("Reason");
     const textarea = screen.getByLabelText("Note");
     for (const el of [input, select, textarea]) {
-      for (const cls of ["rounded-btn", "border-line", "text-base", "px-3"]) {
+      for (const cls of [
+        "rounded-btn",
+        "border-line-strong",
+        "bg-surface",
+        "text-base",
+        "px-3.5",
+      ]) {
         expect(el.className).toContain(cls);
       }
     }
     expect(input.className).toContain("h-11");
     expect(select.className).toContain("h-11");
     expect(textarea.className).toContain("min-h-24");
+    // R7: focus is one solid gold-700 edge (the border plus a 1px inset ring of the same
+    // colour), never the offset outline ring that read as a double border; each control is
+    // marked data-field so globals.css drops the app's global outline for it.
+    for (const el of [input, select, textarea]) {
+      const classes = el.className.split(/\s+/);
+      expect(classes).toEqual(
+        expect.arrayContaining([
+          "focus:outline-none",
+          "focus-visible:outline-none",
+          "focus:border-gold-700",
+          "focus:ring-1",
+          "focus:ring-inset",
+          "focus:ring-gold-700",
+        ]),
+      );
+      expect(classes.some((c) => /outline-offset|outline-2|outline-gold/.test(c))).toBe(false);
+      expect(el).toHaveAttribute("data-field");
+    }
     expect(textarea).toHaveAttribute("aria-invalid", "true");
     expect(textarea).toHaveAccessibleDescription("Too short");
+  });
+
+  it("Select's trigger is the Input's box exactly, with its own chevron in place of the native arrow", () => {
+    render(
+      <>
+        <Field label="Amount">
+          <Input defaultValue="1" />
+        </Field>
+        <Field label="Reason">
+          <Select defaultValue="b" onChange={() => {}}>
+            <option value="a">A</option>
+            <option value="b">B</option>
+          </Select>
+        </Field>
+      </>,
+    );
+    const input = screen.getByLabelText("Amount");
+    const select = screen.getByLabelText("Reason");
+    // R8a: a custom select-only combobox, named by the Field's label.
+    expect(screen.getByRole("combobox", { name: "Reason" })).toBe(select);
+    expect(select).toHaveAttribute("data-value", "b");
+    expect(select).toHaveTextContent("B");
+    // Every class of the Input's box is on the trigger, except h-11 which the Select sets
+    // itself (the same height); it only adds its layout, the aria-disabled look and the cursor.
+    const inputClasses = input.className.split(/\s+/);
+    const selectClasses = select.className.split(/\s+/);
+    expect(inputClasses.filter((c) => !selectClasses.includes(c))).toEqual([]);
+    const extra = selectClasses.filter((c) => !inputClasses.includes(c));
+    expect(
+      extra.every((c) =>
+        /^(aria-disabled:|flex$|items-center$|gap-2$|cursor-pointer$|text-left$|whitespace-nowrap$|select-none$|min-w-0$)/.test(
+          c,
+        ),
+      ),
+    ).toBe(true);
+    expect(select).toHaveAttribute("data-select");
+    const chevron = select.querySelector('svg[data-icon="chevronDown"]');
+    expect(chevron).not.toBeNull();
+    expect(chevron).toHaveAttribute("aria-hidden", "true");
+    expect(chevron?.getAttribute("class")).toContain("pointer-events-none");
   });
 
   it("passes a ref through, so focus can be moved to a control", () => {
@@ -328,6 +392,9 @@ describe("icons, avatars and grade tiles (prototype look)", () => {
     expect(avatar).toHaveTextContent("PT");
     expect(avatar).toHaveAttribute("aria-hidden", "true");
     expect(avatar?.className).toMatch(/bg-lav/);
+    // A circle (R7), not the prototype's rounded square.
+    expect(avatar).toHaveClass("rounded-full");
+    expect(avatar).not.toHaveClass("rounded-tile");
   });
 
   it.each([
@@ -383,6 +450,110 @@ describe("the segmented stage filter", () => {
     expect(onChange).toHaveBeenCalledWith("REVIEW");
     expect(review).toHaveAttribute("aria-pressed", "true");
     expect(all).toHaveAttribute("aria-pressed", "false");
+  });
+
+  describe("the sliding indicator (R8b, UX-14)", () => {
+    // jsdom lays nothing out: give each button a width from its text and an offset from its
+    // place in the track, as a browser would.
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.tagName === "BUTTON" ? 10 * (this.textContent ?? "").length : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        let x = 6;
+        let prev = this.previousElementSibling;
+        while (prev) {
+          if (prev.tagName === "BUTTON") x += 10 * (prev.textContent ?? "").length + 4;
+          prev = prev.previousElementSibling;
+        }
+        return this.tagName === "BUTTON" ? x : 0;
+      });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const indicator = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>("[data-segment-indicator]");
+
+    it("sits under the chosen button and moves to the next choice by transform and width", async () => {
+      const { container } = render(<Filter onChange={() => {}} />);
+      const pill = indicator(container);
+      expect(pill).not.toBeNull();
+      expect(pill).toHaveAttribute("aria-hidden", "true");
+      expect(pill?.className).toMatch(/bg-ink-800/);
+      // "All4": 4 characters, the first button.
+      expect(pill?.style.transform).toBe("translateX(6px)");
+      expect(pill?.style.width).toBe("40px");
+      // Once measured, the chosen button lets the indicator show through: white text, no fill.
+      const all = screen.getByRole("button", { name: /^All\s*4$/ });
+      expect(all.className).toMatch(/text-white/);
+      expect(all.className).not.toMatch(/bg-ink-800/);
+
+      await userEvent.click(screen.getByRole("button", { name: /^In review\s*3$/ }));
+      // "In review3" (10 characters) after "All4" (40px) and the 4px gap.
+      expect(pill?.style.transform).toBe("translateX(50px)");
+      expect(pill?.style.width).toBe("100px");
+      // The same element moved: it slides rather than being redrawn in place.
+      expect(indicator(container)).toBe(pill);
+    });
+
+    it("slides over 200ms ease-out, with no transition under prefers-reduced-motion", () => {
+      const { container } = render(<Filter onChange={() => {}} />);
+      const pill = indicator(container) as HTMLElement;
+      expect(pill.className).toMatch(/transition-\[transform,width\]/);
+      expect(pill.className).toMatch(/duration-200/);
+      expect(pill.className).toMatch(/ease-out/);
+      expect(pill.className).toMatch(/motion-reduce:transition-none/);
+      // The chosen label turns white in the second half of the slide (delayed, then quick);
+      // the others carry no delay, so their hover tint is immediate. All of them stop
+      // animating under reduced motion.
+      const chosen = screen.getByRole("button", { pressed: true });
+      expect(chosen.className).toMatch(/delay-100/);
+      for (const b of screen.getAllByRole("button")) {
+        expect(b.className).toMatch(/duration-100/);
+        expect(b.className).toMatch(/motion-reduce:transition-none/);
+        if (b !== chosen) expect(b.className).not.toMatch(/delay-/);
+      }
+    });
+
+    it("layers the hover tint under the dark indicator and the labels above both (R9)", () => {
+      const { container } = render(<Filter onChange={() => {}} />);
+      const track = screen.getByRole("group", { name: "Filter by stage" });
+      // The track is its own stacking context, so the z-indexes below order only its parts.
+      expect(track.className).toMatch(/(^|\s)isolate(\s|$)/);
+      const pill = indicator(container) as HTMLElement;
+      expect(pill.className).toMatch(/(^|\s)z-\[1\](\s|$)/);
+      // The indicator comes before the buttons in the DOM, under them in reading order.
+      expect(track.querySelector("button")?.compareDocumentPosition(pill)).toBe(
+        Node.DOCUMENT_POSITION_PRECEDING,
+      );
+      const chosen = screen.getByRole("button", { pressed: true });
+      const other = screen.getByRole("button", { pressed: false });
+      for (const b of [chosen, other]) {
+        // The button itself sets no z-index (it would lift its tint over the indicator) until
+        // it has keyboard focus, when it rises above the indicator so its ring is never covered.
+        expect(b.className).not.toMatch(/(^|\s)z-\[/);
+        expect(b.className).toMatch(/focus-visible:z-\[3\]/);
+        // The label (and its count) is one layer above the indicator.
+        const label = b.querySelector("[data-segment-label]") as HTMLElement;
+        expect(label.className).toMatch(/(^|\s)relative(\s|$)/);
+        expect(label.className).toMatch(/(^|\s)z-\[2\](\s|$)/);
+        expect(label).toHaveTextContent(b.textContent ?? "");
+      }
+      // The unchosen option's tint is a pseudo layer at z-0, under the indicator; the button
+      // never takes a hover fill of its own.
+      expect(other.className).toMatch(/hover:before:bg-surface/);
+      expect(other.className).toMatch(/before:z-0/);
+      expect(other.className).toMatch(/motion-reduce:before:transition-none/);
+      expect(other.className).not.toMatch(/(^|\s)hover:bg-/);
+      // The chosen option carries no hover background class at all: nothing paints over its fill.
+      expect(chosen.className).not.toMatch(/hover:(before:)?bg-/);
+      expect(chosen.className).not.toMatch(/before:/);
+      expect(chosen.className).toMatch(/text-white/);
+    });
   });
 });
 

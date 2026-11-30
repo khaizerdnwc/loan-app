@@ -17,8 +17,9 @@ import { PageHeader } from "@/components/app-shell";
 import { LoadState } from "@/components/load-state";
 import { QueueBody, type StageFilter } from "@/components/queue-body";
 import { SlaUnavailable } from "@/components/sla";
+import { useListUrl } from "@/components/table-toolbar";
 import { api, errorMessage } from "@/lib/api";
-import { landingFor } from "@/lib/navigation";
+import { hasWorkQueue, landingFor } from "@/lib/navigation";
 import { useSession } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 
@@ -83,8 +84,8 @@ function stageOf(value: string | null): StageFilter {
 }
 
 /**
- * The work queue. Its filters (owner, stage) live in the URL (`?owner=mine|unassigned`,
- * `?stage=REVIEW`), so Back from a case restores them.
+ * The work queue. Its search and filters (owner, stage) live in the URL (`?q=`,
+ * `?owner=mine|unassigned`, `?stage=REVIEW`), so a reload and Back from a case restore them.
  */
 export default function QueuePage() {
   // useSearchParams needs a Suspense boundary in a statically rendered page.
@@ -99,21 +100,17 @@ function Queue() {
   const me = useSession();
   const router = useRouter();
   const params = useSearchParams();
+  const list = useListUrl();
   const stage = stageOf(params.get("stage"));
   const ownership = ownershipOf(params.get("owner"));
-  const go = (owner: Ownership, nextStage: StageFilter) => {
-    const q = new URLSearchParams();
-    const o = OWNER_PARAM[owner];
-    if (o) q.set("owner", o);
-    if (nextStage !== "ALL") q.set("stage", nextStage);
-    const s = q.toString();
-    router.replace(s ? `/queue?${s}` : "/queue", { scroll: false });
-  };
-  const setStage = (next: StageFilter) => go(ownership, next);
-  const setOwnership = (next: Ownership) => go(next, stage);
+  const search = list.get("q").trim();
+  // Each filter changes only its own parameter; the others (and the search) stay.
+  const setStage = (next: StageFilter) => list.set({ stage: next === "ALL" ? null : next });
+  const setOwnership = (next: Ownership) => list.set({ owner: OWNER_PARAM[next] });
+  const setSearch = (q: string) => list.set({ q });
   const [picking, setPicking] = useState<string | null>(null);
   const toast = useToast();
-  const hasQueue = landingFor(me.role) === "/queue";
+  const hasQueue = hasWorkQueue(me.role);
   const queue = useApi<CaseList>(hasQueue ? "/cases?view=queue" : null);
   // Stage clocks (PRD WF-003); the queue still works if they cannot be read.
   const clocks = useApi<SlaView[]>(hasQueue ? "/sla/cases?view=queue" : null);
@@ -162,31 +159,36 @@ function Queue() {
         error={queue.error}
         onRetry={queue.reload}
       />
-      {queue.data && officer && (
-        <div className="mb-4">
-          <SegmentedFilter
-            label="Filter by owner"
-            value={ownership}
-            onChange={setOwnership}
-            options={(Object.keys(OWNERSHIP) as Ownership[]).map((value) => ({
-              value,
-              label: OWNERSHIP_LABEL[value],
-              count: all.filter(OWNERSHIP[value](me.id)).length,
-            }))}
-          />
-        </div>
-      )}
       {queue.data && clocks.error && <SlaUnavailable what="queue" />}
       {queue.data && (
         <QueueBody
           staffRole={me.role}
           items={items}
+          // The stage options stay those of the whole queue whatever the owner filter (R8b).
+          stageItems={all}
           stage={stage}
           onStage={setStage}
           empty={officer && ownership !== "ALL" ? OWNERSHIP_EMPTY[ownership] : copy.empty}
           onPick={officer ? pick : undefined}
           pickingId={picking}
           sla={sla}
+          // Nothing to search in an empty queue.
+          search={all.length > 0 ? { value: search, onChange: setSearch } : undefined}
+          narrowed={officer && ownership !== "ALL"}
+          filters={
+            officer && (
+              <SegmentedFilter
+                label="Filter by owner"
+                value={ownership}
+                onChange={setOwnership}
+                options={(Object.keys(OWNERSHIP) as Ownership[]).map((value) => ({
+                  value,
+                  label: OWNERSHIP_LABEL[value],
+                  count: all.filter(OWNERSHIP[value](me.id)).length,
+                }))}
+              />
+            )
+          }
         />
       )}
     </>

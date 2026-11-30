@@ -14,6 +14,7 @@ import noDatasourceOutsideRepository from "../src/rules/no-datasource-outside-re
 import noEngineVersionLiteral from "../src/rules/no-engine-version-literal.js";
 import noFloatMoney from "../src/rules/no-float-money.js";
 import noMathRandomInServer from "../src/rules/no-math-random-in-server.js";
+import noMixedBreakpointUnits from "../src/rules/no-mixed-breakpoint-units.js";
 import noMoneyParseInController from "../src/rules/no-money-parse-in-controller.js";
 import noProcessEnvOutsideConfig from "../src/rules/no-process-env-outside-config.js";
 import noProviderCallInTransaction from "../src/rules/no-provider-call-in-transaction.js";
@@ -25,6 +26,7 @@ import noStatusOnlyAssertion from "../src/rules/no-status-only-assertion.js";
 import noTodoComment from "../src/rules/no-todo-comment.js";
 import noTypeormQueryLogging from "../src/rules/no-typeorm-query-logging.js";
 import noTypeormSynchronize from "../src/rules/no-typeorm-synchronize.js";
+import percentThroughFormatter from "../src/rules/percent-through-formatter.js";
 import problemCodeThroughConstant from "../src/rules/problem-code-through-constant.js";
 import requireOrderWithTake from "../src/rules/require-order-with-take.js";
 import requireRolesOnControllerHandler from "../src/rules/require-roles-on-controller-handler.js";
@@ -496,8 +498,85 @@ ruleTester.run("no-raw-colour", asRule(noRawColour), {
     { filename: WEB, code: "const c = <div className='bg-gold-500 text-ink-900' />;" },
     { filename: WEB, code: "const a = <a href='#main-content'>Skip</a>;" },
     { filename: at("packages/ui/src/tokens.test.tsx"), code: "const c = '#fff';" },
+    // Token classes on SVG, and the paint keywords that are not colours.
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <svg fill='none' stroke='currentColor'><circle className='stroke-ink-800 fill-transparent' /><rect fill='url(#g)' stroke='transparent' /><path fill={'inherit'} /></svg>;",
+    },
+    // A named colour word outside a paint property is just a word.
+    { filename: WEB, code: "const t = { tone: 'gold', label: 'Red flag' };" },
+    { filename: WEB, code: "const c = <Pill tone='gold'>white</Pill>;" },
+    { filename: WEB, code: "const c = <div className='aria-[invalid=true]:border-bad-500' />;" },
+    // A computed key is not a paint property the rule can name: ignored.
+    { filename: WEB, code: "const s = { [fill]: 'red' };" },
+    // The test of a conditional is not a paint value.
+    { filename: WEB, code: "const c = <rect fill={tone === 'red' ? 'currentColor' : 'none'} />;" },
   ],
   invalid: [
+    // Named colours on SVG paint attributes (UX-1).
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <circle fill='red' />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <path stroke={'White'} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: at("packages/ui/src/components/charts.tsx"),
+      code: "const c = <stop stopColor='gold' />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <rect style={{ fill: 'navy' }} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const s = { 'stop-color': 'black' };",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <div style={{ backgroundColor: 'whitesmoke' }} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <rect className='fill-[red]' />;",
+      errors: [{ messageId: "raw" }],
+    },
+    // A choice between values: each named colour in it is reported.
+    {
+      filename: WEB,
+      code: "const c = <circle fill={ok ? 'red' : 'blue'} />;",
+      errors: [{ messageId: "raw" }, { messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <circle fill={x || 'red'} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = <rect style={{ fill: ok ? 'red' : x }} />;",
+      errors: [{ messageId: "raw" }],
+    },
+    // `color` is a paint property on any element, a component's prop included (intended:
+    // a component that forwards it would paint a literal colour).
+    {
+      filename: WEB,
+      code: "const c = <Badge color='red'>New</Badge>;",
+      errors: [{ messageId: "raw" }],
+    },
+    {
+      filename: WEB,
+      code: "const c = `bg-[white] ${x}`;",
+      errors: [{ messageId: "raw" }],
+    },
     {
       filename: WEB,
       code: "const c = <div className='bg-[#D88728]' />;",
@@ -1117,6 +1196,179 @@ ruleTester.run("no-applicant-data-in-audit-append", asRule(noApplicantDataInAudi
       code: `class S { async go(m, a) { const entry = { summary: a.email };
         await this.audit.append(m, entry); } }`,
       errors: [{ messageId: "applicantData" }],
+    },
+  ],
+});
+
+ruleTester.run("percent-through-formatter", asRule(percentThroughFormatter), {
+  valid: [
+    // Through the shared formatters.
+    {
+      filename: WEB,
+      code: "const a = formatRatioPercent(r.share); const b = formatPercent(85, 0);",
+    },
+    // CSS, not a figure: a style value or a class.
+    { filename: WEB, code: "const B = ({ w }) => <span style={{ width: `${w}%` }} />;" },
+    { filename: WEB, code: "const B = ({ w }) => <span className={`w-[${w}%]`} />;" },
+    // A percent sign that does not follow a figure.
+    { filename: WEB, code: "const s = `100% synthetic ${name}`; const t = 'about %';" },
+    { filename: WEB, code: "const C = () => <p>% of cases</p>;" },
+    // Outside the backoffice, and in tests.
+    { filename: at("packages/ui/src/components/score-band.tsx"), code: "const p = `${v}%`;" },
+    { filename: at("apps/backoffice/test/x.test.tsx"), code: "expect(t).toBe(`${n}%`);" },
+  ],
+  invalid: [
+    {
+      filename: WEB,
+      code: "const v = `${rate.toFixed(1)}%`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const v = `${p} · ${n}% of approved`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    { filename: WEB, code: "const v = n + '%';", errors: [{ messageId: "handMade" }] },
+    {
+      filename: WEB,
+      code: "const v = n.toFixed(1) + `% of all`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const C = ({ n }) => <p>{n}%</p>;",
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const C = ({ n }) => <StatCard value={`${n}%`} />;",
+      errors: [{ messageId: "handMade" }],
+    },
+    // Spaces between the figure and the sign.
+    { filename: WEB, code: "const v = `${n} %`;", errors: [{ messageId: "handMade" }] },
+    {
+      filename: WEB,
+      code: "const v = `${n} % of all`;",
+      errors: [{ messageId: "handMade" }],
+    },
+    // A "%" string expression straight after another expression.
+    {
+      filename: WEB,
+      code: 'const C = ({ n }) => <p>{n}{"%"}</p>;',
+      errors: [{ messageId: "handMade" }],
+    },
+    {
+      filename: WEB,
+      code: "const C = ({ n }) => <p>{n}{`% approved`}</p>;",
+      errors: [{ messageId: "handMade" }],
+    },
+    // A property that is not style-shaped is a figure, even in an object.
+    { filename: WEB, code: "const row = { label: `${n}%` };", errors: [{ messageId: "handMade" }] },
+  ],
+});
+
+ruleTester.run("percent-through-formatter (CSS branches)", asRule(percentThroughFormatter), {
+  valid: [
+    // The `class` attribute, like className.
+    { filename: WEB, code: "const B = ({ w }) => <span class={`w-[${w}%]`} />;" },
+    // Concatenation inside CSS (a BinaryExpression in a style or className).
+    { filename: WEB, code: "const B = ({ w }) => <span style={{ width: w + '%' }} />;" },
+    { filename: WEB, code: "const B = ({ w }) => <span className={'w-[' + w + '%]'} />;" },
+    // A style object built outside JSX: style-shaped keys are CSS.
+    {
+      filename: WEB,
+      code:
+        "const s = { width: `${w}%`, height: `${h}%`, left: `${l}%`, right: w + '%', " +
+        "top: `${t}%`, bottom: `${b}%`, insetInlineStart: `${i}%`, flexBasis: `${f}%`, " +
+        "maxWidth: `${a}%`, minWidth: `${a}%`, maxHeight: `${a}%`, minHeight: `${a}%` };",
+    },
+    { filename: WEB, code: "const s = { 'width': `${w} %` };" },
+    // Something other than a "%" after an expression in JSX, or a "%" after no expression.
+    { filename: WEB, code: "const C = ({ n }) => <p>{n}{' cases'}</p>;" },
+    { filename: WEB, code: "const C = ({ n }) => <p>{'%'} of {n}</p>;" },
+  ],
+  invalid: [
+    // A computed key is not known to be a style key.
+    { filename: WEB, code: "const s = { [k]: `${w}%` };", errors: [{ messageId: "handMade" }] },
+    // A percent outside the class attribute on the same element is still a figure.
+    {
+      filename: WEB,
+      code: "const B = ({ w }) => <span class=\"x\" title={w + '%'} />;",
+      errors: [{ messageId: "handMade" }],
+    },
+  ],
+});
+
+const MIXED = 'const C = () => <div className="sm:grid-cols-2 min-[1100px]:grid-cols-4" />;';
+
+ruleTester.run("no-mixed-breakpoint-units", asRule(noMixedBreakpointUnits), {
+  valid: [
+    // px-only and named-only.
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="grid min-[521px]:grid-cols-2 min-[1100px]:grid-cols-4" />;',
+    },
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="grid sm:grid-cols-2 lg:grid-cols-4" />;',
+    },
+    {
+      filename: WEB,
+      code: 'const C = ({ x }) => <div className={cn("max-sm:hidden", x && "lg:flex")} />;',
+    },
+    // A px width utility is not a breakpoint variant.
+    { filename: WEB, code: 'const C = () => <div className="max-w-[1100px] sm:p-2" />;' },
+    // An arbitrary variant that is not a breakpoint.
+    { filename: WEB, code: 'const C = () => <div className="data-[open]:flex md:p-2" />;' },
+    // Outside the gate (apps/api/src), and in a test file.
+    { filename: at("apps/api/src/reports/report-card.tsx"), code: MIXED },
+    { filename: at("apps/backoffice/test/x.test.tsx"), code: MIXED },
+  ],
+  invalid: [
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="grid sm:grid-cols-2 min-[1100px]:grid-cols-4" />;',
+      errors: [
+        {
+          messageId: "mixed",
+          data: { named: "sm:grid-cols-2", arbitrary: "min-[1100px]:grid-cols-4" },
+        },
+      ],
+    },
+    {
+      filename: WEB,
+      code: 'const C = () => <div className={cn("grid sm:grid-cols-2", "min-[1100px]:grid-cols-4")} />;',
+      errors: [{ messageId: "mixed" }],
+    },
+    {
+      filename: WEB,
+      code: 'const C = ({ x }) => <div className={x ? "max-sm:hidden" : "min-[860px]:flex"} />;',
+      errors: [{ messageId: "mixed" }],
+    },
+    {
+      filename: WEB,
+      code: 'const c = cn("md:p-2", "max-[700px]:p-1");',
+      errors: [{ messageId: "mixed" }],
+    },
+    // The min- form of a named breakpoint.
+    {
+      filename: WEB,
+      code: 'const C = () => <div className="min-md:flex max-[700px]:hidden" />;',
+      errors: [
+        { messageId: "mixed", data: { named: "min-md:flex", arbitrary: "max-[700px]:hidden" } },
+      ],
+    },
+    // A template part with a nested cn(): reported once, on the attribute.
+    {
+      filename: WEB,
+      code: 'const C = ({ x }) => <div className={`lg:flex ${cn("min-[900px]:grid", x)}`} />;',
+      errors: [{ messageId: "mixed" }],
+    },
+    // Stacked variants, the `class` attribute, and packages/ui.
+    {
+      filename: at("packages/ui/src/components/card.tsx"),
+      code: 'const C = () => <div class="hover:md:p-2 max-[700px]:hover:p-1" />;',
+      errors: [{ messageId: "mixed" }],
     },
   ],
 });

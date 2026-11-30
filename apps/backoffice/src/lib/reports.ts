@@ -6,6 +6,24 @@ export const PERIODS = [
 ] as const;
 export type PeriodDays = (typeof PERIODS)[number]["value"];
 
+/**
+ * A rate over a zero denominator (the API sends "0.0000" for it) is not a figure: the report
+ * screens and the Dashboard both show this instead of "0.0%", with `notComputedNote` naming
+ * the zero count (lesson ui-ux-20261128-no-figure-below-minimum).
+ */
+export const RATE_NOT_COMPUTED = "Not computed";
+
+/** "0 decisions in the last 30 days, so there is no rate." */
+export function notComputedNote(counted: string, period: string): string {
+  return `0 ${counted} ${period}, so there is no rate`;
+}
+
+/**
+ * The centre label of a decision donut. Not "Decisions": that is the decision count card's
+ * label, and the journeys find that card by its exact text.
+ */
+export const DECIDED_CENTRE = "Decided";
+
 const PH_OFFSET_MS = 8 * 3_600_000;
 const DAY_MS = 86_400_000;
 
@@ -14,12 +32,4 @@ export function periodQuery(days: number, now = new Date()): string {
   const today = new Date(now.getTime() + PH_OFFSET_MS);
   const from = new Date(today.getTime() - (days - 1) * DAY_MS);
   return `?from=${from.toISOString().slice(0, 10)}&to=${today.toISOString().slice(0, 10)}`;
-}
-
-/** A share string such as "0.6400" as "64%" ("64.5%" when it has a fraction). */
-export function percent(share: string): string {
-  const [whole = "0", frac = "0000"] = share.split(".");
-  const basisPoints = Number(whole) * 10_000 + Number(frac.padEnd(4, "0").slice(0, 4));
-  const tenths = Math.round(basisPoints / 10);
-  return tenths % 10 === 0 ? `${tenths / 10}%` : `${Math.floor(tenths / 10)}.${tenths % 10}%`;
 }

@@ -164,9 +164,9 @@ describe("AuditLog (AUD-6, AUD-7)", () => {
   it("names actions in words in the filter and the table, keeping the code", async () => {
     stubApi([{ items: [entry({})], nextBefore: null }]);
     render(<AuditLog canOpenCases />);
-    expect(await screen.findByRole("option", { name: "Sign-in refused" })).toHaveValue(
-      "SIGN_IN_FAILED",
-    );
+    expect(
+      await screen.findByRole("option", { name: "Sign-in refused", hidden: true }),
+    ).toHaveAttribute("data-value", "SIGN_IN_FAILED");
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Application created")).toBeInTheDocument();
     expect(within(table).getByText("CASE_CREATED")).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe("AuditLog (AUD-6, AUD-7)", () => {
     );
     render(<AuditLog canOpenCases />);
     expect(await screen.findByText(/list of actions could not be loaded/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Action")).toBeDisabled();
+    expect(screen.getByLabelText("Action")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("shows the API's field error next to the filter it is about", async () => {
@@ -219,6 +219,28 @@ describe("AuditLog (AUD-6, AUD-7)", () => {
       "The date range ends before it starts.",
     );
     expect(screen.getByText("Choose a date on or after the start date.")).toBeInTheDocument();
+  });
+
+  it("UX-8 its server-side filters sit in the list's table toolbar; Search keeps its exact name", async () => {
+    const fetchMock = stubApi([
+      { items: [entry({ seq: 9 })], nextBefore: null },
+      { items: [], nextBefore: null },
+    ]);
+    const { container } = render(<AuditLog canOpenCases />);
+    await screen.findByText("Created draft APP-1001.");
+    const toolbar = container.querySelector('[data-part="table-toolbar"]') as HTMLElement;
+    expect(toolbar).not.toBeNull();
+    const form = within(toolbar).getByRole("form", { name: "Filter entries" });
+    for (const label of ["Person", "Action", "From", "To", "Case reference"]) {
+      expect(within(form).getByLabelText(label)).toBeInTheDocument();
+    }
+    // No page-side search box: the filters go to the API, never over one page of entries.
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    // The browser journeys click it by this exact name.
+    await userEvent.type(within(form).getByLabelText("Person"), "nobody");
+    await userEvent.click(within(form).getByRole("button", { name: "Search" }));
+    expect(await screen.findByText("No entries match these filters.")).toBeInTheDocument();
+    expect(eventCalls(fetchMock).at(-1)).toContain("actor=nobody");
   });
 });
 

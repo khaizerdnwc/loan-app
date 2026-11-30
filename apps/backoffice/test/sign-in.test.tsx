@@ -68,14 +68,14 @@ describe("sign-in page (test sign-in, R-10)", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("signs in and goes to the role's landing screen", async () => {
+  it("signs in and goes to the role's landing screen, the Dashboard (UX-7)", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(json(200, RINA));
     vi.stubGlobal("fetch", fetchMock);
     render(<SignInPage />);
     await userEvent.type(screen.getByRole("textbox", { name: "Username" }), "Rina");
     await userEvent.type(screen.getByLabelText("Password"), "Password123!");
     await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/queue"));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/auth/sign-in");
     expect(JSON.parse(String(init.body))).toEqual({ username: "Rina", password: "Password123!" });

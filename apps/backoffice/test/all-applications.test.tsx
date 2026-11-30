@@ -173,3 +173,125 @@ describe("All applications screen (U-5)", () => {
     }
   });
 });
+
+describe("All applications search in its toolbar (UX-4, R7)", () => {
+  // "app-1001" matches Joel only by his reference; "RAMOS" matches Liza only by her name.
+  const searchable = [
+    summary("1001", "REVIEW", "Joel Reyes"),
+    summary("1002", "DRAFT", "Liza Ramos"),
+    summary("1003", "DISBURSED", "Maria Santos"),
+    summary("1004", "WITHDRAWN", "Rosa Santos"),
+  ];
+  const box = () => screen.getByRole("searchbox", { name: "Search this list" });
+  const toolbar = (container: HTMLElement) =>
+    container.querySelector('[data-part="table-toolbar"]') as HTMLElement;
+
+  it("puts a labelled search box in the list's table toolbar beside the scope filter", async () => {
+    stubList(searchable);
+    const { container } = render(<AllCasesPage />);
+    await screen.findByRole("table");
+    const bar = toolbar(container);
+    expect(within(bar).getByRole("searchbox", { name: "Search this list" })).toBe(box());
+    expect(box()).toHaveAttribute("placeholder", "Filter by reference or applicant name");
+    expect(within(bar).getByRole("group", { name: "Show applications" })).toBeInTheDocument();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+  });
+
+  it.each(["LOAN_OFFICER", "APPROVER", "LOAN_OPERATIONS", "COMPLIANCE"])(
+    "gives %s the search box",
+    async (role) => {
+      me.role = role;
+      stubList(searchable);
+      render(<AllCasesPage />);
+      await screen.findByRole("table");
+      expect(box()).toBeInTheDocument();
+    },
+  );
+
+  it("has no search box while the list holds no case at all", async () => {
+    stubList([]);
+    render(<AllCasesPage />);
+    expect(await screen.findByText("No applications in progress.")).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("typing writes ?q= beside the scope, and the list narrows to the matches", async () => {
+    url.search = "?scope=all";
+    stubList(searchable);
+    const replace = vi.spyOn(router, "replace");
+    const { rerender } = render(<AllCasesPage />);
+    await screen.findByRole("table");
+    await userEvent.type(box(), "ramos");
+    expect(replace).toHaveBeenLastCalledWith("/cases?scope=all&q=ramos", { scroll: false });
+    rerender(<AllCasesPage />);
+    expect(names()).toEqual(["Liza Ramos"]);
+    expect(box()).toHaveValue("ramos");
+  });
+
+  it.each([
+    ["app-1001", ["Joel Reyes"]],
+    ["RAMOS", ["Liza Ramos"]],
+  ])(
+    "?q=%s lists only the matching case (by reference or by name, ignoring case), and the box shows it",
+    async (q, expected) => {
+      url.search = `?q=${q}`;
+      stubList(searchable);
+      render(<AllCasesPage />);
+      await screen.findByRole("table");
+      expect(names()).toEqual(expected);
+      expect(box()).toHaveValue(q);
+    },
+  );
+
+  it("filters on the page over GET /cases?view=all: the API is never sent q", async () => {
+    url.search = "?q=reyes";
+    stubList(searchable);
+    render(<AllCasesPage />);
+    await screen.findByRole("table");
+    const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
+    expect(urls.some((u) => u.includes("/cases?view=all"))).toBe(true);
+    expect(urls.some((u) => u.includes("q="))).toBe(false);
+  });
+
+  it("with no match says so, keeps the box, and Clear search keeps the scope and hands focus back to the box", async () => {
+    url.search = "?scope=all&q=zzz";
+    stubList(searchable);
+    const replace = vi.spyOn(router, "replace");
+    render(<AllCasesPage />);
+    expect(await screen.findByText("No cases match 'zzz'")).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(box()).toHaveValue("zzz");
+    await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(replace).toHaveBeenLastCalledWith("/cases?scope=all", { scroll: false });
+    expect(box()).toHaveFocus();
+  });
+
+  it("keeps q in the URL beside the scope (U-5): the counts follow the search, a scope change keeps it", async () => {
+    url.search = "?q=santos";
+    stubList(searchable);
+    const replace = vi.spyOn(router, "replace");
+    const { rerender } = render(<AllCasesPage />);
+    expect(await screen.findByText("No cases match 'santos' in this view")).toBeInTheDocument();
+    // Both Santos cases are closed; the counts are of the matches only.
+    expect(scopeButton("In progress", 0)).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(scopeButton("Closed", 2));
+    expect(replace).toHaveBeenLastCalledWith("/cases?scope=closed&q=santos", { scroll: false });
+    rerender(<AllCasesPage />);
+    expect(names()).toEqual(["Maria Santos", "Rosa Santos"]);
+    expect(box()).toHaveValue("santos");
+    // Clearing the box drops q and keeps the scope; the counts are of every case again.
+    await userEvent.clear(box());
+    expect(replace).toHaveBeenLastCalledWith("/cases?scope=closed", { scroll: false });
+    rerender(<AllCasesPage />);
+    expect(scopeButton("All", 4)).toBeInTheDocument();
+  });
+
+  it("announces counts only in its live line, never the query", async () => {
+    url.search = "?scope=all&q=santos";
+    stubList(searchable);
+    render(<AllCasesPage />);
+    await screen.findByRole("table");
+    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("2 of 4 match"));
+    expect(screen.getByRole("status")).not.toHaveTextContent("santos");
+  });
+});

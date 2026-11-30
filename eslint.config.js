@@ -76,6 +76,8 @@ export default tseslint.config(
       "house/money-column-numeric": "error",
       "house/no-reason-code-literal": "error",
       "house/no-engine-version-literal": "error",
+      "house/percent-through-formatter": "error",
+      "house/no-mixed-breakpoint-units": "error",
       // eslint-plugin-security: the generic Node security checks.
       "security/detect-eval-with-expression": "error",
       "security/detect-child-process": "error",
@@ -94,8 +96,7 @@ export default tseslint.config(
   },
   {
     // Tooling and gate scripts legitimately spawn processes and read files by path, and
-    // their regexes run over repo files, never over user input (nxlvl never linted these
-    // folders with the security plugin at all).
+    // their regexes run over repo files, never over user input.
     files: ["tools/**", "scripts/**", "packages/eslint-house/**", "**/*.config.{ts,js,mjs}"],
     rules: {
       "security/detect-child-process": "off",

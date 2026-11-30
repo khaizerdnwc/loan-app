@@ -5,7 +5,8 @@ export type ButtonVariant = "primary" | "accent" | "secondary" | "danger" | "gho
 export type ButtonSize = "md" | "sm";
 
 /**
- * One button hierarchy, copied from the prototype's final theme (.btn, .btn.pri, .btn.dan):
+ * One button hierarchy (the prototype's .btn, .btn.pri, .btn.dan, kept under ADR 0024 on the
+ * white card surface):
  *
  * - `primary`   dark ink, white text: the one action that moves the work forward. At most one
  *               per card or dialog.
@@ -17,10 +18,14 @@ export type ButtonSize = "md" | "sm";
  * ("New assisted application", "Submit application"); new code uses `primary`.
  * Disabled looks disabled (sunken fill, muted text), not a faded copy of the variant.
  */
+/*
+ * Focus is the solid gold-700 ring at a 2px offset: on a dark button the ring sits on the
+ * light surface around it (5.3–5.7:1), never on the ink fill (2.4:1), so keep the offset.
+ */
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "border-ink-800 bg-ink-800 text-white hover:border-ink-900 hover:bg-ink-900",
   accent: "border-ink-800 bg-ink-800 text-white hover:border-ink-900 hover:bg-ink-900",
-  secondary: "border-line-strong bg-white text-ink-800 hover:bg-mist-050",
+  secondary: "border-line-strong bg-surface text-ink-800 hover:border-mist-400 hover:bg-mist-050",
   danger: "border-bad-700 bg-bad-700 text-white hover:border-bad-800 hover:bg-bad-800",
   ghost: "border-transparent bg-transparent text-ink-700 hover:bg-mist-100",
 };
