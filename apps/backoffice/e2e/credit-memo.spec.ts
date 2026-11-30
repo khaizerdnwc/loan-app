@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { caseHeader, dialog, history, openCase, submitApplication } from "./support";
+import { caseHeader, choose, dialog, history, openCase, submitApplication } from "./support";
 
 /**
  * CM-1..CM-4 in the browser (PRD WF-008): the loan officer starts the credit memo from the draft
@@ -47,10 +47,10 @@ test("CM-1..CM-4 write the credit memo in review, then the approver reads it rea
   // Recommending does not need the memo, and makes it read-only.
   await page.getByRole("button", { name: "Recommend a decision" }).click();
   const recommend = dialog(page);
-  await recommend.getByLabel("Recommendation").selectOption("COUNTER_OFFER");
+  await choose(recommend.getByLabel("Recommendation"), "COUNTER_OFFER");
   await recommend.getByLabel("Amount (pesos)").fill("120000");
   await recommend.getByLabel("Tenor (months)").fill("36");
-  await recommend.getByLabel(/Reason code/).selectOption("OV04");
+  await choose(recommend.getByLabel(/Reason code/), "OV04");
   await recommend.getByLabel("Rationale").fill("Thin file: see the credit memo.");
   await recommend.getByRole("button", { name: "Send to approver" }).click();
   await expect(recommend).toBeHidden();

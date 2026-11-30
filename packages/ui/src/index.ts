@@ -18,7 +18,6 @@ export {
   FormGrid,
   FormStack,
   Input,
-  Select,
   Textarea,
 } from "./components/field";
 export { GRADE_FILL, GradeTile } from "./components/grade-tile";
@@ -34,6 +33,12 @@ export {
 } from "./components/pill";
 export { ScoreBand, type ScoreBandProps } from "./components/score-band";
 export { SegmentedFilter, type SegmentedFilterProps } from "./components/segmented-filter";
+export {
+  Select,
+  type SelectChangeEvent,
+  type SelectOption,
+  type SelectProps,
+} from "./components/select";
 export { SimulatedLabel } from "./components/simulation-label";
 export { StageBar } from "./components/stage-bar";
 export { StatCard } from "./components/stat-card";

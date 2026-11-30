@@ -16,5 +16,14 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // chromium always (the gate passes --project=chromium). webkit, Safari's engine, is opt-in
+  // for checking that the custom Select (UX-12) and the rest behave the same there: it exists
+  // only with E2E_WEBKIT=1, so plain `pnpm test:e2e` and verify.sh are unchanged. Run it with
+  // `playwright install webkit`, then `E2E_WEBKIT=1 playwright test --project=webkit [spec]`.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    ...(process.env.E2E_WEBKIT === "1"
+      ? [{ name: "webkit", use: { ...devices["Desktop Safari"] } }]
+      : []),
+  ],
 });

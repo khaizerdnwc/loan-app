@@ -4,6 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import NewApplicationPage from "@/app/(staff)/cases/new/page";
+import { chooseOption, optionTexts } from "./support/select";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -78,7 +79,7 @@ const renderPage = () =>
     </ToastProvider>,
   );
 
-const applicantSelect = () => screen.getByLabelText("Applicant", { selector: "select" });
+const applicantSelect = () => screen.getByRole("combobox", { name: "Applicant" });
 
 describe("New application: a newly captured applicant is selected (WI-1)", () => {
   it("a blank months-with-employer field is sent as nothing, never 0, and the API's officer wording shows under it without the field token", async () => {
@@ -137,9 +138,8 @@ describe("New application: a newly captured applicant is selected (WI-1)", () =>
     await within(dialog).findByTestId("core-customer");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add applicant" }));
 
-    await vi.waitFor(() => expect(applicantSelect()).toHaveValue(CELESTE.id));
-    const select = applicantSelect() as HTMLSelectElement;
-    expect(select.selectedOptions[0]?.textContent).toContain("Celeste Navarro");
+    await vi.waitFor(() => expect(applicantSelect()).toHaveAttribute("data-value", CELESTE.id));
+    expect(applicantSelect()).toHaveTextContent("Celeste Navarro");
   });
 
   it("selects a customer already on file when the officer chooses them", async () => {
@@ -151,7 +151,7 @@ describe("New application: a newly captured applicant is selected (WI-1)", () =>
     await userEvent.click(within(dialog).getByRole("button", { name: "Find in core" }));
     // On file since the page loaded (captured elsewhere): not yet in the page's list.
     await userEvent.click(await within(dialog).findByRole("button", { name: "Choose them" }));
-    await vi.waitFor(() => expect(applicantSelect()).toHaveValue(CELESTE.id));
+    await vi.waitFor(() => expect(applicantSelect()).toHaveAttribute("data-value", CELESTE.id));
   });
 
   /** Find CIF-100412 (on file, not in the page's list) and choose them. */
@@ -203,17 +203,17 @@ describe("New application: a newly captured applicant is selected (WI-1)", () =>
           "Could not load Celeste Navarro into the list; try again or reload the page.",
         ),
       ).toBeInTheDocument();
-      expect(applicantSelect()).toHaveValue("");
+      expect(applicantSelect()).toHaveAttribute("data-value", "");
 
       if (label === "fails") {
         // The list's own "Try again" brings Celeste in: she is listed, not selected.
         await userEvent.click(screen.getByRole("button", { name: "Try again" }));
         await vi.waitFor(() =>
-          expect(screen.getAllByRole("option").map((o) => o.textContent)).toContainEqual(
+          expect(optionTexts(applicantSelect())).toContainEqual(
             expect.stringContaining("Celeste Navarro"),
           ),
         );
-        expect(applicantSelect()).toHaveValue("");
+        expect(applicantSelect()).toHaveAttribute("data-value", "");
         return;
       }
 
@@ -233,11 +233,11 @@ describe("New application: a newly captured applicant is selected (WI-1)", () =>
       await userEvent.click(within(dialog).getByRole("button", { name: "Add applicant" }));
       await vi.waitFor(() => expect(reads).toBe(3));
       await vi.waitFor(() =>
-        expect(screen.getAllByRole("option").map((o) => o.textContent)).toContainEqual(
+        expect(optionTexts(applicantSelect())).toContainEqual(
           expect.stringContaining("Celeste Navarro"),
         ),
       );
-      expect(applicantSelect()).toHaveValue(ROGELIO.id);
+      expect(applicantSelect()).toHaveAttribute("data-value", ROGELIO.id);
     },
   );
 
@@ -267,13 +267,38 @@ describe("New application: a newly captured applicant is selected (WI-1)", () =>
       }),
     );
     await chooseOnFile();
-    await userEvent.selectOptions(applicantSelect(), MARIA.id);
+    await chooseOption(applicantSelect(), MARIA.id);
     release(json([MARIA, CELESTE]));
     await vi.waitFor(() =>
-      expect(screen.getAllByRole("option").map((o) => o.textContent)).toContainEqual(
+      expect(optionTexts(applicantSelect())).toContainEqual(
         expect.stringContaining("Celeste Navarro"),
       ),
     );
-    expect(applicantSelect()).toHaveValue(MARIA.id);
+    expect(applicantSelect()).toHaveAttribute("data-value", MARIA.id);
+  });
+});
+
+describe("New application: the applicant is required (R8a, the Select through a Controller)", () => {
+  it("submitting with no applicant shows the error on the Select, and choosing one clears it", async () => {
+    const fetchMock = vi.fn(async (url: string) =>
+      url === "/api/applicants" ? json([MARIA]) : json({}),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    renderPage();
+    const select = await screen.findByRole("combobox", { name: "Applicant" });
+    expect(select).not.toHaveAttribute("aria-invalid");
+
+    await userEvent.click(screen.getByRole("button", { name: "Submit for decision" }));
+    expect(await screen.findByText("Choose the applicant.")).toBeInTheDocument();
+    expect(select).toHaveAttribute("aria-invalid", "true");
+    expect(select).toHaveAccessibleDescription("Choose the applicant.");
+    // The form stopped in the browser: no confirmation dialog, nothing posted.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/cases", expect.anything());
+
+    await chooseOption(select, MARIA.id);
+    expect(select).toHaveAttribute("data-value", MARIA.id);
+    await vi.waitFor(() => expect(screen.queryByText("Choose the applicant.")).toBeNull());
+    expect(select).not.toHaveAttribute("aria-invalid");
   });
 });

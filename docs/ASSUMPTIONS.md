@@ -271,4 +271,12 @@ project team's prototype; values marked *ours* are our own.
 | Synthetic files | Four files the simulated upload can receive, chosen by the officer: Cordillera Foods HR (3 salary loan requests, people on record, one ID missing), Makati Logistics HR (2 people not on record, one asking ₱15,000, below the product), Grace Villamor's and Lorna Abad's email bundles (form, ID, payslip; Lorna's payslip ₱41,000 against ₱52,000 declared). A row whose terms are outside the product is flagged; the officer corrects them on review and the product limits are checked again on confirm | ours |
 | Who | The loan officer uploads, confirms and discards (there is no branch officer role yet); Compliance reads the drafts and the readings; approvers read the readings of cases they can see | ours (PRD F4 swimlanes name the branch or loan officer) |
 
+## The shared Select (UX-12, R8a)
+
+| Item | Choice | Source |
+|---|---|---|
+| A custom combobox, not the native select | Every select is one custom select-only combobox (WAI-ARIA APG) in packages/ui, so its open list is the same token panel in every browser; a native `<select>` showed the macOS menu in Safari | ours (the user's request; ADR 0024, R8a) |
+| The listbox has no name | The open list (`role="listbox"`) is deliberately unnamed. The APG example names it after the label, but then the label names two elements and `getByLabel("Applicant")` (Playwright, strict) and `getByLabelText` match both. The combobox carries the name and owns the list through `aria-controls`, and the options are announced through `aria-activedescendant` on it | ours |
+| The label has no `for` | A Select's Field label names the trigger through `aria-labelledby` and carries no `for` (a `div` is not labelable); a click on it focuses the trigger without opening it, as a native select's label does | ours |
+
 Add a row whenever the build makes a choice the materials do not dictate.

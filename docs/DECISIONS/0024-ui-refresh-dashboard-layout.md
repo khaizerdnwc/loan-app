@@ -70,9 +70,11 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
    - Segmented filters slide their dark pill to the chosen option (R8b, UX-14), with no
      motion under `prefers-reduced-motion`.
    - Fields (Input, Select, Textarea) show focus as one solid gold-700 border (R7); buttons
-     and other controls keep the offset ring. The Select's closed trigger is the Input's box,
-     and its open list is the browser's customizable select styled as a panel where supported
-     (native menu elsewhere).
+     and other controls keep the offset ring. The Select's closed trigger is the Input's box.
+     R7 styled the browser's customizable select as a panel where supported (Chromium only;
+     Safari showed the native macOS menu); R8a replaced it, at the user's request, with one
+     custom select-only combobox (WAI-ARIA APG) whose token panel is the same in every
+     browser (UX-12).
    - Cards get a softer radius and shadow on light surfaces; `StatCard` gains an icon tile;
      tables gain a toolbar (search and filters, state in the URL). The sample's change chip
      is not built: no endpoint gives a prior-period figure and the browser derives no figure

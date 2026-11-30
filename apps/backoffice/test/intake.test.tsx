@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import IntakePage from "@/app/(staff)/intake/page";
 import { ExtractionsPanel } from "@/components/case/extractions-panel";
+import { chooseOption, optionTexts, selectedValue } from "./support/select";
 
 const { url, router, session } = vi.hoisted(() => {
   const url = { search: "" };
@@ -154,16 +155,12 @@ describe("Email and file intake screen (INT-5, PRD INT-010)", () => {
     expect(dialog).toHaveTextContent("No file is stored and no application is created");
     // The source's synthetic files, its first one chosen (INT-9).
     const file = within(dialog).getByLabelText("Synthetic file");
-    expect(
-      within(file)
-        .getAllByRole("option")
-        .map((o) => o.textContent),
-    ).toEqual([
+    expect(optionTexts(file)).toEqual([
       "Cordillera Foods HR – salary loan requests (3 rows)",
       "Makati Logistics HR – loan requests (2 rows, people not on record)",
     ]);
-    expect(file).toHaveValue("CORDILLERA_FOODS");
-    await userEvent.selectOptions(file, "MAKATI_LOGISTICS");
+    expect(selectedValue(file)).toBe("CORDILLERA_FOODS");
+    await chooseOption(file, "MAKATI_LOGISTICS");
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Upload partner spreadsheet" }),
     );

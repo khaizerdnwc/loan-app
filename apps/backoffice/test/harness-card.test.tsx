@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { HarnessCard } from "@/components/models/harness-card";
+import { chooseOption, selectedValue } from "./support/select";
 
 /** HX-3: the rule-set test harness card (PRD DEC-004). */
 afterEach(() => vi.unstubAllGlobals());
@@ -73,8 +74,8 @@ describe("HarnessCard (HX-3)", () => {
       screen.getByText(/does not publish a rule set, change a case or call a provider/),
     ).toBeInTheDocument();
     // The live rule set is the default comparison; the candidate another one.
-    expect(screen.getByLabelText("Candidate rule set")).toHaveValue("RS-PL-4");
-    expect(screen.getByLabelText("Compared with")).toHaveValue("RS-PL-5");
+    expect(selectedValue(screen.getByLabelText("Candidate rule set"))).toBe("RS-PL-4");
+    expect(selectedValue(screen.getByLabelText("Compared with"))).toBe("RS-PL-5");
 
     await userEvent.click(screen.getByRole("button", { name: "Compare" }));
     const result = await screen.findByRole("region", { name: "Harness result" });
@@ -133,12 +134,12 @@ describe("HarnessCard (HX-3)", () => {
       .mockResolvedValueOnce(new Response(JSON.stringify(problem), { status: 400 }));
     vi.stubGlobal("fetch", fetchMock);
     render(<HarnessCard registry={registry} />);
-    await userEvent.selectOptions(screen.getByLabelText("Candidate rule set"), "RS-PL-5");
+    await chooseOption(screen.getByLabelText("Candidate rule set"), "RS-PL-5");
     await userEvent.click(screen.getByRole("button", { name: "Compare" }));
     expect(screen.getByText(/other than the one it is compared with/)).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
 
-    await userEvent.selectOptions(screen.getByLabelText("Candidate rule set"), "RS-PL-4");
+    await chooseOption(screen.getByLabelText("Candidate rule set"), "RS-PL-4");
     await userEvent.click(screen.getByRole("button", { name: "Compare" }));
     expect(await screen.findByText("Enter a real date.")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("Check the dates.");

@@ -27,7 +27,7 @@ import {
 } from "@loan/ui";
 import { useRouter } from "next/navigation";
 import { useLayoutEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { PageHeader } from "@/components/app-shell";
 import { IndicativeRepayment } from "@/components/case/indicative-repayment";
 import { LoadState } from "@/components/load-state";
@@ -203,21 +203,35 @@ export default function NewApplicationPage() {
         >
           <div className="flex min-w-0 flex-col gap-5">
             <Card title="1 · Applicant">
-              <Field label="Applicant" error={errors.applicantId?.message}>
-                <Select
-                  {...form.register("applicantId", {
-                    // The officer's own choice wins over a selection still waiting for the list.
-                    onChange: () => setToSelect(null),
-                  })}
-                >
-                  <option value="">Choose an applicant</option>
-                  {options.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.fullName} · {a.employer}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
+              {/* The Select is a custom combobox, so react-hook-form drives it through a
+                  Controller (value, onChange, onBlur, and a ref to focus it on an error). The
+                  Field sits inside the render so it still wires the Select's label and error. */}
+              <Controller
+                control={form.control}
+                name="applicantId"
+                render={({ field }) => (
+                  <Field label="Applicant" error={errors.applicantId?.message}>
+                    <Select
+                      name={field.name}
+                      value={field.value}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      onChange={(e) => {
+                        // The officer's own choice wins over a selection still waiting for the list.
+                        setToSelect(null);
+                        field.onChange(e.target.value);
+                      }}
+                    >
+                      <option value="">Choose an applicant</option>
+                      {options.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.fullName} · {a.employer}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                )}
+              />
               <div className="mt-3">
                 <Button
                   variant="secondary"

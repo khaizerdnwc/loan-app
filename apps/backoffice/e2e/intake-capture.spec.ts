@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { act, caseHeader, dialog, history, signIn } from "./support";
+import { act, caseHeader, choose, dialog, history, signIn } from "./support";
 
 /**
  * INT-6, INT-8, INT-9 in the browser (PRD INT-010, INT-005): the loan officer uploads the
@@ -34,7 +34,7 @@ test("INT-6, INT-8, INT-9 a draft for someone not on record: the customer is cap
   await signIn(page, "paolo");
   await page.goto("/intake");
   await page.getByRole("button", { name: "Upload partner spreadsheet" }).click();
-  await dialog(page).getByLabel("Synthetic file").selectOption("MAKATI_LOGISTICS");
+  await choose(dialog(page).getByLabel("Synthetic file"), "MAKATI_LOGISTICS");
   await dialog(page).getByRole("button", { name: "Upload partner spreadsheet" }).click();
   await expect(dialog(page)).toBeHidden();
   await expect(page.getByText(/2 rows extracted · 2 need attention/)).toBeVisible();

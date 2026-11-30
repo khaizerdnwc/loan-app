@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { AutomationPanel } from "@/components/automation/automation-panel";
+import { chooseOption } from "./support/select";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -43,7 +44,7 @@ describe("AutomationPanel (AU-1, AU-3)", () => {
 
     // Choosing a mode does not act by itself; the button opens the confirmation.
     expect(screen.getByRole("button", { name: "Draft change…" })).toBeDisabled();
-    await userEvent.selectOptions(screen.getByLabelText("Change mode for Personal loan"), "SHADOW");
+    await chooseOption(screen.getByLabelText("Change mode for Personal loan"), "SHADOW");
     expect(screen.queryByRole("dialog")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Draft change…" }));
     expect(screen.getByRole("dialog")).toHaveTextContent(/second administrator approves/);
@@ -110,7 +111,10 @@ describe("AutomationPanel (AU-1, AU-3)", () => {
       /text-bad-700/,
     );
     expect(screen.getByRole("button", { name: "Withdraw request" })).toBeEnabled();
-    expect(screen.getByLabelText("Change mode for Personal loan")).toBeDisabled();
+    expect(screen.getByLabelText("Change mode for Personal loan")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("with the kill switch on, says so and offers only a request to turn it off", () => {
@@ -204,7 +208,7 @@ describe("AutomationPanel (AU-1, AU-3)", () => {
     const onChanged = vi.fn();
     renderPanel([view({})], onChanged);
 
-    await userEvent.selectOptions(screen.getByLabelText("Change mode for Personal loan"), "SHADOW");
+    await chooseOption(screen.getByLabelText("Change mode for Personal loan"), "SHADOW");
     await userEvent.click(screen.getByRole("button", { name: "Draft change…" }));
     await userEvent.type(screen.getByLabelText("Reason"), "Pilot");
     await userEvent.click(screen.getByRole("button", { name: "Draft change" }));
@@ -238,7 +242,7 @@ describe("AutomationPanel (AU-1, AU-3)", () => {
     const draft = screen.getByRole("button", { name: "Draft engine change…" });
     expect(draft).toBeDisabled();
     expect(screen.getByText("The built-in engine decides alone.")).toBeInTheDocument();
-    await userEvent.selectOptions(
+    await chooseOption(
       screen.getByLabelText("External decision engine for Personal loan"),
       "ALONGSIDE",
     );
