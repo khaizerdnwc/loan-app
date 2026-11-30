@@ -585,10 +585,11 @@ describe("tamper-evident audit log (PRD PLT-004, CMP-010)", () => {
 
     const today = await auditFor(`from=${businessDate()}&to=${businessDate()}&limit=5`);
     expect(today.items).toHaveLength(5);
-    // Empty because global-setup rebuilds the test database every run; a retained test
-    // database spanning midnight (UTC+8) would hold yesterday's entries.
-    const yesterday = await auditFor(`from=${businessDate(-1)}&to=${businessDate(-1)}`);
-    expect(yesterday.items).toEqual([]);
+    // A day with no entries: global-setup rebuilds the test database every run, and a run
+    // is far shorter than a day, so two days back is always empty. Not yesterday: a run that
+    // crosses midnight in Manila (16:00 UTC) has yesterday's entries (run 46456506665).
+    const emptyDay = await auditFor(`from=${businessDate(-2)}&to=${businessDate(-2)}`);
+    expect(emptyDay.items).toEqual([]);
 
     const first = await auditFor("limit=2");
     expect(first.items[0]?.seq).toBeGreaterThan(first.items[1]?.seq ?? Number.POSITIVE_INFINITY);
