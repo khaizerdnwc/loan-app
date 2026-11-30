@@ -31,8 +31,13 @@ export type StageFilter = CaseStatus | "ALL";
  *   stays in APPROVAL and moves to the queue of an approver whose authority covers it (R-6).
  *   Returning the case clears the flag. An approved or declined case keeps it as history
  *   (the row's Escalated pill shows it); the card is only meaningful to approvers.
- * - A chosen stage that is no longer in the queue falls back to All, so the table never
- *   hides everything behind a filter that is gone.
+ * - The stage options come from the whole queue (`stageItems`, before the page's own owner
+ *   filter), so the filter and its options stay the same for Team, Mine and Unassigned; its
+ *   counts follow the owner filter, and a stage with none under it reads 0 (R8b: the filter
+ *   was built from the owner-filtered rows and vanished when Unassigned held one stage).
+ * - A chosen stage that is no longer in the whole queue falls back to All, so the table never
+ *   hides everything behind a filter that is gone. A chosen stage the owner filter leaves
+ *   empty stays chosen, and the table says nothing in this view is at that stage.
  * - The table toolbar (UX-8) holds the search (reference or applicant name, on the page), the
  *   page's own filters (the officer's owner filter) and the stage filter. The figures and the
  *   filter counts are of the queue; the search narrows the table only, and a search that
@@ -51,9 +56,13 @@ export function QueueBody({
   search,
   filters,
   narrowed = false,
+  stageItems = items,
 }: {
   staffRole: Role;
+  /** The rows to show and count: the queue after the page's own filters (the owner). */
   items: CaseSummary[];
+  /** The whole queue, before the page's own filters: the stage options come from it. */
+  stageItems?: CaseSummary[];
   stage: StageFilter;
   onStage: (s: StageFilter) => void;
   empty: string;
@@ -70,7 +79,7 @@ export function QueueBody({
   /** One of the page's own filters (the owner) is narrowing the queue. */
   narrowed?: boolean;
 }) {
-  const stages = stagesIn(items);
+  const stages = stagesIn(stageItems);
   const filtering = stages.length > 1;
   const current: StageFilter =
     filtering && stage !== "ALL" && stages.includes(stage) ? stage : "ALL";
@@ -136,7 +145,9 @@ export function QueueBody({
       <CaseTable
         cases={shown}
         empty={
-          q && staged.length > 0 ? (
+          staged.length === 0 && items.length > 0 ? (
+            "No cases in this view are at this stage. Choose All to see the rest."
+          ) : q && staged.length > 0 ? (
             <NoMatches
               query={q}
               what="cases"

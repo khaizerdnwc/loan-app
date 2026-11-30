@@ -116,6 +116,9 @@ describe("UX-1: shared parts render from tokens only", () => {
 
     const chosen = screen.getByRole("button", { name: /Open/ });
     expect(chosen).toHaveAttribute("aria-pressed", "true");
+    // jsdom lays nothing out, so the sliding indicator is never measured: the chosen button
+    // carries the dark fill itself (the unmeasured fallback; components.test covers the slide).
+    expect(container.querySelector("[data-segment-indicator]")).toBeNull();
     expect(chosen.className).toMatch(/bg-ink-800/);
     expect(chosen.className).toMatch(/text-white/);
   });

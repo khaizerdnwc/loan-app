@@ -7,7 +7,7 @@ import {
   type SimulationServiceView,
   type StaffNotificationList,
 } from "@loan/core";
-import { Avatar, Button, buttonClass, cn, Icon, type IconName, useToast } from "@loan/ui";
+import { Avatar, buttonClass, cn, Icon, type IconName, useToast } from "@loan/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { GlobalSearch } from "@/components/global-search";
 import { api, errorMessage } from "@/lib/api";
 import { FeaturesContext } from "@/lib/features";
 import { breadcrumbFor, isActive, navFor, pageIconFor } from "@/lib/navigation";
@@ -55,10 +56,12 @@ export function useShellCrumb(label: string | null): void {
 /**
  * The ADR 0024 shell: a light sidebar with the brand and grouped, iconed navigation (the
  * active item a dark pill, count badges above zero; a drawer under 860px); a sticky top bar
- * with a bell carrying the unread count and the user menu (avatar, name and role on a button
- * whose panel holds "Sign out", R7); the "Section / Page" breadcrumb beneath it (on a case,
- * "Section / All applications / reference"); and a warning banner while any simulated service
- * is not answering normally. Case search lives on All applications' own toolbar (UX-4).
+ * reading, left to right, the drawer's Menu button (under 860px), the "Section / Page"
+ * breadcrumb (on a case, "Section / All applications / reference"; R8b moved it up from the
+ * page), a spacer, the global search over screens and cases (R8b, UX-13), the bell carrying
+ * the unread count and the user menu (avatar, name and role on a button whose panel lists the
+ * actions, "Sign out" for now); and a warning banner while any simulated service is not
+ * answering normally. All applications keeps its own list search (UX-4).
  * The queue count, the bell and the banner refresh on every navigation, so a mode switch or a
  * completed action shows without a reload.
  */
@@ -263,7 +266,44 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <Icon name="menu" />
         </button>
-        <div className="ml-auto flex shrink-0 items-center gap-2.5">
+        {/* The breadcrumb sits in the top bar (R8b). Under 860px it hides and the case header
+            carries the reference instead (U-6). */}
+        <nav
+          aria-label="Breadcrumb"
+          className="hidden min-w-0 shrink items-center gap-2 overflow-hidden text-sm whitespace-nowrap text-mist-500 min-[860px]:flex"
+        >
+          {detailParent ? (
+            <>
+              <span className="truncate">{detailParent.heading}</span>
+              <span aria-hidden="true" className="text-mist-400">
+                /
+              </span>
+              <Link href={detailParent.href} className="truncate hover:text-ink-900">
+                {detailParent.label}
+              </Link>
+              <span aria-hidden="true" className="text-mist-400">
+                /
+              </span>
+              <span aria-current="page" className="truncate font-bold text-ink-900">
+                {detailCrumb ?? (detailParent.href === "/cases" ? crumb.page : "Details")}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="truncate">{crumb.section}</span>
+              <span aria-hidden="true" className="text-mist-400">
+                /
+              </span>
+              <span aria-current="page" className="truncate font-bold text-ink-900">
+                {crumb.page}
+              </span>
+            </>
+          )}
+        </nav>
+        {/* The spacer: the search, bell and user menu sit at the right. */}
+        <div aria-hidden="true" className="min-w-0 flex-1" />
+        <GlobalSearch role={me.role} groups={groups} />
+        <div className="flex shrink-0 items-center gap-2.5">
           {me.role === "ADMIN" && !pathname.startsWith("/simulation") && (
             <Link href="/simulation" className={buttonClass("primary")}>
               <Icon name="sliders" className="size-4" />
@@ -273,7 +313,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             href="/notifications"
             aria-label={bellName}
-            className="relative grid size-10 place-items-center rounded-full border border-line bg-surface text-ink-700 hover:bg-mist-050"
+            className="relative grid size-11 place-items-center rounded-full border border-line bg-surface text-ink-700 hover:bg-mist-050"
           >
             <Icon name="bell" className="size-5" />
             {unread > 0 && (
@@ -303,39 +343,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="px-4 py-6 min-[860px]:px-8">
         <div className="mx-auto max-w-page">
-          {/* Beneath the top bar; under 860px the case header carries the reference instead. */}
-          <nav
-            aria-label="Breadcrumb"
-            className="mb-5 hidden items-center gap-2 text-sm whitespace-nowrap text-mist-500 min-[860px]:flex"
-          >
-            {detailParent ? (
-              <>
-                <span>{detailParent.heading}</span>
-                <span aria-hidden="true" className="text-mist-400">
-                  /
-                </span>
-                <Link href={detailParent.href} className="hover:text-ink-900">
-                  {detailParent.label}
-                </Link>
-                <span aria-hidden="true" className="text-mist-400">
-                  /
-                </span>
-                <span aria-current="page" className="font-bold text-ink-900">
-                  {detailCrumb ?? (detailParent.href === "/cases" ? crumb.page : "Details")}
-                </span>
-              </>
-            ) : (
-              <>
-                <span>{crumb.section}</span>
-                <span aria-hidden="true" className="text-mist-400">
-                  /
-                </span>
-                <span aria-current="page" className="font-bold text-ink-900">
-                  {crumb.page}
-                </span>
-              </>
-            )}
-          </nav>
           <ShellRefresh.Provider value={refresh}>
             <ShellCrumb.Provider value={setDetailCrumb}>
               <FeaturesContext.Provider value={features.data}>{children}</FeaturesContext.Provider>
@@ -348,8 +355,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 }
 
 /**
- * The top bar's user menu (R7): a button showing the avatar (a circle), the name and the role,
- * whose panel holds "Sign out". A disclosure, not an ARIA menu: the button carries
+ * The top bar's user menu (R7, R8b): a button showing the avatar (a circle), the name and the
+ * role, whose panel is a list of action rows, "Sign out" for now (no avatar or name: the
+ * button shows them). A disclosure, not an ARIA menu: the button carries
  * `aria-expanded` and `aria-controls` (no `aria-haspopup`, which would announce a menu), and
  * the panel follows it in the DOM, so
  * Tab moves from the button into the panel and on. Escape or a click outside closes it and puts
@@ -415,12 +423,18 @@ function UserMenu({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2.5 rounded-full border border-line bg-surface p-1 text-left hover:bg-mist-050 min-[860px]:pr-3"
+        data-testid="user-menu-chip"
+        className="flex shrink-0 items-center gap-2.5 rounded-full border border-line bg-surface p-1.25 text-left hover:bg-mist-050 min-[860px]:pr-3"
       >
+        {/* The circle is inset by the same 5px (p-1.25) on the left, top and bottom: 1 + 5 +
+            32 + 5 + 1 = 44px, the bell's and the search field's height. The two text lines
+            are set at 16px each (32px, the avatar's height), so they never make the chip
+            taller than the circle and its padding (R8b). Under 860px only the circle shows,
+            centred in a round chip. */}
         <Avatar name={name} className="size-8" />
         <span className="hidden min-[860px]:block">
-          <span className="block text-sm font-bold text-ink-900">{name}</span>
-          <span className="block text-xs text-mist-500">{role}</span>
+          <span className="block text-sm leading-4 font-bold text-ink-900">{name}</span>
+          <span className="block text-xs leading-4 text-mist-500">{role}</span>
         </span>
         <Icon
           name="chevronDown"
@@ -435,19 +449,28 @@ function UserMenu({
         id={panelId}
         hidden={!open}
         data-testid="user-menu-panel"
-        className="absolute top-full right-0 z-30 mt-2 w-60 rounded-card border border-line-soft bg-surface p-3 shadow-card"
+        className="absolute top-full right-0 z-30 mt-2 w-56 rounded-card border border-line-soft bg-surface p-1.5 shadow-card"
       >
-        <div className="flex items-center gap-2.5 px-1 pb-3">
-          <Avatar name={name} className="size-8" />
-          <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-ink-900">{name}</p>
-            <p className="truncate text-xs text-mist-500">{role}</p>
-          </div>
-        </div>
-        <Button size="sm" onClick={onSignOut} className="w-full">
-          <Icon name="signOut" className="size-4" />
-          Sign out
-        </Button>
+        {/* Only the actions (R8b): the chip already shows who is signed in. Each is a
+            full-width row with an icon and a label, a hover tint and the shared focus ring
+            (the panel's padding leaves room for its 2px offset). role="list" because WebKit
+            drops a list's semantics once list-style is none. */}
+        <ul // eslint-disable-line jsx-a11y/no-redundant-roles -- WebKit drops it without
+          // biome-ignore lint/a11y/noRedundantRoles: WebKit drops the list role once list-style is none
+          role="list"
+          className="flex flex-col gap-1"
+        >
+          <li>
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="flex w-full items-center gap-2.5 rounded-btn px-3 py-2 text-left text-sm font-semibold text-ink-800 hover:bg-mist-100 hover:text-ink-900"
+            >
+              <Icon name="signOut" className="size-4 text-mist-500" />
+              Sign out
+            </button>
+          </li>
+        </ul>
       </div>
     </div>
   );

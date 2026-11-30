@@ -49,13 +49,26 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
    - The dark sidebar becomes light: brand, grouped navigation, the active item as a dark
      pill and count badges (above zero only). It has no foot (R7): no persona, no Sign out,
      no MVP line.
-   - The top bar holds a bell with the unread count linking to Notifications and a **user
-     menu**: a button showing a circular avatar, the name and the role (named "<name>,
-     <role>" at every width; only the avatar shows under 860px) whose disclosure panel holds
-     "Sign out" (the sample's "Log Out"). It has **no greeting and no search box** (R7, at the
-     user's request; R2 had built both). Case search lives in All applications' own table
-     toolbar (UX-4). The breadcrumb is kept beneath the top bar; the drawer under 860px is
-     kept.
+   - The top bar reads, left to right: the drawer's "Menu" button (under 860px), the
+     **breadcrumb** (R8b moved it up from the top of the page; under 860px it hides and the
+     case header carries the reference, U-6), a spacer, the **global search** (R8b), a bell
+     with the unread count linking to Notifications and a **user menu**: a button showing a
+     circular avatar (inset evenly), the name and the role (named "<name>, <role>" at every
+     width; only the avatar shows under 860px) whose disclosure panel lists only actions,
+     "Sign out" for now (the sample's "Log Out"; R8b took the avatar and name out of the
+     panel). It has **no greeting** (R7, at the user's request).
+   - The global search (R8b, UX-13, modelled on mifos-web-app's header search) is a typeahead
+     combobox over what the role already reads: its screens (`navFor`) and, for the case
+     readers, cases from `GET /cases?view=all` (fetched on first use and reused briefly),
+     plus customers for the loan officer from `GET /applicants`, the one role that endpoint
+     serves; "See all results" hands the query to All applications' own search (UX-4, which
+     stays). Frontend only: no endpoint takes a search, so it matches on the page as UX-4
+     does. R7 had removed R2's top-bar case box at the user's request; R8b's search is the
+     user's later request and differs from R2's (grouped screens and cases, keyboard, no
+     `searchbox`). It is never named plain "Search" (the audit log's button). The drawer
+     under 860px is kept, and the search collapses to an icon button there.
+   - Segmented filters slide their dark pill to the chosen option (R8b, UX-14), with no
+     motion under `prefers-reduced-motion`.
    - Fields (Input, Select, Textarea) show focus as one solid gold-700 border (R7); buttons
      and other controls keep the offset ring. The Select's closed trigger is the Input's box,
      and its open list is the browser's customizable select styled as a panel where supported
@@ -86,7 +99,9 @@ branch, frontend only, with no new dependency and every behaviour rule kept.
   and filters on the page over `GET /cases?view=all` (the API takes no `q` and none is
   added); the administrator, the one role that cannot read cases, has no All applications
   page. R7 moved "Sign out" into the user menu, so the journeys now wait for the user menu
-  button (named after the persona) and open it before signing out.
+  button (named after the persona) and open it before signing out. R8b adds the top bar's
+  global search (UX-13) beside it; the journeys reading the breadcrumb's `aria-current`
+  find it in the top bar unchanged.
 - The landing page becomes the dashboard for every role, which changes `landingFor`,
   `test/navigation.test.ts` and `docs/TEST-ACCOUNTS.md` in the batch that builds it.
 - The `ui-ux-conventions` skill describes the new shell as the target of this ADR; a new
