@@ -80,7 +80,8 @@ export function HarnessCard({ registry }: { registry: ModelRegistryView }) {
         separate, maker-checker step not in this release. Each run is recorded in the audit log.
       </Callout>
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <div className="min-w-40">
+        {/* A Select takes its width from its box, not its label (R8a-fix2): room for "RS-PL-5 (live)". */}
+        <div className="w-48">
           <Field label="Candidate rule set" error={fields.candidate}>
             <Select value={candidate} onChange={(e) => setCandidate(e.target.value)}>
               {versions.map((v) => (
@@ -92,7 +93,7 @@ export function HarnessCard({ registry }: { registry: ModelRegistryView }) {
             </Select>
           </Field>
         </div>
-        <div className="min-w-40">
+        <div className="w-48">
           <Field label="Compared with" error={fields.baseline}>
             <Select value={baseline} onChange={(e) => setBaseline(e.target.value)}>
               {versions.map((v) => (

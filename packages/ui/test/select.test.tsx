@@ -327,6 +327,23 @@ describe("Select: the active option is seen without colour (R8a round 2)", () =>
   });
 });
 
+describe("Select: shrinks like a native select (R8a-fix2)", () => {
+  it("the root and trigger take min-w-0; the label truncates and never sets the width; the chevron stays", () => {
+    render(<Fruit />);
+    const trigger = combo();
+    const root = trigger.closest("[data-select-root]");
+    expect(root?.className.split(/\s+/)).toEqual(expect.arrayContaining(["w-full", "min-w-0"]));
+    expect(trigger.className.split(/\s+/)).toContain("min-w-0");
+    const label = trigger.querySelector("span");
+    expect(label?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["truncate", "min-w-0", "w-0", "flex-1"]),
+    );
+    expect(trigger.querySelector('svg[data-icon="chevronDown"]')?.getAttribute("class")).toContain(
+      "shrink-0",
+    );
+  });
+});
+
 describe("Select: labelling through Field", () => {
   it("the label has no `for` (the trigger is not labelable) and names it through aria-labelledby", () => {
     render(<Fruit />);

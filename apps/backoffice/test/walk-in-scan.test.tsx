@@ -276,3 +276,34 @@ describe("OCR at the counter in the walk-in dialog (WI-3, PRD F3)", () => {
     expect(bodies[0]).toMatchObject({ employer: "Typed Co.", monthlyIncome: "64000.00" });
   });
 });
+
+describe("the Scan documents rows never overlap (R8a-fix2)", () => {
+  it("stacks the two rows; each lets its Select shrink and keeps its button whole", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json([])),
+    );
+    const dialog = await openNewToBank();
+    const rows = Array.from(dialog.querySelectorAll<HTMLElement>("[data-scan-row]"));
+    expect(rows).toHaveLength(2);
+    // One column (FormStack), never two side by side in the dialog.
+    const parent = rows[0]?.parentElement;
+    expect(parent).toBe(rows[1]?.parentElement);
+    expect(parent?.className).toContain("flex-col");
+    expect(parent?.className).not.toMatch(/grid-cols/);
+    for (const [row, label, button] of [
+      [rows[0], "Government ID to scan", "Scan ID"],
+      [rows[1], "Payslip to scan", "Scan payslip"],
+    ] as const) {
+      if (!row) throw new Error("missing row");
+      expect(row.className.split(/\s+/)).toContain("min-w-0");
+      const select = within(row).getByRole("combobox", { name: label });
+      const cell = row.firstElementChild as HTMLElement;
+      expect(cell.contains(select)).toBe(true);
+      expect(cell.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
+      expect(within(row).getByRole("button", { name: button }).className.split(/\s+/)).toContain(
+        "shrink-0",
+      );
+    }
+  });
+});

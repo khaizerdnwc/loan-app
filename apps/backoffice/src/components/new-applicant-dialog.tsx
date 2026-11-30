@@ -445,9 +445,12 @@ function ScanPanel({
         <strong className="text-ink-900">Scan documents</strong>
         <SimulatedLabel what="scanner and OCR" />
       </p>
-      <FormGrid>
-        <div className="flex items-end gap-2">
-          <div className="grow">
+      {/* One row per document, stacked: side by side in the dialog the Select left too little
+          room and crowded its button (R8a-fix2). Each row lets the Select shrink (min-w-0)
+          and keeps its button whole (shrink-0). */}
+      <FormStack>
+        <div className="flex min-w-0 items-end gap-2" data-scan-row="">
+          <div className="min-w-0 flex-1">
             <Field label="Government ID to scan">
               <Select value={idSample} onChange={(e) => setIdSample(e.target.value)}>
                 {samples("GOVERNMENT_ID").map((x) => (
@@ -459,12 +462,13 @@ function ScanPanel({
             </Field>
           </div>
           {idScan ? (
-            <Button variant="ghost" onClick={onClearId} disabled={busy}>
+            <Button variant="ghost" className="shrink-0" onClick={onClearId} disabled={busy}>
               Clear ID scan
             </Button>
           ) : (
             <Button
               variant="secondary"
+              className="shrink-0"
               onClick={() => onScan("GOVERNMENT_ID", idSample)}
               disabled={busy}
             >
@@ -472,8 +476,8 @@ function ScanPanel({
             </Button>
           )}
         </div>
-        <div className="flex items-end gap-2">
-          <div className="grow">
+        <div className="flex min-w-0 items-end gap-2" data-scan-row="">
+          <div className="min-w-0 flex-1">
             <Field label="Payslip to scan">
               <Select value={payslipSample} onChange={(e) => setPayslipSample(e.target.value)}>
                 {samples("PAYSLIP").map((x) => (
@@ -485,12 +489,13 @@ function ScanPanel({
             </Field>
           </div>
           {payslipScan ? (
-            <Button variant="ghost" onClick={onClearPayslip} disabled={busy}>
+            <Button variant="ghost" className="shrink-0" onClick={onClearPayslip} disabled={busy}>
               Clear payslip scan
             </Button>
           ) : (
             <Button
               variant="secondary"
+              className="shrink-0"
               onClick={() => onScan("PAYSLIP", payslipSample)}
               disabled={busy}
             >
@@ -498,7 +503,7 @@ function ScanPanel({
             </Button>
           )}
         </div>
-      </FormGrid>
+      </FormStack>
       {payslipScan?.monthlyIncome && (
         <KeyValues
           items={[
