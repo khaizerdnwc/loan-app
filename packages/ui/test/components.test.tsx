@@ -255,7 +255,7 @@ describe("form controls", () => {
     const extra = selectClasses.filter((c) => !inputClasses.includes(c));
     expect(
       extra.every((c) =>
-        /^(aria-disabled:|flex$|items-center$|gap-2$|cursor-pointer$|text-left$|whitespace-nowrap$|select-none$)/.test(
+        /^(aria-disabled:|flex$|items-center$|gap-2$|cursor-pointer$|text-left$|whitespace-nowrap$|select-none$|min-w-0$)/.test(
           c,
         ),
       ),

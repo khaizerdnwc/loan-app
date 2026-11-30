@@ -131,11 +131,16 @@ interface Placement {
  * gold 2px focus edge) with a chevron, so a closed Select and an Input line up. It is a
  * focusable element with role="combobox" rather than a <button>: Safari does not focus a
  * button on click, and the select-only combobox keeps focus on the trigger throughout.
+ *
+ * It shrinks like a native select: the root and the trigger take `min-w-0`, and the chosen
+ * label (`w-0 flex-1 truncate`, so its text never sets the trigger's minimum width) ellipsizes
+ * while the chevron (`shrink-0`) stays. A long label never pushes past the Select's box onto a
+ * sibling, as it did in a two-column row of the walk-in dialog (R8a-fix2).
  */
 const TRIGGER = cn(
   CONTROL,
   CONTROL_ARIA_DISABLED,
-  "flex h-11 cursor-pointer items-center gap-2 text-left whitespace-nowrap select-none",
+  "flex h-11 min-w-0 cursor-pointer items-center gap-2 text-left whitespace-nowrap select-none",
 );
 
 /*
@@ -474,7 +479,7 @@ export function Select({
   const placeholder = shown !== undefined && shown.value === "";
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full min-w-0" data-select-root="">
       <div
         ref={setTrigger}
         id={triggerId}
@@ -506,14 +511,14 @@ export function Select({
         }}
       >
         <span
-          className={cn("min-w-0 flex-1 truncate", placeholder && !disabled && "text-mist-500")}
+          className={cn("w-0 min-w-0 flex-1 truncate", placeholder && !disabled && "text-mist-500")}
         >
           {shown?.label}
         </span>
         <Icon
           name="chevronDown"
           className={cn(
-            "pointer-events-none size-4 text-mist-500 motion-safe:transition-transform",
+            "pointer-events-none size-4 shrink-0 text-mist-500 motion-safe:transition-transform",
             open && "rotate-180",
           )}
         />
