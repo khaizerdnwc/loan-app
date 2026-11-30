@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import {
   Avatar,
   Button,
@@ -443,6 +443,74 @@ describe("the segmented stage filter", () => {
     expect(onChange).toHaveBeenCalledWith("REVIEW");
     expect(review).toHaveAttribute("aria-pressed", "true");
     expect(all).toHaveAttribute("aria-pressed", "false");
+  });
+
+  describe("the sliding indicator (R8b, UX-14)", () => {
+    // jsdom lays nothing out: give each button a width from its text and an offset from its
+    // place in the track, as a browser would.
+    beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.tagName === "BUTTON" ? 10 * (this.textContent ?? "").length : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        let x = 6;
+        let prev = this.previousElementSibling;
+        while (prev) {
+          if (prev.tagName === "BUTTON") x += 10 * (prev.textContent ?? "").length + 4;
+          prev = prev.previousElementSibling;
+        }
+        return this.tagName === "BUTTON" ? x : 0;
+      });
+    });
+    afterEach(() => vi.restoreAllMocks());
+
+    const indicator = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>("[data-segment-indicator]");
+
+    it("sits under the chosen button and moves to the next choice by transform and width", async () => {
+      const { container } = render(<Filter onChange={() => {}} />);
+      const pill = indicator(container);
+      expect(pill).not.toBeNull();
+      expect(pill).toHaveAttribute("aria-hidden", "true");
+      expect(pill?.className).toMatch(/bg-ink-800/);
+      // "All4": 4 characters, the first button.
+      expect(pill?.style.transform).toBe("translateX(6px)");
+      expect(pill?.style.width).toBe("40px");
+      // Once measured, the chosen button lets the indicator show through: white text, no fill.
+      const all = screen.getByRole("button", { name: /^All\s*4$/ });
+      expect(all.className).toMatch(/text-white/);
+      expect(all.className).not.toMatch(/bg-ink-800/);
+
+      await userEvent.click(screen.getByRole("button", { name: /^In review\s*3$/ }));
+      // "In review3" (10 characters) after "All4" (40px) and the 4px gap.
+      expect(pill?.style.transform).toBe("translateX(50px)");
+      expect(pill?.style.width).toBe("100px");
+      // The same element moved: it slides rather than being redrawn in place.
+      expect(indicator(container)).toBe(pill);
+    });
+
+    it("slides over 200ms ease-out, with no transition under prefers-reduced-motion", () => {
+      const { container } = render(<Filter onChange={() => {}} />);
+      const pill = indicator(container) as HTMLElement;
+      expect(pill.className).toMatch(/transition-\[transform,width\]/);
+      expect(pill.className).toMatch(/duration-200/);
+      expect(pill.className).toMatch(/ease-out/);
+      expect(pill.className).toMatch(/motion-reduce:transition-none/);
+      // The chosen label turns white in the second half of the slide (delayed, then quick);
+      // the others carry no delay, so their hover tint is immediate. All of them stop
+      // animating under reduced motion.
+      const chosen = screen.getByRole("button", { pressed: true });
+      expect(chosen.className).toMatch(/delay-100/);
+      for (const b of screen.getAllByRole("button")) {
+        expect(b.className).toMatch(/duration-100/);
+        expect(b.className).toMatch(/motion-reduce:transition-none/);
+        if (b !== chosen) expect(b.className).not.toMatch(/delay-/);
+      }
+    });
   });
 });
 

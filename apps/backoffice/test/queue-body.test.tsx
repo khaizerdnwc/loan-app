@@ -321,4 +321,49 @@ describe("Work queue page: search and filters in the URL (UX-8)", () => {
     expect(replace).toHaveBeenLastCalledWith("/queue?owner=mine", { scroll: false });
     expect(screen.getByRole("searchbox", { name: "Search this list" })).toHaveFocus();
   });
+
+  // R8b regression (the Repro-Test): choosing Mine or Unassigned made the stage filter vanish.
+  // The stage options were built from the owner-filtered rows, and the filter hid itself below
+  // two stages; a chosen stage the owner filter emptied also fell back to All.
+  it("keeps the stage filter, with the whole queue's stages, for every owner choice (R8b)", async () => {
+    stubQueue();
+    for (const owner of ["", "?owner=mine", "?owner=unassigned"]) {
+      url.search = owner;
+      const { unmount } = render(ui());
+      await screen.findByRole("table");
+      const group = screen.getByRole("group", { name: "Filter by stage" });
+      const options = within(group)
+        .getAllByRole("button")
+        .map((b) => b.textContent);
+      // Unassigned holds only a review: Draft still shows, at 0.
+      expect(options).toEqual(
+        owner === "?owner=unassigned"
+          ? ["All1", "Draft0", "In review1"]
+          : owner === "?owner=mine"
+            ? ["All2", "Draft1", "In review1"]
+            : ["All3", "Draft1", "In review2"],
+      );
+      expect(within(group).getByRole("button", { name: /^All/ })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      unmount();
+    }
+  });
+
+  it("keeps a chosen stage the owner filter leaves empty, and says the view has none (R8b)", async () => {
+    url.search = "?owner=unassigned&stage=DRAFT";
+    stubQueue();
+    render(ui());
+    expect(
+      await screen.findByText(
+        "No cases in this view are at this stage. Choose All to see the rest.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("group", { name: "Filter by stage" })).getByRole("button", {
+        name: /^Draft\s*0$/,
+      }),
+    ).toHaveAttribute("aria-pressed", "true");
+  });
 });

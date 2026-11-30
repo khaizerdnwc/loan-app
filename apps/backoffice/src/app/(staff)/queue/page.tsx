@@ -164,6 +164,8 @@ function Queue() {
         <QueueBody
           staffRole={me.role}
           items={items}
+          // The stage options stay those of the whole queue whatever the owner filter (R8b).
+          stageItems={all}
           stage={stage}
           onStage={setStage}
           empty={officer && ownership !== "ALL" ? OWNERSHIP_EMPTY[ownership] : copy.empty}

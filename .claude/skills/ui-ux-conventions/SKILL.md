@@ -25,20 +25,30 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
   keeps the focus ring's 2px offset, so the gold-700 ring shows on the light surface around it.
 - **A new screen follows the ADR 0024 layout, built from the shared parts** below. Where we
   differ on purpose, docs/ASSUMPTIONS.md says why.
-- Shell (ADR 0024, built in R2 and changed in R7 on `feat/ui-refresh`; `build/mvp` still has
-  the prototype's dark sidebar): a light sidebar (`w-sidebar`, a token) with the brand,
-  navigation grouped under headings, the active item as a dark pill with
+- Shell (ADR 0024, built in R2 and changed in R7 and R8b on `feat/ui-refresh`; `build/mvp`
+  still has the prototype's dark sidebar): a light sidebar (`w-sidebar`, a token) with the
+  brand, navigation grouped under headings, the active item as a dark pill with
   `aria-current="page"` and count badges (shown only above zero), and no foot; a sticky top
   bar (the banner `<header>`, which never holds an h1: the journeys find a page's own header
-  as "the `<header>` holding an h1") with no greeting and no search box, holding a bell
+  as "the `<header>` holding an h1") with no greeting, reading left to right: "Menu" (under
+  860px), the Breadcrumb landmark (hidden under 860px, where the case header carries the
+  reference, U-6), a spacer, the global search (`components/global-search.tsx`, UX-13: an APG
+  combobox over the role's screens, cases and, for the loan officer, customers, from
+  endpoints the role already reads; "See all" goes to All applications' own search, UX-4;
+  named "Search screens and cases", never "Search" and never a `searchbox`, so All
+  applications' "Search this list" stays the page's one searchbox; under 860px an icon
+  button "Find a screen or case" ("Find a screen" for Admin) opens it with a "Close search"
+  button, and Escape or Close search returns focus to the icon button; option captions are
+  mist-600, the active option a 2px inset gold-700 ring), a 44px bell
   linking to Notifications and named with the count ("Alerts, 2 unread", never plain
   "Notifications", the nav link's name) and the user menu: a `<button>` with a circular
-  `Avatar`, name and role, named "<name>, <role>" at every width (only the avatar shows under
-  860px), `aria-expanded` and `aria-controls` (no `aria-haspopup`: it announces a menu), whose
-  disclosure panel (not `role="menu"`)
-  holds "Sign out"; Escape or a click outside closes it with focus back on the button. The
-  journeys wait for that button by the persona's name and open it before Sign out. Case search
-  is All applications' toolbar box (UX-4). The breadcrumb sits beneath, at the top of the `max-w-page` content. Cards are soft and
+  32px `Avatar` inset 5px on the left, top and bottom (a 44px chip), name and role, named "<name>, <role>" at
+  every width (only the avatar shows under 860px), `aria-expanded` and `aria-controls` (no
+  `aria-haspopup`: it announces a menu), whose disclosure panel (not `role="menu"`) lists only
+  action rows (a `<ul role="list">`, since WebKit drops an unstyled list's role; full-width
+  buttons, icon and label, hover tint; "Sign out" for now, no avatar
+  or name); Escape or a click outside closes it with focus back on the button. The
+  journeys wait for that button by the persona's name and open it before Sign out. Cards are soft and
   rounded on light surfaces. A role-aware Dashboard is the home page and shows only figures
   the role may read. Under 860px the sidebar is a drawer opened by an icon button named
   "Menu". Nav link names, page `h1`s, card `h2`s, "Sign out" (in the user menu), the user
@@ -72,7 +82,7 @@ under `docs/DECISIONS/`. The lessons this repo has paid for are one command away
 | `Callout` (`tone`, `lead`, `alert`) | Outcome banners, referral reasons, waiting states and errors: a bordered tinted box with a bold lead-in; `alert` for a failure the user just caused. Tones follow the Pill's: `ok` approved, `warn` referred or waiting, `bad` declined or failed, `info` automation and system notes, `neutral` closed (withdrawn, expired) and plain notes |
 | `KeyValues` | A record's facts: label over value in auto-fill columns; `mono` only for identifiers. Also the figures on a card (latency, reconciliation summary, decision estimates) — never a hand-made two-column `<dl>` |
 | `StatCard` (`icon`) | Queue and report figures (KPI cards): an optional icon tile, label, figure, note; one a row on a phone, two, then three from 1100px and four from 1440px where a row holds peso amounts (`min-[521px]:grid-cols-2 min-[1100px]:grid-cols-3 min-[1440px]:grid-cols-4`). A figure longer than `STAT_LONG_VALUE` (9 characters: a peso amount, words) is set at `text-lg` so it never spills out of the card. No change chip (no prior-period figure from the API) |
-| `SegmentedFilter` (`label`, `options` with `count`) | Narrowing a list or report (stage, scope, period): toggle buttons with counts where the list knows them. Keep the choice in the URL (`?scope=`, `?view=`, `?days=`) so Back and a shared link restore it; a page reading `useSearchParams` wraps its body in `<Suspense>` |
+| `SegmentedFilter` (`label`, `options` with `count`) | Narrowing a list or report (stage, scope, period): toggle buttons with counts where the list knows them; the dark pill is one indicator that slides to the chosen option (200ms, the label turning white in its second half; none under reduced motion; UX-14). Keep the choice in the URL (`?scope=`, `?view=`, `?days=`) so Back and a shared link restore it; a page reading `useSearchParams` wraps its body in `<Suspense>` |
 | `BarList` (`bars`, `max`, `label`, tones `ink` / `gold` / `ok` / `bad`) | Report breakdowns (the prototype's `.hbar`): label, bar, figure; figures in the body font, labels wrap |
 | `DonutChart`, `MiniBars` (`label`, `data`, tones `ink` / `gold` / `ok` / `bad` / `info` / `mist`) | Dashboard and report charts in inline SVG: the SVG is `aria-hidden`, the visible legend is the text equivalent (every figure through the formatters). `value` is a count and the donut's share is of the counts: pass `display` for a rate; amounts only with a share from the API (`share`) or `showShare={false}`, never a browser-derived share beside a peso figure. Empty, all-zero, negative or NaN and single-slice data handled; labels need not be unique. The donut legend keeps 12rem beside the ring or wraps below it, and labels wrap at word boundaries only (no `break-words`/`break-all` on a label). Colour by token class only (`house/no-raw-colour` also catches named colours on `fill`/`stroke`) |
 | `StageBar`, `ScoreBand`, `GradeTile`, `Avatar`, `Icon`, `SimulatedLabel` | As named |
