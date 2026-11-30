@@ -59,8 +59,9 @@ app out of reach [PRD-COVERAGE F1, F2 rows].
 - Credit committee (#22), tenant ID (#24), field encryption and MFA (#25).
 - Secured lending (#29) and collections (#31).
 
-Out of reach under the mechanics: borrower journeys, SSO and real providers, models trained
-on real outcomes, and production operations targets (#35–#38).
+Out of reach under the mechanics: borrower journeys, SSO with user and role administration
+(owned by WhiteBank's identity and access module), real providers, models trained on real
+outcomes, and production operations targets (#35–#38).
 
 ## 2. Architecture
 
