@@ -164,9 +164,9 @@ describe("AuditLog (AUD-6, AUD-7)", () => {
   it("names actions in words in the filter and the table, keeping the code", async () => {
     stubApi([{ items: [entry({})], nextBefore: null }]);
     render(<AuditLog canOpenCases />);
-    expect(await screen.findByRole("option", { name: "Sign-in refused" })).toHaveValue(
-      "SIGN_IN_FAILED",
-    );
+    expect(
+      await screen.findByRole("option", { name: "Sign-in refused", hidden: true }),
+    ).toHaveAttribute("data-value", "SIGN_IN_FAILED");
     const table = await screen.findByRole("table");
     expect(within(table).getByText("Application created")).toBeInTheDocument();
     expect(within(table).getByText("CASE_CREATED")).toBeInTheDocument();
@@ -194,7 +194,7 @@ describe("AuditLog (AUD-6, AUD-7)", () => {
     );
     render(<AuditLog canOpenCases />);
     expect(await screen.findByText(/list of actions could not be loaded/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Action")).toBeDisabled();
+    expect(screen.getByLabelText("Action")).toHaveAttribute("aria-disabled", "true");
   });
 
   it("shows the API's field error next to the filter it is about", async () => {

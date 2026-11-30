@@ -1,10 +1,11 @@
 /**
- * The R7 field focus and Select styles live partly in the backoffice's globals.css, outside
- * any component: the global `:focus-visible` outline is unlayered CSS, so fields opt out of it
- * through `[data-field]:focus-visible`, and the Select's open list is styled through the
- * customizable select (`appearance: base-select`) keyed on `select[data-select]`. jsdom does
- * not apply CSS, so these tests read the files: the rules exist, and `data-field` (which the
- * outline opt-out keys on) is carried only by Input, Select and Textarea.
+ * The R7 field focus style lives partly in the backoffice's globals.css, outside any
+ * component: the global `:focus-visible` outline is unlayered CSS, so fields opt out of it
+ * through `[data-field]:focus-visible`. jsdom does not apply CSS, so these tests read the
+ * files: the rule exists, `data-field` (which the outline opt-out keys on) is carried only by
+ * Input, Textarea and the Select's trigger, and all three draw their focus edge from the one
+ * CONTROL class string (control.ts). R8a replaced the native select and its customizable-select
+ * rules (`appearance: base-select`, `::picker(select)`) with a custom combobox; none remain.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,29 +32,28 @@ function block(css: string, opener: string): string | null {
   return null;
 }
 
-describe("globals.css: field focus and the customizable select (R7)", () => {
+describe("globals.css: field focus (R7) and the Select panel (R8a)", () => {
   it("turns the global offset outline off for fields ([data-field]:focus-visible)", () => {
     expect(block(CSS, "[data-field]:focus-visible")).toMatch(/outline: none/);
     // The global ring it overrides is still there for every other control.
     expect(block(CSS, ":focus-visible {")).toMatch(/outline: 2px solid var\(--color-gold-700\)/);
   });
 
-  it("styles select[data-select] through appearance: base-select behind @supports", () => {
-    const supports = block(CSS, "@supports (appearance: base-select)");
-    expect(supports).not.toBeNull();
-    const body = supports ?? "";
-    expect(body).toMatch(
-      /select\[data-select\], select\[data-select\]::picker\(select\) \{ appearance: base-select; \}/,
+  it("keeps no customizable-select rules now that nothing renders a native select", () => {
+    expect(CSS).not.toMatch(/base-select/);
+    expect(CSS).not.toMatch(/::picker/);
+    expect(CSS).not.toMatch(/select\[data-select\]/);
+  });
+
+  it("animates the Select panel only when reduced motion is not asked for", () => {
+    const motion = block(CSS, "@media (prefers-reduced-motion: no-preference)");
+    expect(motion).toMatch(/\[data-select-panel\]/);
+    // The animation is declared nowhere else.
+    const outside = CSS.replace(
+      `@media (prefers-reduced-motion: no-preference) {${motion ?? ""}}`,
+      "",
     );
-    // The picker is a panel drawn from tokens.
-    const picker = block(body, "select[data-select]::picker(select) { margin");
-    expect(picker).toMatch(/var\(--radius-card\)/);
-    expect(picker).toMatch(/var\(--shadow-card\)/);
-    expect(picker).toMatch(/var\(--color-surface\)/);
-    expect(picker).toMatch(/var\(--color-line-soft\)/);
-    // R7b: the closed select's text is centred like an Input's.
-    expect(block(body, "select[data-select] { align-items")).toMatch(/align-items: center/);
-    expect(body).toMatch(/select\[data-select\] option::checkmark/);
+    expect(outside).not.toMatch(/animation: select-panel-in/);
   });
 });
 
@@ -68,8 +68,13 @@ function sources(dir: string): string[] {
   );
 }
 
-/** The tag names of the JSX elements in a file that carry the attribute. */
-function tagsWith(file: string, attribute: string): string[] {
+interface Tagged {
+  tag: string;
+  attributes: Map<string, string>;
+}
+
+/** The JSX elements in a file that carry the attribute, with their literal attributes. */
+function tagsWith(file: string, attribute: string): Tagged[] {
   const source = ts.createSourceFile(
     file,
     readFileSync(file, "utf8"),
@@ -77,13 +82,23 @@ function tagsWith(file: string, attribute: string): string[] {
     true,
     ts.ScriptKind.TSX,
   );
-  const tags: string[] = [];
+  const tags: Tagged[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
-      const has = node.attributes.properties.some(
-        (p) => ts.isJsxAttribute(p) && p.name.getText(source) === attribute,
-      );
-      if (has) tags.push(node.tagName.getText(source));
+      const attributes = new Map<string, string>();
+      for (const p of node.attributes.properties) {
+        if (!ts.isJsxAttribute(p)) continue;
+        const init = p.initializer;
+        const text = !init
+          ? ""
+          : ts.isStringLiteral(init)
+            ? init.text
+            : ts.isJsxExpression(init) && init.expression
+              ? init.expression.getText(source)
+              : "";
+        attributes.set(p.name.getText(source), text);
+      }
+      if (attributes.has(attribute)) tags.push({ tag: node.tagName.getText(source), attributes });
     }
     ts.forEachChild(node, visit);
   };
@@ -91,22 +106,52 @@ function tagsWith(file: string, attribute: string): string[] {
   return tags;
 }
 
-describe("data-field marks only Input, Select and Textarea", () => {
-  it("field.tsx puts data-field on exactly the input, select and textarea elements", () => {
-    const tags = tagsWith(join(SRC, "components", "field.tsx"), "data-field");
-    expect(tags.sort()).toEqual(["input", "select", "textarea"]);
+const FIELD = join(SRC, "components", "field.tsx");
+const SELECT = join(SRC, "components", "select.tsx");
+
+describe("data-field marks only Input, Textarea and the Select's trigger", () => {
+  it("field.tsx puts data-field on exactly the input and textarea elements", () => {
+    expect(
+      tagsWith(FIELD, "data-field")
+        .map((t) => t.tag)
+        .sort(),
+    ).toEqual(["input", "textarea"]);
+  });
+
+  it("select.tsx puts data-field on exactly one element: the combobox trigger", () => {
+    const tagged = tagsWith(SELECT, "data-field");
+    expect(tagged).toHaveLength(1);
+    expect(tagged[0]?.attributes.get("role")).toBe("combobox");
+    // The hidden form input and the options carry no data-field.
+    expect(tagsWith(SELECT, "type").every((t) => !t.attributes.has("data-field"))).toBe(true);
   });
 
   it("no other packages/ui source carries data-field (the Checkbox keeps the offset ring)", () => {
     const others = sources(SRC)
-      .filter((f) => !f.endsWith(join("components", "field.tsx")))
+      .filter((f) => f !== FIELD && f !== SELECT)
       .filter((f) => tagsWith(f, "data-field").length > 0);
     expect(others).toEqual([]);
   });
 
   it("the Checkbox's input carries no data-field", () => {
-    const text = readFileSync(join(SRC, "components", "field.tsx"), "utf8");
+    const text = readFileSync(FIELD, "utf8");
     const checkbox = text.slice(text.indexOf("export function Checkbox"));
     expect(checkbox).not.toContain("data-field");
+  });
+
+  it("Input, Textarea and the Select trigger all build on the one CONTROL focus edge", () => {
+    const field = readFileSync(FIELD, "utf8");
+    const select = readFileSync(SELECT, "utf8");
+    expect(field).toMatch(/const INPUT = cn\(CONTROL,/);
+    expect(field).toMatch(/const TEXTAREA = cn\(CONTROL,/);
+    expect(select).toMatch(/const TRIGGER = cn\(\s*CONTROL,/);
+    // The trigger element uses that class string and nothing else.
+    const trigger = tagsWith(SELECT, "data-field")[0];
+    expect(trigger?.attributes.get("className")).toBe("TRIGGER");
+    // And no file but control.ts spells the focus edge itself.
+    const spelled = sources(SRC).filter((f) =>
+      readFileSync(f, "utf8").includes("focus:ring-inset focus:ring-gold-700"),
+    );
+    expect(spelled).toEqual([join(SRC, "components", "control.ts")]);
   });
 });

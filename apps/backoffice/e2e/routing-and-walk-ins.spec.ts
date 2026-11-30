@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { act, caseHeader, dialog, history, signIn } from "./support";
+import { act, caseHeader, choose, dialog, history, signIn } from "./support";
 
 /**
  * WI-1 and QR-1 in the browser: a walk-in new to the bank is captured by hand and applies; the
@@ -53,7 +53,7 @@ test("WI-1 and QR-1 a walk-in is captured by hand, referred to the team queue, p
   await expect(page.getByTestId("case-owner")).toContainText("Owner Paolo Tan");
 
   await page.getByRole("button", { name: "Reassign" }).click();
-  await dialog(page).getByLabel("New owner", { exact: true }).selectOption("STF-JOY");
+  await choose(dialog(page).getByLabel("New owner", { exact: true }), "STF-JOY");
   await dialog(page).getByLabel("Reason", { exact: true }).fill("Paolo is on leave from Monday.");
   await dialog(page).getByRole("button", { name: "Reassign" }).click();
   await expect(page.getByTestId("case-owner")).toContainText("Owner Joy Dela Cruz");

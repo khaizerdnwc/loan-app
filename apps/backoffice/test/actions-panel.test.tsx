@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { ShellRefresh } from "@/components/app-shell";
 import { ActionsPanel } from "@/components/case/actions-panel";
+import { chooseOption, selectedValue } from "./support/select";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -605,7 +606,7 @@ describe("ActionsPanel shows only what the API allows", () => {
       await confirm();
       expect(screen.getByLabelText("Reason")).toHaveAccessibleDescription(/Choose a reason/);
       expect(fetchMock).not.toHaveBeenCalled();
-      await userEvent.selectOptions(screen.getByLabelText("Reason"), "NOT_PROCEEDING");
+      await chooseOption(screen.getByLabelText("Reason"), "NOT_PROCEEDING");
       expect(screen.queryByText("Choose a reason.")).not.toBeInTheDocument();
     });
 
@@ -643,8 +644,8 @@ describe("ActionsPanel shows only what the API allows", () => {
       const onChanged = vi.fn();
       renderPanel(draft(), onChanged);
       await userEvent.click(screen.getByRole("button", { name: "Withdraw application" }));
-      await userEvent.selectOptions(screen.getByLabelText("Reason"), "APPLICANT_REQUEST");
-      expect(screen.getByRole("option", { name: "Applicant withdrew" })).toBeInTheDocument();
+      await chooseOption(screen.getByLabelText("Reason"), "APPLICANT_REQUEST");
+      expect(screen.getByLabelText("Reason")).toHaveTextContent("Applicant withdrew");
       await userEvent.type(screen.getByLabelText("Note (optional)"), "  Found a cheaper loan.  ");
       await confirm();
       expect(fetchMock).toHaveBeenCalledWith(
@@ -676,7 +677,7 @@ describe("ActionsPanel shows only what the API allows", () => {
       );
       renderPanel(draft());
       await userEvent.click(screen.getByRole("button", { name: "Withdraw application" }));
-      await userEvent.selectOptions(screen.getByLabelText("Reason"), "NOT_PROCEEDING");
+      await chooseOption(screen.getByLabelText("Reason"), "NOT_PROCEEDING");
       await confirm();
       expect(await screen.findByRole("alert")).toHaveTextContent(/Cannot withdraw/);
     });
@@ -767,7 +768,7 @@ describe("ActionsPanel shows only what the API allows", () => {
       vi.stubGlobal("fetch", fetchMock);
       renderPanel(review());
       await openDialog();
-      await userEvent.selectOptions(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
+      await chooseOption(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
       const amount = screen.getByLabelText("Amount (pesos)");
       await userEvent.clear(amount);
       await userEvent.type(amount, "120,000");
@@ -779,7 +780,7 @@ describe("ActionsPanel shows only what the API allows", () => {
       );
       expect(fetchMock).not.toHaveBeenCalled();
 
-      await userEvent.selectOptions(screen.getByLabelText(/Reason code/), "OV04");
+      await chooseOption(screen.getByLabelText(/Reason code/), "OV04");
       await send();
       expect(sentBody(fetchMock)).toEqual({
         type: "COUNTER_OFFER",
@@ -795,7 +796,7 @@ describe("ActionsPanel shows only what the API allows", () => {
       vi.stubGlobal("fetch", fetchMock);
       renderPanel(review());
       await openDialog();
-      await userEvent.selectOptions(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
+      await chooseOption(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
       expect(screen.getByLabelText(/Reason code/)).toHaveAccessibleName(/optional/);
       await userEvent.type(screen.getByLabelText("Rationale"), "Same terms");
       await send();
@@ -807,7 +808,7 @@ describe("ActionsPanel shows only what the API allows", () => {
       vi.stubGlobal("fetch", fetchMock);
       renderPanel(review());
       await openDialog();
-      await userEvent.selectOptions(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
+      await chooseOption(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
       const tenor = screen.getByLabelText("Tenor (months)");
       await userEvent.clear(tenor);
       await userEvent.type(tenor, "abc");
@@ -822,9 +823,9 @@ describe("ActionsPanel shows only what the API allows", () => {
       vi.stubGlobal("fetch", fetchMock);
       renderPanel(review());
       await openDialog();
-      await userEvent.selectOptions(screen.getByLabelText("Recommendation"), "DECLINE");
+      await chooseOption(screen.getByLabelText("Recommendation"), "DECLINE");
       expect(screen.queryByLabelText("Amount (pesos)")).not.toBeInTheDocument();
-      await userEvent.selectOptions(screen.getByLabelText(/Reason code/), "OV04");
+      await chooseOption(screen.getByLabelText(/Reason code/), "OV04");
       await userEvent.type(screen.getByLabelText("Rationale"), "Not affordable");
       await send();
       expect(sentBody(fetchMock)).toEqual({
@@ -862,11 +863,11 @@ describe("ActionsPanel shows only what the API allows", () => {
       );
       renderPanel(review());
       await openDialog();
-      await userEvent.selectOptions(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
+      await chooseOption(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
       const amount = screen.getByLabelText("Amount (pesos)");
       await userEvent.clear(amount);
       await userEvent.type(amount, "120000");
-      await userEvent.selectOptions(screen.getByLabelText(/Reason code/), "OV04");
+      await chooseOption(screen.getByLabelText(/Reason code/), "OV04");
       await userEvent.type(screen.getByLabelText("Rationale"), "Smaller loan");
       await send();
       expect(await screen.findByRole("alert")).toHaveTextContent("Check the counter-offer terms.");
@@ -884,14 +885,14 @@ describe("ActionsPanel shows only what the API allows", () => {
         vi.stubGlobal("fetch", fetchMock);
         renderPanel(review());
         await openDialog();
-        await userEvent.selectOptions(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
+        await chooseOption(screen.getByLabelText("Recommendation"), "COUNTER_OFFER");
         const amount = screen.getByLabelText("Amount (pesos)");
         await userEvent.clear(amount);
         await userEvent.type(amount, typed);
         expect(
           screen.getByText("Counter-offer: enter a valid amount and tenor."),
         ).toBeInTheDocument();
-        await userEvent.selectOptions(screen.getByLabelText(/Reason code/), "OV04");
+        await chooseOption(screen.getByLabelText(/Reason code/), "OV04");
         await userEvent.type(screen.getByLabelText("Rationale"), "Smaller loan");
         await send();
         expect(amount).toHaveAccessibleDescription(message);
@@ -927,11 +928,14 @@ describe("ActionsPanel shows only what the API allows", () => {
       }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Recommend a decision" }));
-    const select = screen.getByLabelText("Recommendation") as HTMLSelectElement;
-    expect(select.value).toBe("DECLINE");
-    expect(screen.getByRole("option", { name: "Approve as requested" })).toBeDisabled();
-    expect(screen.getByRole("option", { name: "Counter-offer" })).toBeDisabled();
-    expect(screen.getByRole("option", { name: "Decline" })).toBeEnabled();
+    const select = screen.getByLabelText("Recommendation");
+    expect(selectedValue(select)).toBe("DECLINE");
+    await userEvent.click(select);
+    const option = (name: string) => screen.getByRole("option", { name });
+    expect(option("Approve as requested")).toHaveAttribute("aria-disabled", "true");
+    expect(option("Counter-offer")).toHaveAttribute("aria-disabled", "true");
+    expect(option("Decline")).not.toHaveAttribute("aria-disabled");
+    await userEvent.keyboard("{Escape}");
     expect(screen.getByRole("dialog")).toHaveTextContent(reason);
     expect(screen.getByText("Recommendation: decline.")).toBeInTheDocument();
   });
@@ -951,8 +955,12 @@ describe("ActionsPanel shows only what the API allows", () => {
       }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Recommend a decision" }));
-    expect((screen.getByLabelText("Recommendation") as HTMLSelectElement).value).toBe("APPROVE");
-    expect(screen.getByRole("option", { name: "Approve as requested" })).toBeEnabled();
+    const select = screen.getByLabelText("Recommendation");
+    expect(selectedValue(select)).toBe("APPROVE");
+    await userEvent.click(select);
+    for (const name of ["Approve as requested", "Counter-offer", "Decline"]) {
+      expect(screen.getByRole("option", { name })).not.toHaveAttribute("aria-disabled");
+    }
   });
 
   it("a decline by the approver needs a reason code", async () => {

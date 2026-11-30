@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { caseHeader, dialog, history, signIn } from "./support";
+import { caseHeader, choose, dialog, history, signIn } from "./support";
 
 /**
  * WI-3 in the browser (PRD F3, DOC-002): at the counter, Paolo scans Liza Navarro's government
@@ -18,12 +18,12 @@ test("WI-3 a walk-in's ID and payslip are scanned; the income mismatch is kept a
   await dialog(page).getByRole("button", { name: "New to the bank" }).click();
   await expect(dialog(page)).toContainText("Simulated");
 
-  await dialog(page).getByLabel("Government ID to scan").selectOption("LIZA_NAVARRO_ID");
+  await choose(dialog(page).getByLabel("Government ID to scan"), "LIZA_NAVARRO_ID");
   await dialog(page).getByRole("button", { name: "Scan ID" }).click();
   await expect(dialog(page).getByLabel("Full name", { exact: true })).toHaveValue("Liza Navarro");
   await expect(dialog(page)).toContainText(/From the scanned ID \(simulated, OCR-S-/);
 
-  await dialog(page).getByLabel("Payslip to scan").selectOption("LIZA_NAVARRO_PAYSLIP");
+  await choose(dialog(page).getByLabel("Payslip to scan"), "LIZA_NAVARRO_PAYSLIP");
   await dialog(page).getByRole("button", { name: "Scan payslip" }).click();
   await expect(dialog(page)).toContainText("₱64,000.00");
 

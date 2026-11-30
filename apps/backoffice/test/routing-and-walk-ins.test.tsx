@@ -8,6 +8,7 @@ import { ActionsPanel } from "@/components/case/actions-panel";
 import { ReassignDialog } from "@/components/case/routing-dialogs";
 import { CaseTable } from "@/components/case-table";
 import { NewApplicantDialog } from "@/components/new-applicant-dialog";
+import { optionTexts, selectedValue } from "./support/select";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -153,13 +154,12 @@ describe("routing actions on the case (QR-1)", () => {
     );
     const select = await screen.findByLabelText("New owner");
     await vi.waitFor(() =>
-      expect(
-        within(select)
-          .getAllByRole("option")
-          .map((o) => o.textContent),
-      ).toEqual(["Anna Lim · 2 open cases", "Joy Dela Cruz · 4 open cases"]),
+      expect(optionTexts(select)).toEqual([
+        "Anna Lim · 2 open cases",
+        "Joy Dela Cruz · 4 open cases",
+      ]),
     );
-    expect(select).toHaveValue("STF-ANNA");
+    expect(selectedValue(select)).toBe("STF-ANNA");
     await userEvent.click(screen.getByRole("button", { name: "Reassign" }));
     expect(screen.getByText("Enter a reason for the reassignment.")).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();

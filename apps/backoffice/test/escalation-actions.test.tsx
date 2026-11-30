@@ -4,6 +4,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, vi } from "vitest";
 import { EscalationActions } from "@/components/compliance/escalation-actions";
+import { chooseOption } from "./support/select";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -75,7 +76,7 @@ describe("EscalationActions (CMP-1, CMP-2)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close escalation" }));
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent(/can retry the booking/);
-    await userEvent.selectOptions(within(dialog).getByLabelText("Outcome"), "CONFIRMED_MATCH");
+    await chooseOption(within(dialog).getByLabelText("Outcome"), "CONFIRMED_MATCH");
     expect(dialog).toHaveTextContent(/stays blocked/);
     await userEvent.type(within(dialog).getByLabelText("Closing notes"), "Listed.");
     await userEvent.click(within(dialog).getByRole("button", { name: "Close escalation" }));

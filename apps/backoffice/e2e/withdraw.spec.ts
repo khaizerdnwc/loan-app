@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { caseHeader, dialog, history, signIn } from "./support";
+import { caseHeader, choose, dialog, history, signIn } from "./support";
 
 /**
  * W-1 in the browser: the loan officer withdraws a draft with a reason; the case shows the
@@ -9,7 +9,7 @@ import { caseHeader, dialog, history, signIn } from "./support";
 test("W-1 the loan officer withdraws a draft with a reason", async ({ page }) => {
   await signIn(page, "paolo");
   await page.goto("/cases/new");
-  await page.getByLabel("Applicant", { exact: true }).selectOption("APL-ROSA");
+  await choose(page.getByLabel("Applicant", { exact: true }), "APL-ROSA");
   await page.getByLabel("Amount (pesos)").fill("60000");
   await page.getByLabel("Tenor (months)").fill("12");
   await page.getByLabel("Purpose").fill("Home improvement");
@@ -23,7 +23,7 @@ test("W-1 the loan officer withdraws a draft with a reason", async ({ page }) =>
   // A reason is required before anything is sent.
   await dialog(page).getByRole("button", { name: "Withdraw", exact: true }).click();
   await expect(dialog(page).getByText("Choose a reason.")).toBeVisible();
-  await dialog(page).getByLabel("Reason").selectOption("APPLICANT_REQUEST");
+  await choose(dialog(page).getByLabel("Reason"), "APPLICANT_REQUEST");
   await dialog(page).getByLabel("Note (optional)").fill("Found a cheaper loan elsewhere.");
   await dialog(page).getByRole("button", { name: "Withdraw", exact: true }).click();
   await expect(dialog(page)).toBeHidden();

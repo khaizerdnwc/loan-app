@@ -42,6 +42,8 @@ const PATHS = {
   pie: ["M21.21 15.89A10 10 0 1 1 8 2.83", "M22 12A10 10 0 0 0 12 2v10z"],
   // R7: the Select's arrow and the top bar's user menu.
   chevronDown: ["m6 9 6 6 6-6"],
+  /** A bare tick (the chosen option in a Select); `check` is the ticked box. */
+  tick: ["m5 12.5 4.5 4.5L19 7.5"],
 } as const;
 
 export type IconName = keyof typeof PATHS;

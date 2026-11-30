@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import {
   act,
   caseHeader,
+  choose,
   dialog,
   history,
   openCase,
@@ -48,7 +49,7 @@ test("CMP-1/CMP-2 a sanctions knockout is escalated; Compliance acknowledges and
   await expect(title.getByText("Acknowledged", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Close escalation", exact: true }).click();
-  await dialog(page).getByLabel("Outcome").selectOption("CONFIRMED_MATCH");
+  await choose(dialog(page).getByLabel("Outcome"), "CONFIRMED_MATCH");
   await dialog(page).getByLabel("Closing notes").fill("Name, birth date and ID match the list.");
   await dialog(page).getByRole("button", { name: "Close escalation", exact: true }).click();
   await expect(title.getByText("Confirmed match", { exact: true })).toBeVisible();
@@ -88,7 +89,7 @@ test("CMP-1/CMP-2 a sanctions knockout is escalated; Compliance acknowledges and
   await signIn(page, "leo");
   await page.goto("/audit");
   await expect(page.getByLabel("Case reference")).toHaveCount(0);
-  await page.getByLabel("Action").selectOption("AML_ESCALATION_CLOSED");
+  await choose(page.getByLabel("Action"), "AML_ESCALATION_CLOSED");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const first = log.locator("tbody tr").first();
   await expect(first).toContainText("AML review closed");
@@ -143,7 +144,7 @@ test("AUD-1/AUD-7 the administrator finds their own sign-in in the audit log", a
   // writes none).
   await signInWithForm(page, "leo");
   await page.getByRole("link", { name: "Audit log" }).click();
-  await page.getByLabel("Action").selectOption("SIGN_IN_SUCCEEDED");
+  await choose(page.getByLabel("Action"), "SIGN_IN_SUCCEEDED");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   const log = page.getByRole("table", { name: "Audit log entries, newest first" });
   await expect(log.locator("tbody tr").first()).toContainText("Leo Santiago");

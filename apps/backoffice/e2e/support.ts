@@ -153,6 +153,25 @@ export async function act(page: Page, action: string, confirm = action): Promise
   await dialog(page).getByRole("button", { name: confirm, exact: true }).click();
 }
 
+/**
+ * Choose an option in the shared Select (packages/ui select.tsx, R8a). It is a custom
+ * select-only combobox, not a native <select>, so Playwright's selectOption does not apply:
+ * click the combobox, then click the option in the listbox it controls. `select` is the
+ * combobox, found by its label (`page.getByLabel("Applicant", { exact: true })`); `value` is
+ * the option's value (an applicant id such as APL-NICO, a mode such as SHADOW), matched on
+ * the option's stable `data-value`, so a journey never depends on an option's wording.
+ */
+export async function choose(select: Locator, value: string): Promise<void> {
+  await select.click();
+  await expect(select).toHaveAttribute("aria-expanded", "true");
+  const listboxId = await select.getAttribute("aria-controls");
+  const listbox = select.page().locator(`[id="${listboxId}"]`);
+  await listbox.locator(`[role="option"][data-value="${value}"]`).click();
+  // Not asserting the new value here: some selects only propose a change and keep the old
+  // value until a confirmation dialog runs it (the failure mode on /simulation).
+  await expect(select).toHaveAttribute("aria-expanded", "false");
+}
+
 /** Capture an application as Paolo and submit it; returns the case page's path. */
 export async function submitApplication(
   page: Page,
@@ -162,7 +181,7 @@ export async function submitApplication(
 ): Promise<string> {
   await signIn(page, "paolo");
   await page.goto("/cases/new");
-  await page.getByLabel("Applicant", { exact: true }).selectOption(applicantId);
+  await choose(page.getByLabel("Applicant", { exact: true }), applicantId);
   await page.getByLabel("Amount (pesos)").fill(amount);
   await page.getByLabel("Tenor (months)").fill(tenorMonths);
   await page.getByLabel("Purpose").fill("Home improvement");
@@ -202,7 +221,7 @@ export async function setMode(page: Page, serviceLabel: string, mode: string): P
   const card = page.locator("section").filter({
     has: page.getByRole("heading", { name: serviceLabel }),
   });
-  await card.getByLabel("Failure mode").selectOption(mode);
+  await choose(card.getByLabel("Failure mode"), mode);
   await dialog(page).getByRole("button", { name: "Change mode" }).click();
   await expect(dialog(page)).toBeHidden();
 }

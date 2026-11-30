@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   act,
   caseHeader,
+  choose,
   dialog,
   openCase,
   resetModes,
@@ -29,7 +30,7 @@ const checklist = (page: Page) =>
 async function fillTerms(page: Page, applicantId: string, amount: string, tenor: string) {
   await signIn(page, "paolo");
   await page.goto("/cases/new");
-  await page.getByLabel("Applicant", { exact: true }).selectOption(applicantId);
+  await choose(page.getByLabel("Applicant", { exact: true }), applicantId);
   await page.getByLabel("Amount (pesos)").fill(amount);
   await page.getByLabel("Tenor (months)").fill(tenor);
 }

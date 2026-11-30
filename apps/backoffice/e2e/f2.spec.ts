@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { act, caseHeader, dialog, history, openCase, signIn, submitApplication } from "./support";
+import {
+  act,
+  caseHeader,
+  choose,
+  dialog,
+  history,
+  openCase,
+  signIn,
+  submitApplication,
+} from "./support";
 
 /**
  * F2 — referred thin-file loan with a counter-offer, across roles (ACCEPTANCE F2-1..F2-6 and
@@ -20,7 +29,16 @@ test("F2 Joel is referred, countered with a reason, refused above Ben's authorit
   // F2-3: a counter-offer without a reason code is refused with a readable message.
   await page.getByRole("button", { name: "Recommend a decision" }).click();
   const recommend = dialog(page);
-  await recommend.getByLabel("Recommendation").selectOption("COUNTER_OFFER");
+  // UX-12: Escape on a Select's open list inside the native <dialog> closes only the list; the
+  // dialog stays open and the choice is unchanged.
+  const recommendation = recommend.getByLabel("Recommendation");
+  await recommendation.click();
+  await expect(recommendation).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Escape");
+  await expect(recommendation).toHaveAttribute("aria-expanded", "false");
+  await expect(recommendation).toBeFocused();
+  await expect(recommend).toBeVisible();
+  await choose(recommendation, "COUNTER_OFFER");
   await recommend.getByLabel("Amount (pesos)").fill("120000");
   await recommend.getByLabel("Tenor (months)").fill("36");
   await recommend.getByLabel("Rationale").fill("Thin file: a smaller first loan builds history.");
@@ -33,7 +51,7 @@ test("F2 Joel is referred, countered with a reason, refused above Ben's authorit
   await expect(caseHeader(page)).toContainText("In review");
 
   // F2-4: with reason OV04 it goes to an approver, recorded as an override.
-  await recommend.getByLabel(/Reason code/).selectOption("OV04");
+  await choose(recommend.getByLabel(/Reason code/), "OV04");
   await recommend.getByRole("button", { name: "Send to approver" }).click();
   await expect(recommend).toBeHidden();
   await expect(caseHeader(page)).toContainText("Awaiting approval");

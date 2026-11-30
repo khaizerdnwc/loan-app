@@ -242,19 +242,26 @@ describe("form controls", () => {
       </>,
     );
     const input = screen.getByLabelText("Amount");
-    const select = screen.getByLabelText("Reason") as HTMLSelectElement;
-    // Still a native select (keyboard, screen readers and selectOption keep working).
-    expect(select.tagName).toBe("SELECT");
+    const select = screen.getByLabelText("Reason");
+    // R8a: a custom select-only combobox, named by the Field's label.
     expect(screen.getByRole("combobox", { name: "Reason" })).toBe(select);
-    expect(select.value).toBe("b");
-    // Every class of the Input's box is on the Select; it only adds the arrow's room.
-    const extra = select.className
-      .split(/\s+/)
-      .filter((c) => !input.className.split(/\s+/).includes(c));
-    expect(extra.sort()).toEqual(["appearance-none", "cursor-pointer", "pr-10"]);
-    // The customizable-select styles in globals.css key on data-select.
+    expect(select).toHaveAttribute("data-value", "b");
+    expect(select).toHaveTextContent("B");
+    // Every class of the Input's box is on the trigger, except h-11 which the Select sets
+    // itself (the same height); it only adds its layout, the aria-disabled look and the cursor.
+    const inputClasses = input.className.split(/\s+/);
+    const selectClasses = select.className.split(/\s+/);
+    expect(inputClasses.filter((c) => !selectClasses.includes(c))).toEqual([]);
+    const extra = selectClasses.filter((c) => !inputClasses.includes(c));
+    expect(
+      extra.every((c) =>
+        /^(aria-disabled:|flex$|items-center$|gap-2$|cursor-pointer$|text-left$|whitespace-nowrap$|select-none$)/.test(
+          c,
+        ),
+      ),
+    ).toBe(true);
     expect(select).toHaveAttribute("data-select");
-    const chevron = select.parentElement?.querySelector('svg[data-icon="chevronDown"]');
+    const chevron = select.querySelector('svg[data-icon="chevronDown"]');
     expect(chevron).not.toBeNull();
     expect(chevron).toHaveAttribute("aria-hidden", "true");
     expect(chevron?.getAttribute("class")).toContain("pointer-events-none");
