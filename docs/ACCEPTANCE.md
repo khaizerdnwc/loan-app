@@ -443,7 +443,8 @@ That table is the one list of what is in this release: an item marked ✅ Done h
 criteria above; every other item there is deferred, with its PRD IDs, size and reason.
 
 Out of reach under the challenge mechanics whatever the backlog reaches (§2, items 35–38):
-borrower app and borrower-side acceptance; SSO and reuse of WhiteBank identity; sandbox and
+borrower app and borrower-side acceptance; SSO, user and role administration, and reuse of
+WhiteBank identity (owned by its identity and access module); sandbox and
 live provider modes and real providers (including real AML list screening); models trained
 on real repayment outcomes; availability, RPO/RTO, data residency and third-party
 penetration testing.

@@ -175,7 +175,7 @@ Every SS requirement is a borrower-app feature, so each is not built and **OOR**
 
 | ID | Title | Status | Evidence | Notes |
 |---|---|---|---|---|
-| PLT-001 | Reuse WhiteBank identity, SSO, MFA | partly built (**OOR** for SSO) | R-9, R-10, `session.guard.ts` | Own staff table, scrypt test passwords and signed cookie. Roles are re-read each request. Reusing WhiteBank identity needs the real platform. |
+| PLT-001 | Reuse WhiteBank identity, SSO, MFA | partly built (**OOR** for SSO) | R-9, R-10, `session.guard.ts` | Own staff table, scrypt test passwords and signed cookie. Roles are re-read each request. Reusing WhiteBank identity needs the real platform. Member, role and permission management is not built, by decision: the PRD has users, roles, SSO and permissions reuse WhiteBank's existing identity and access module, which owns joiners, movers and leavers, invitations, role assignment and access reviews. The lending app enforces the permissions of the role it is given, on the backend; seeded staff stand in for the identity platform. |
 | PLT-002 | Multi-tenant isolation (P2) | not built | — | Phase 2. |
 | PLT-003 | Branding and localisation from WhiteBank theming | partly built | `apps/backoffice/src/app/globals.css`, `packages/ui` | The prototype's tokens are used. No per-tenant theming or localisation. |
 | PLT-004 | Immutable, searchable audit log | built | AUD-1..AUD-8, `audit_event`, `/audit` screen | Sign-ins (success, failure, sign-out), simulation mode changes and every case activity event (consent, decisions, approvals, booking, AML work) in one insert-only log, searchable by actor, action, business-date range and case, for Compliance and the administrator. Configuration changes are not logged because there is no configuration to change yet. |
@@ -328,7 +328,7 @@ Every item is buildable with simulated services and synthetic data unless it is 
 | # | Item | PRD IDs | Size | Why out of reach |
 |---|---|---|---|---|
 | 35 | Borrower journeys: embeddable SDK, status tracker, offer acceptance, loan dashboard, repayments, statements, payoff, restructuring requests, top-ups; borrower WCAG and completion time | INT-001, SS-001..008, NFR-013 | L | Borrower mobile and web app. Staff-facing only by mechanics. |
-| 36 | Reuse WhiteBank identity, SSO; per-tenant provider credentials in a vault; sandbox and live provider modes | PLT-001 (SSO part), IH-002, IH-008 (sandbox/live) | M | Real external platform and providers. |
+| 36 | Reuse WhiteBank identity, SSO, and its user and role administration; per-tenant provider credentials in a vault; sandbox and live provider modes | PLT-001 (SSO part), IH-002, IH-008 (sandbox/live) | M | Real external platform and providers. User and role administration belongs to WhiteBank's identity and access module, not to the lending app. |
 | 37 | Tenant-specific models from repayment outcomes; meaningful fairness testing | AIS-005, AIS-010 | L | Needs non-synthetic outcome data. |
 | 38 | Operational targets: availability, RPO/RTO, data residency, third-party pentest | NFR-001, NFR-006, CMP-012, NFR-010 (pentest) | L | Real infrastructure and third parties. |
 | — | Phase 2 items, not in the Phase 1 backlog | PLT-002, BKG-006, CLX-006, DEC-009, AIS-006 | — | The PRD names these Phase 1 non-goals. |
@@ -368,7 +368,7 @@ operations and supervisor, collections, risk, compliance, admin) and the screens
 | Configuration: Products, Workflows, Approval matrix (L1/L2/L3 and override threshold), Documents and templates, Notifications, Collection strategies | Config | PC-*, WF-001, WF-003, WF-004, DOC-004, NTF-*, CLX-002 | Approval matrix built, read-only (AM-1). The rest not built (#20, #21); notification templates are code (#23 built the notifications, not their configuration). |
 | Configuration: Decisioning (rules, bands, triggers, draft, submit for review, approve and publish by a different user, pipeline) | Rules | DEC-001..006, PC-005, F8 | Engine built in code. No editor or maker-checker publish (#20). |
 | Configuration: AI models (registry, features, prohibited features, shadow, monitoring, fairness, overrides, automation per product, kill switch, pooled P2) | Models | AIS-007..012, §7.5 | Automation per product and kill switch built as the Automation controls screen (#10, with maker-checker). Registry, monitoring and the rest not built (#26). |
-| Configuration: Integrations, API access, Users and roles (SSO, MFA), Tenant settings and modules | Admin | IH-002, IH-008, PLT-001, PLT-006 | Simulation controls only (`/simulation`). The rest is not built or out of reach. |
+| Configuration: Integrations, API access, Users and roles (SSO, MFA), Tenant settings and modules | Admin | IH-002, IH-008, PLT-001, PLT-006 | Simulation controls only (`/simulation`). Users and roles (SSO, MFA) is out of reach: it is owned by WhiteBank's identity and access module (PLT-001). The rest is not built or out of reach. |
 | Prototype's own "simulation" panel per case | Failure toggles | IH-007, IH-008 | Built as the admin Simulated services page (B-5, B-7). |
 
 ## 4. Where the PRD and the build differ

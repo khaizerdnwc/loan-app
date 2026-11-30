@@ -70,7 +70,7 @@ a real adapter, with failures induced in the provider's sandbox.
 | Core banking | `core-banking.port.ts`, `customer-lookup.port.ts` | WhiteBank's own core banking system | AIS-002 (balances, inflows, repayment history) |
 | Disbursement | `disbursement.port.ts` | WhiteBank's payments rails | BKG-003 (third-party and split payouts) |
 | SMS, email, push | `notifications.port.ts` | An SMS gateway and an email service; push needs the borrower app | NTF-001 |
-| Staff sign-in (SSO) | none yet | WhiteBank's identity provider (OIDC or SAML) | PLT-001 |
+| Staff sign-in (SSO), with user and role administration | none yet | WhiteBank's identity provider (OIDC or SAML) and its identity and access module | PLT-001 |
 | Secrets vault | none yet | A managed secrets vault | IH-002 |
 | Sandbox and live provider modes | `ProviderMode` in `packages/core` | Any of the above, once one is real | IH-008 (simulated output is already labelled) |
 
