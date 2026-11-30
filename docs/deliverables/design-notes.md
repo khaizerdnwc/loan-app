@@ -1,5 +1,11 @@
 # WhiteBank Lending: design notes
 
+> The submitted versions are the PDFs beside this file: `technical-documentation.pdf`
+> (these notes and the AI evidence, within the mechanics' page and word limits) and
+> `presentation-deck.pdf` (the Demo Day deck). Both are rendered from the one source
+> `src/technical-documentation.html` with `node docs/deliverables/src/render.mjs`.
+> This file is the long form.
+
 Personal loans from application to disbursement, staff-facing. AI'm Ready Product Engineer
 Challenge. Draft for the author to review, 29 Nov 2026, written from branch `build/mvp` at
 `dc7593a`. Short references in brackets point to the file or commit behind each claim.
